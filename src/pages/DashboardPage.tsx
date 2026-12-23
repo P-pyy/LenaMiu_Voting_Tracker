@@ -2,9 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountVoteList from '../components/dashboard/AccountVoteList'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
-import { getAllTimeTboLeaderboardVotes } from '../services/leaderboard'
+import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
-  getActiveLineAccountTotal,
   getDailyVotingAccountActivity,
   listVotingAccounts,
   markVoteCompleted,
@@ -29,8 +28,10 @@ export default function DashboardPage() {
   const [accounts, setAccounts] = useState<VotingAccount[]>([])
   const [dailyActivity, setDailyActivity] =
     useState<DailyVotingAccountActivity>(emptyDailyActivity)
-  const [tboVoteTotal, setTboVoteTotal] = useState(0)
-  const [lineAccountTotal, setLineAccountTotal] = useState(0)
+  const [leaderboardVoteTotals, setLeaderboardVoteTotals] = useState({
+    tbo: 0,
+    line: 0,
+  })
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -42,17 +43,15 @@ export default function DashboardPage() {
     const requestId = ++requestIdRef.current
     setLoadError('')
     try {
-      const [result, activity, voteTotal, lineTotal] = await Promise.all([
+      const [result, activity, voteTotals] = await Promise.all([
         listVotingAccounts(),
         getDailyVotingAccountActivity(),
-        getAllTimeTboLeaderboardVotes(),
-        getActiveLineAccountTotal(),
+        getAllTimeLeaderboardVoteTotals(),
       ])
       if (mountedRef.current && requestId === requestIdRef.current) {
         setAccounts(result)
         setDailyActivity(activity)
-        setTboVoteTotal(voteTotal)
-        setLineAccountTotal(lineTotal)
+        setLeaderboardVoteTotals(voteTotals)
       }
     } catch (loadFailure: unknown) {
       if (mountedRef.current && requestId === requestIdRef.current) {
@@ -75,15 +74,13 @@ export default function DashboardPage() {
     void Promise.all([
       listVotingAccounts(),
       getDailyVotingAccountActivity(),
-      getAllTimeTboLeaderboardVotes(),
-      getActiveLineAccountTotal(),
+      getAllTimeLeaderboardVoteTotals(),
     ])
-      .then(([result, activity, voteTotal, lineTotal]) => {
+      .then(([result, activity, voteTotals]) => {
         if (mountedRef.current && initialRequestId === requestIdRef.current) {
           setAccounts(result)
           setDailyActivity(activity)
-          setTboVoteTotal(voteTotal)
-          setLineAccountTotal(lineTotal)
+          setLeaderboardVoteTotals(voteTotals)
         }
       })
       .catch((loadFailure: unknown) => {
@@ -145,13 +142,14 @@ export default function DashboardPage() {
     setActionError('')
     if (account.platform === 'tbo') {
       setAccounts((current) => current.filter((entry) => entry.id !== id))
-      setTboVoteTotal((current) => current + 1)
+      setLeaderboardVoteTotals((current) => ({ ...current, tbo: current.tbo + 1 }))
     } else {
       setAccounts((current) =>
         current.map((entry) =>
           entry.id === id ? { ...entry, vote_completed: true } : entry,
         ),
       )
+      setLeaderboardVoteTotals((current) => ({ ...current, line: current.line + 1 }))
     }
 
     try {
@@ -209,7 +207,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <dt>Total</dt>
-                <dd>{tboVoteTotal}</dd>
+                <dd>{leaderboardVoteTotals.tbo}</dd>
               </div>
             </dl>
           </article>
@@ -235,7 +233,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <dt>Total</dt>
-                <dd>{lineAccountTotal}</dd>
+                <dd>{leaderboardVoteTotals.line}</dd>
               </div>
             </dl>
           </article>

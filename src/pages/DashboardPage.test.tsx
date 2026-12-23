@@ -3,9 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VotingAccount } from '../types/dashboard'
 import DashboardPage from './DashboardPage'
-import { getAllTimeTboLeaderboardVotes } from '../services/leaderboard'
+import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
-  getActiveLineAccountTotal,
   getDailyVotingAccountActivity,
   listVotingAccounts,
   markVoteCompleted,
@@ -20,11 +19,10 @@ vi.mock('../components/dashboard/DashboardSidebar', () => ({
 }))
 
 vi.mock('../services/leaderboard', () => ({
-  getAllTimeTboLeaderboardVotes: vi.fn(),
+  getAllTimeLeaderboardVoteTotals: vi.fn(),
 }))
 
 vi.mock('../services/votingAccounts', () => ({
-  getActiveLineAccountTotal: vi.fn(),
   getDailyVotingAccountActivity: vi.fn(),
   listVotingAccounts: vi.fn(),
   markVoteCompleted: vi.fn(),
@@ -64,12 +62,14 @@ describe('DashboardPage', () => {
       lineAddedToday: 0,
       lineUsedToday: 0,
     })
-    vi.mocked(getActiveLineAccountTotal).mockResolvedValue(0)
-    vi.mocked(getAllTimeTboLeaderboardVotes).mockResolvedValue(0)
+    vi.mocked(getAllTimeLeaderboardVoteTotals).mockResolvedValue({
+      tbo: 0,
+      line: 0,
+    })
     vi.mocked(markVoteCompleted).mockResolvedValue()
   })
 
-  it('shows daily activity, the TBO leaderboard total, and LINE account total', async () => {
+  it('shows daily activity and all-time TBO and LINE leaderboard totals', async () => {
     vi.mocked(listVotingAccounts).mockResolvedValue([
       tboAccount,
       lineAccount,
@@ -81,8 +81,10 @@ describe('DashboardPage', () => {
       lineAddedToday: 0,
       lineUsedToday: 9,
     })
-    vi.mocked(getActiveLineAccountTotal).mockResolvedValue(2)
-    vi.mocked(getAllTimeTboLeaderboardVotes).mockResolvedValue(8487)
+    vi.mocked(getAllTimeLeaderboardVoteTotals).mockResolvedValue({
+      tbo: 8487,
+      line: 193,
+    })
 
     render(<DashboardPage />)
     await screen.findByRole('table', { name: 'TBO Gmail account voting' })
@@ -107,14 +109,14 @@ describe('DashboardPage', () => {
       within(lineSummary).getByText('Used Today').nextElementSibling,
     ).toHaveTextContent('9')
     expect(within(lineSummary).getByText('Total').nextElementSibling).toHaveTextContent(
-      '2',
+      '193',
     )
   })
 
   it('refreshes daily platform activity when a realtime change arrives', async () => {
-    vi.mocked(getAllTimeTboLeaderboardVotes)
-      .mockResolvedValueOnce(8487)
-      .mockResolvedValue(8488)
+    vi.mocked(getAllTimeLeaderboardVoteTotals)
+      .mockResolvedValueOnce({ tbo: 8487, line: 193 })
+      .mockResolvedValue({ tbo: 8488, line: 194 })
     vi.mocked(getDailyVotingAccountActivity)
       .mockResolvedValueOnce({
         tboAddedToday: 10,
@@ -152,11 +154,15 @@ describe('DashboardPage', () => {
       expect(within(tboSummary).getByText('Total').nextElementSibling).toHaveTextContent(
         '8488',
       )
+      expect(
+        within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
+          'Total',
+        ).nextElementSibling,
+      ).toHaveTextContent('194')
     })
   })
 
-  it('refreshes account lists and the LINE total when accounts change in Realtime', async () => {
-    vi.mocked(getActiveLineAccountTotal).mockResolvedValueOnce(0).mockResolvedValue(1)
+  it('refreshes account lists without treating added LINE accounts as votes', async () => {
     render(<DashboardPage />)
 
     const tboTable = await screen.findByRole('table', {
@@ -184,7 +190,7 @@ describe('DashboardPage', () => {
       within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
         'Total',
       ).nextElementSibling,
-    ).toHaveTextContent('1')
+    ).toHaveTextContent('0')
   })
 
   it('increments the TBO leaderboard total immediately after voting', async () => {
@@ -192,9 +198,9 @@ describe('DashboardPage', () => {
     vi.mocked(listVotingAccounts)
       .mockResolvedValueOnce([tboAccount])
       .mockResolvedValue([])
-    vi.mocked(getAllTimeTboLeaderboardVotes)
-      .mockResolvedValueOnce(8487)
-      .mockResolvedValue(8488)
+    vi.mocked(getAllTimeLeaderboardVoteTotals)
+      .mockResolvedValueOnce({ tbo: 8487, line: 0 })
+      .mockResolvedValue({ tbo: 8488, line: 0 })
     let finishVote: (() => void) | undefined
     vi.mocked(markVoteCompleted).mockReturnValue(
       new Promise<void>((resolve) => {
@@ -229,7 +235,15 @@ describe('DashboardPage', () => {
 
   it('hides a completed LINE account from the available list', async () => {
     const user = userEvent.setup()
-    vi.mocked(getActiveLineAccountTotal).mockResolvedValue(1)
+    vi.mocked(getAllTimeLeaderboardVoteTotals)
+      .mockResolvedValueOnce({ tbo: 0, line: 193 })
+      .mockResolvedValue({ tbo: 0, line: 194 })
+    let finishVote: (() => void) | undefined
+    vi.mocked(markVoteCompleted).mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishVote = resolve
+      }),
+    )
     vi.mocked(listVotingAccounts)
       .mockResolvedValueOnce([lineAccount])
       .mockResolvedValue([
@@ -259,6 +273,11 @@ describe('DashboardPage', () => {
       within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
         'Total',
       ).nextElementSibling,
-    ).toHaveTextContent('1')
+    ).toHaveTextContent('194')
+
+    await act(async () => {
+      finishVote?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
   })
 })

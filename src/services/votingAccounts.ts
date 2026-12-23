@@ -47,19 +47,6 @@ export interface DailyVotingAccountActivity {
   lineUsedToday: number
 }
 
-export async function getActiveLineAccountTotal(): Promise<number> {
-  const client = requireSupabase()
-  const { count, error } = await client
-    .from('voting_accounts')
-    .select('id', { count: 'exact', head: true })
-    .eq('platform', 'line')
-    .eq('review_status', 'active')
-
-  if (error) throw error
-  if (count === null) throw new Error('Unable to count the active LINE account base.')
-  return count
-}
-
 function getManilaDayRange(now: Date): { start: string; end: string } {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Manila',

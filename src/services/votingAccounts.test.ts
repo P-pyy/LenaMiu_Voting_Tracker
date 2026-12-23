@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  getActiveLineAccountTotal,
   getDailyVotingAccountActivity,
   listVotingAccounts,
   scheduleDailyVotingActivityRefresh,
@@ -131,23 +130,6 @@ describe('votingAccounts', () => {
       expect(query.gte).toHaveBeenCalledWith(timestampColumn, '2026-12-23T16:00:00.000Z')
       expect(query.lt).toHaveBeenCalledWith(timestampColumn, '2026-12-24T16:00:00.000Z')
     }
-  })
-
-  it('counts all active LINE accounts in the database, including used accounts', async () => {
-    const activeFilter = { eq: vi.fn() }
-    const platformFilter = { eq: vi.fn().mockReturnValue(activeFilter) }
-    const select = vi.fn().mockReturnValue(platformFilter)
-    activeFilter.eq.mockResolvedValue({ count: 9, error: null })
-    supabaseMock.from.mockReturnValue({ select })
-
-    await expect(getActiveLineAccountTotal()).resolves.toBe(9)
-    expect(supabaseMock.from).toHaveBeenCalledWith('voting_accounts')
-    expect(select).toHaveBeenCalledWith('id', {
-      count: 'exact',
-      head: true,
-    })
-    expect(platformFilter.eq).toHaveBeenCalledWith('platform', 'line')
-    expect(activeFilter.eq).toHaveBeenCalledWith('review_status', 'active')
   })
 
   it('subscribes to account, totals, activity, and leaderboard baseline changes', () => {

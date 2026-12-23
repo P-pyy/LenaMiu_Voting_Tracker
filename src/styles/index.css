@@ -2266,12 +2266,26 @@ input {
     position: fixed;
     z-index: 45;
     inset: 0 auto 0 0;
-    width: 238px;
+    width: min(238px, calc(100vw - 48px));
+    padding-inline: 14px;
     transform: translateX(-105%);
     transition: transform 0.22s ease;
   }
   .dashboard-sidebar.is-open {
     transform: translateX(0);
+  }
+  .sidebar-brand img {
+    width: min(174px, 100%);
+    height: 50px;
+  }
+  .sidebar-mascot {
+    width: min(178px, 100%);
+    height: 214px;
+  }
+  .sidebar-member strong,
+  .sidebar-member span,
+  .sidebar-link span {
+    display: block;
   }
   .dashboard-main {
     min-height: 100svh;

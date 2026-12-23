@@ -1,6 +1,9 @@
 import { supabase } from '../lib/supabase'
 import type { AccountPlatform } from '../types/dashboard'
-import { getLeaderboardVoteBaselineTotals } from '../utils/leaderboard'
+import {
+  getLeaderboardVoteBaselineTotals,
+  type LeaderboardVoteTotals,
+} from '../utils/leaderboard'
 import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './realtime'
 
 export type LeaderboardRealtimeStatus = RealtimeConnectionStatus
@@ -58,20 +61,33 @@ export async function listLeaderboardVoteBaselines(): Promise<LeaderboardVoteBas
   return data
 }
 
-export async function getAllTimeTboLeaderboardVotes(): Promise<number> {
+export async function getAllTimeLeaderboardVoteTotals(): Promise<LeaderboardVoteTotals> {
   if (!supabase) throw new Error('Supabase is not configured for this application.')
 
-  const [totals, baselines] = await Promise.all([
+  const [tboTotals, lineVotes, baselines] = await Promise.all([
     supabase
       .from('voting_account_totals')
       .select('tbo_votes_completed')
       .eq('singleton', true)
       .single(),
+    supabase
+      .from('leaderboard_votes')
+      .select('account_id', { count: 'exact', head: true })
+      .eq('platform', 'line'),
     listLeaderboardVoteBaselines(),
   ])
 
-  if (totals.error) throw totals.error
-  return totals.data.tbo_votes_completed + getLeaderboardVoteBaselineTotals(baselines).tbo
+  if (tboTotals.error) throw tboTotals.error
+  if (lineVotes.error) throw lineVotes.error
+  if (lineVotes.count === null) {
+    throw new Error('Unable to count live LINE leaderboard votes.')
+  }
+
+  const baselineTotals = getLeaderboardVoteBaselineTotals(baselines)
+  return {
+    tbo: tboTotals.data.tbo_votes_completed + baselineTotals.tbo,
+    line: lineVotes.count + baselineTotals.line,
+  }
 }
 
 export async function listLeaderboardVotes(): Promise<LeaderboardVote[]> {

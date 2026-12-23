@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  getAllTimeTboLeaderboardVotes,
+  getAllTimeLeaderboardVoteTotals,
   listLeaderboardSubmissions,
   listLeaderboardVoteBaselines,
 } from './leaderboard'
@@ -79,18 +79,20 @@ describe('listLeaderboardVoteBaselines', () => {
   })
 })
 
-describe('getAllTimeTboLeaderboardVotes', () => {
+describe('getAllTimeLeaderboardVoteTotals', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it('combines live database votes with imported TBO leaderboard baselines', async () => {
+  it('combines live TBO and LINE votes with imported leaderboard baselines', async () => {
     const totalsSingle = vi.fn().mockResolvedValue({
       data: { tbo_votes_completed: 14 },
       error: null,
     })
     const totalsEq = vi.fn().mockReturnValue({ single: totalsSingle })
     const totalsSelect = vi.fn().mockReturnValue({ eq: totalsEq })
+    const lineEq = vi.fn().mockResolvedValue({ count: 5, error: null })
+    const lineSelect = vi.fn().mockReturnValue({ eq: lineEq })
     const baselines = [
       { x_username: 'legacy_member', tbo_votes: 4105, line_votes: 64 },
       { x_username: 'another_member', tbo_votes: 3, line_votes: 1 },
@@ -99,12 +101,21 @@ describe('getAllTimeTboLeaderboardVotes', () => {
     const baselineSelect = vi.fn().mockReturnValue({ order: baselineOrder })
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'voting_account_totals') return { select: totalsSelect }
+      if (table === 'leaderboard_votes') return { select: lineSelect }
       return { select: baselineSelect }
     })
 
-    await expect(getAllTimeTboLeaderboardVotes()).resolves.toBe(4122)
+    await expect(getAllTimeLeaderboardVoteTotals()).resolves.toEqual({
+      tbo: 4122,
+      line: 70,
+    })
     expect(totalsSelect).toHaveBeenCalledWith('tbo_votes_completed')
     expect(totalsEq).toHaveBeenCalledWith('singleton', true)
+    expect(lineSelect).toHaveBeenCalledWith('account_id', {
+      count: 'exact',
+      head: true,
+    })
+    expect(lineEq).toHaveBeenCalledWith('platform', 'line')
     expect(supabaseMock.from).toHaveBeenCalledWith('leaderboard_vote_baselines')
   })
 })
