@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  getAllTimeTboLeaderboardVotes,
+  listLeaderboardSubmissions,
+  listLeaderboardVoteBaselines,
+} from './leaderboard'
+
+const supabaseMock = vi.hoisted(() => ({
+  from: vi.fn(),
+  select: vi.fn(),
+  order: vi.fn(),
+  range: vi.fn(),
+}))
+
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    from: supabaseMock.from,
+  },
+}))
+
+describe('listLeaderboardSubmissions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('loads submitter and timestamp data without selecting account emails', async () => {
+    const submissions = [
+      {
+        account_id: 'account-1',
+        member_id: 'member-1',
+        member_name: 'first_member',
+        submitted_at: '2026-06-12T10:00:00.000Z',
+        platform: 'tbo',
+      },
+      {
+        account_id: null,
+        member_id: null,
+        member_name: 'unknown_member',
+        submitted_at: '2026-06-12T11:00:00.000Z',
+        platform: 'line',
+      },
+    ]
+    const query = {
+      select: supabaseMock.select,
+      order: supabaseMock.order,
+      range: supabaseMock.range,
+    }
+    supabaseMock.from.mockReturnValue(query)
+    supabaseMock.select.mockReturnValue(query)
+    supabaseMock.order.mockReturnValue(query)
+    supabaseMock.range.mockResolvedValue({ data: submissions, error: null })
+
+    await expect(listLeaderboardSubmissions()).resolves.toEqual([submissions[0]])
+    expect(supabaseMock.from).toHaveBeenCalledWith('leaderboard_submissions')
+    expect(supabaseMock.select).toHaveBeenCalledWith(
+      'member_id, member_name, submitted_at, platform, account_id',
+    )
+  })
+})
+
+describe('listLeaderboardVoteBaselines', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('loads imported vote totals by username', async () => {
+    const baselines = [{ x_username: 'legacy_member', tbo_votes: 4105, line_votes: 64 }]
+    const query = {
+      select: supabaseMock.select,
+      order: supabaseMock.order,
+    }
+    supabaseMock.from.mockReturnValue(query)
+    supabaseMock.select.mockReturnValue(query)
+    supabaseMock.order.mockResolvedValue({ data: baselines, error: null })
+
+    await expect(listLeaderboardVoteBaselines()).resolves.toEqual(baselines)
+    expect(supabaseMock.from).toHaveBeenCalledWith('leaderboard_vote_baselines')
+    expect(supabaseMock.select).toHaveBeenCalledWith('x_username, tbo_votes, line_votes')
+  })
+})
+
+describe('getAllTimeTboLeaderboardVotes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('combines live database votes with imported TBO leaderboard baselines', async () => {
+    const totalsSingle = vi.fn().mockResolvedValue({
+      data: { tbo_votes_completed: 14 },
+      error: null,
+    })
+    const totalsEq = vi.fn().mockReturnValue({ single: totalsSingle })
+    const totalsSelect = vi.fn().mockReturnValue({ eq: totalsEq })
+    const baselines = [
+      { x_username: 'legacy_member', tbo_votes: 4105, line_votes: 64 },
+      { x_username: 'another_member', tbo_votes: 3, line_votes: 1 },
+    ]
+    const baselineOrder = vi.fn().mockResolvedValue({ data: baselines, error: null })
+    const baselineSelect = vi.fn().mockReturnValue({ order: baselineOrder })
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'voting_account_totals') return { select: totalsSelect }
+      return { select: baselineSelect }
+    })
+
+    await expect(getAllTimeTboLeaderboardVotes()).resolves.toBe(4122)
+    expect(totalsSelect).toHaveBeenCalledWith('tbo_votes_completed')
+    expect(totalsEq).toHaveBeenCalledWith('singleton', true)
+    expect(supabaseMock.from).toHaveBeenCalledWith('leaderboard_vote_baselines')
+  })
+})

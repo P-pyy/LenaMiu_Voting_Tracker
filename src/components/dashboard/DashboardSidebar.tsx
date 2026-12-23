@@ -1,0 +1,143 @@
+import {
+  BarChart3,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  Trophy,
+  X,
+} from 'lucide-react'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../contexts/useAuth'
+
+export default function DashboardSidebar() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { profile, profileRealtimeError, signOut } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  const isAdmin =
+    location.pathname === '/dashboard/admin' || location.pathname === '/admin/login'
+  const isLeaderboard = location.pathname === '/dashboard/leaderboard'
+  const isAdminArea = isAdmin || isLeaderboard
+
+  const goDashboard = () => {
+    setOpen(false)
+    navigate('/dashboard')
+  }
+
+  const goAdmin = () => {
+    setOpen(false)
+    navigate('/admin/login')
+  }
+
+  const goLeaderboard = () => {
+    setOpen(false)
+    navigate('/dashboard/leaderboard')
+  }
+
+  return (
+    <>
+      <button
+        className="dashboard-menu-button"
+        type="button"
+        aria-label={open ? 'Close dashboard menu' : 'Open dashboard menu'}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? <X size={20} /> : <Menu size={20} />}
+      </button>
+
+      <aside className={open ? 'dashboard-sidebar is-open' : 'dashboard-sidebar'}>
+        <button className="sidebar-brand" type="button" onClick={goDashboard}>
+          <img src="/images/mascots/LenaMiu_Partylist_logo.png" alt="LenaMiu Partylist" />
+        </button>
+
+        <div className="sidebar-member">
+          <img
+            className="sidebar-mascot"
+            src="/images/mascots/lumi-main.png"
+            alt="LUMI mascot"
+          />
+          <strong>
+            {profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`}
+          </strong>
+          <span>{profile?.role === 'admin' ? 'Admin' : 'Team member'}</span>
+        </div>
+
+        <nav className="sidebar-nav" aria-label="Dashboard navigation">
+          <button
+            className={isAdminArea ? 'sidebar-link' : 'sidebar-link is-active'}
+            type="button"
+            aria-current={isAdminArea ? undefined : 'page'}
+            onClick={goDashboard}
+          >
+            <LayoutDashboard size={18} aria-hidden="true" />
+            <span>Dashboard</span>
+          </button>
+          <button
+            className="sidebar-link"
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              window.location.href =
+                'https://lenamiu-vote-tracker.vercel.app/vote-tracker'
+            }}
+          >
+            <BarChart3 size={18} aria-hidden="true" />
+            <span>View Results</span>
+          </button>
+          <button
+            className={isLeaderboard ? 'sidebar-link is-active' : 'sidebar-link'}
+            type="button"
+            aria-current={isLeaderboard ? 'page' : undefined}
+            onClick={goLeaderboard}
+          >
+            <Trophy size={18} aria-hidden="true" />
+            <span>Leaderboard</span>
+          </button>
+          <button
+            className={isAdmin ? 'sidebar-link is-active' : 'sidebar-link'}
+            type="button"
+            aria-current={isAdmin ? 'page' : undefined}
+            onClick={goAdmin}
+          >
+            <ShieldCheck size={18} aria-hidden="true" />
+            <span>Admin</span>
+          </button>
+        </nav>
+        <button
+          className="sidebar-link sidebar-logout"
+          type="button"
+          onClick={() => {
+            setOpen(false)
+            setLogoutError('')
+            void signOut()
+              .then(() => navigate('/'))
+              .catch((signOutFailure: unknown) => {
+                setLogoutError(
+                  signOutFailure instanceof Error
+                    ? signOutFailure.message
+                    : 'Unable to sign out.',
+                )
+              })
+          }}
+        >
+          <LogOut size={18} aria-hidden="true" />
+          <span>Logout</span>
+        </button>
+        {logoutError && (
+          <p className="sidebar-error" role="alert">
+            {logoutError}
+          </p>
+        )}
+        {profileRealtimeError && (
+          <p className="sidebar-error" role="alert">
+            Live profile updates are unavailable: {profileRealtimeError}
+          </p>
+        )}
+      </aside>
+    </>
+  )
+}

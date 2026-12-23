@@ -1,0 +1,53 @@
+export type AccountPlatform = 'tbo' | 'line'
+export type AccountReviewStatus = 'pending' | 'active' | 'rejected'
+export type MemberRole = 'member' | 'admin'
+export type VoterRegistrationStatus = 'pending' | 'verified'
+
+export interface VotingAccount {
+  id: string
+  email: string
+  platform: AccountPlatform
+  review_status: AccountReviewStatus
+  vote_completed: boolean
+  notes: string
+  created_at: string
+}
+
+export interface VotingAccountTotals {
+  total_accounts: number
+  tbo_votes_completed: number
+  tbo_accounts_submitted: number
+  line_accounts_submitted: number
+}
+
+export interface MemberProfile {
+  id: string
+  x_username: string
+  display_name: string
+  gumberbear_answer: string
+  role: MemberRole
+  is_approved: boolean
+}
+
+export interface VoterRegistrationRequest {
+  id: string
+  x_username: string
+  gumberbear_answer: string
+  status: VoterRegistrationStatus
+  auth_user_id: string | null
+  created_at: string
+  reviewed_at: string | null
+  reviewed_by: string | null
+}
+
+export type PendingVoterRegistration = Pick<
+  VoterRegistrationRequest,
+  'id' | 'x_username' | 'gumberbear_answer' | 'created_at'
+>
+
+export interface ApprovedVoterAccount {
+  id: string
+  x_username: string
+  display_name: string
+  created_at: string
+}

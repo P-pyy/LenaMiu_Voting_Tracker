@@ -1,0 +1,307 @@
+import {
+  BarChart3,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Star,
+  UserRound,
+  UserPlus,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import {
+  listLeaderboardVoteBaselines,
+  listLeaderboardSubmissions,
+  listLeaderboardVotes,
+  subscribeToLeaderboardChanges,
+} from '../services/leaderboard'
+import type {
+  LeaderboardRealtimeStatus,
+  LeaderboardSubmission,
+  LeaderboardVote,
+  LeaderboardVoteBaseline,
+} from '../services/leaderboard'
+import {
+  aggregateLeaderboard,
+  getLeaderboardMetricValue,
+  type LeaderboardMetric,
+  type LeaderboardPeriod,
+} from '../utils/leaderboard'
+
+const periods: LeaderboardPeriod[] = ['This Month', 'This Week', 'All Time']
+
+const metrics: { key: LeaderboardMetric; label: string }[] = [
+  { key: 'total', label: 'Overall' },
+  { key: 'tbo', label: 'TBO Votes' },
+  { key: 'line', label: 'LINE Votes' },
+  { key: 'submitted', label: 'Accounts Submitted' },
+]
+
+const formatNumber = (value: number) => new Intl.NumberFormat().format(value)
+const formatMetricUnit = (metric: LeaderboardMetric, value: number) => {
+  if (metric === 'submitted') {
+    return value === 1 ? 'account submitted' : 'accounts submitted'
+  }
+  return value === 1 ? 'vote' : 'votes'
+}
+
+export default function LeaderboardPage() {
+  const [activeMetric, setActiveMetric] = useState<LeaderboardMetric>('total')
+  const [period, setPeriod] = useState<LeaderboardPeriod>('This Month')
+  const [votes, setVotes] = useState<LeaderboardVote[]>([])
+  const [submissions, setSubmissions] = useState<LeaderboardSubmission[]>([])
+  const [voteBaselines, setVoteBaselines] = useState<LeaderboardVoteBaseline[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [realtimeError, setRealtimeError] = useState('')
+  const mountedRef = useRef(false)
+  const requestIdRef = useRef(0)
+
+  const refreshLeaderboard = useCallback(async () => {
+    const requestId = ++requestIdRef.current
+    try {
+      const [voteResult, submissionResult, baselineResult] = await Promise.all([
+        listLeaderboardVotes(),
+        listLeaderboardSubmissions(),
+        listLeaderboardVoteBaselines(),
+      ])
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setVotes(voteResult)
+        setSubmissions(submissionResult)
+        setVoteBaselines(baselineResult)
+        setError('')
+      }
+    } catch (loadError: unknown) {
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Unable to load leaderboard data.',
+        )
+      }
+    } finally {
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+    void refreshLeaderboard()
+    const unsubscribe = subscribeToLeaderboardChanges(
+      () => void refreshLeaderboard(),
+      (status: LeaderboardRealtimeStatus, connectionError) => {
+        if (!mountedRef.current) return
+        setRealtimeError(
+          status === 'disconnected'
+            ? (connectionError?.message ?? 'Connection failed.')
+            : '',
+        )
+        if (status === 'connected') void refreshLeaderboard()
+      },
+    )
+    return () => {
+      mountedRef.current = false
+      requestIdRef.current += 1
+      unsubscribe()
+    }
+  }, [refreshLeaderboard])
+
+  const rankedMembers = useMemo(
+    () =>
+      aggregateLeaderboard(votes, submissions, period, voteBaselines).sort(
+        (left, right) =>
+          getLeaderboardMetricValue(right, activeMetric) -
+            getLeaderboardMetricValue(left, activeMetric) ||
+          left.name.localeCompare(right.name),
+      ),
+    [votes, submissions, voteBaselines, period, activeMetric],
+  )
+
+  const podium = [
+    { member: rankedMembers[1], rank: 2, placement: 'second' },
+    { member: rankedMembers[0], rank: 1, placement: 'first' },
+    { member: rankedMembers[2], rank: 3, placement: 'third' },
+  ]
+  const metricLabel = metrics.find(({ key }) => key === activeMetric)?.label ?? 'Overall'
+
+  return (
+    <main className="dashboard-shell leaderboard-shell">
+      <DashboardSidebar />
+
+      <section className="dashboard-main leaderboard-main">
+        <section className="leaderboard-content" aria-label="Leaderboard rankings">
+          {realtimeError && (
+            <p className="dashboard-data-error" role="alert">
+              Live leaderboard updates are unavailable: {realtimeError}
+            </p>
+          )}
+          {loading && <p role="status">Loading leaderboard…</p>}
+          {error && (
+            <p className="dashboard-data-error" role="alert">
+              {error}
+            </p>
+          )}
+          {!loading && !error && rankedMembers.length === 0 && (
+            <p className="leaderboard-empty-state">
+              No votes or account submissions are available for this period yet.
+            </p>
+          )}
+
+          {!loading && !error && rankedMembers.length > 0 && (
+            <>
+              <div className="leaderboard-podium" aria-label="Top three members">
+                {podium.map(({ member, rank, placement }) => {
+                  if (!member) return null
+                  const score = getLeaderboardMetricValue(member, activeMetric)
+                  const unit = formatMetricUnit(activeMetric, score)
+                  return (
+                    <article
+                      className={`podium-member podium-member--${placement}`}
+                      key={member.id}
+                      aria-label={`Rank ${rank}: ${member.name}, ${formatNumber(score)} ${unit}`}
+                    >
+                      <Crown
+                        className="podium-crown"
+                        size={rank === 1 ? 32 : 25}
+                        fill="currentColor"
+                        aria-hidden="true"
+                      />
+                      <span className="podium-avatar" aria-hidden="true">
+                        <UserRound size={38} />
+                      </span>
+                      <div className="podium-base">
+                        <span className="podium-rank">{rank}</span>
+                        <strong>{member.name}</strong>
+                        <span className="podium-score">
+                          <Star size={13} fill="currentColor" aria-hidden="true" />
+                          {formatNumber(score)} {unit}
+                        </span>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+
+              <section
+                className="leaderboard-table-panel"
+                aria-label="Member leaderboard rankings"
+              >
+                <div className="leaderboard-toolbar">
+                  <div className="leaderboard-metrics" aria-label="Ranking metric">
+                    {metrics.map(({ key, label }) => (
+                      <button
+                        className={activeMetric === key ? 'is-active' : ''}
+                        type="button"
+                        key={key}
+                        aria-pressed={activeMetric === key}
+                        onClick={() => setActiveMetric(key)}
+                      >
+                        {key === 'total' && <BarChart3 size={13} aria-hidden="true" />}
+                        {key === 'tbo' && (
+                          <span className="metric-globe" aria-hidden="true" />
+                        )}
+                        {key === 'line' && (
+                          <span className="metric-line" aria-hidden="true">
+                            L
+                          </span>
+                        )}
+                        {key === 'submitted' && <UserPlus size={13} aria-hidden="true" />}
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="leaderboard-period">
+                    <CalendarDays size={13} aria-hidden="true" />
+                    <span className="sr-only">Ranking time period</span>
+                    <select
+                      value={period}
+                      onChange={(event) => {
+                        const nextPeriod = periods.find(
+                          (option) => option === event.target.value,
+                        )
+                        if (nextPeriod) setPeriod(nextPeriod)
+                      }}
+                    >
+                      {periods.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                    </select>
+                    <ChevronDown size={13} aria-hidden="true" />
+                  </label>
+                </div>
+
+                <div className="leaderboard-table-wrap">
+                  <table className="leaderboard-table">
+                    <caption className="sr-only">
+                      Member rankings for {period} by {metricLabel}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Rank</th>
+                        <th scope="col">Member Name</th>
+                        <th scope="col">Total Votes</th>
+                        <th scope="col">Accounts Submitted</th>
+                        <th scope="col">TBO Votes</th>
+                        <th scope="col">LINE Votes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rankedMembers.map((member, index) => (
+                        <tr key={member.id}>
+                          <td>
+                            {index < 3 ? (
+                              <span
+                                className={`leaderboard-medal leaderboard-medal--${index + 1}`}
+                              >
+                                {index + 1}
+                              </span>
+                            ) : (
+                              index + 1
+                            )}
+                          </td>
+                          <td>
+                            <span className="leaderboard-row-avatar" aria-hidden="true">
+                              <UserRound size={15} />
+                            </span>
+                          </td>
+                          <td>{member.name}</td>
+                          <td className="leaderboard-total">
+                            {formatNumber(getLeaderboardMetricValue(member, 'total'))}
+                          </td>
+                          <td>{formatNumber(member.submitted)}</td>
+                          <td>{formatNumber(member.tbo)}</td>
+                          <td>{formatNumber(member.line)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <footer className="leaderboard-footer">
+                  <p>
+                    Showing 1–{rankedMembers.length} of {rankedMembers.length} entries
+                  </p>
+                  <nav aria-label="Leaderboard pagination">
+                    <button type="button" aria-label="Previous leaderboard page" disabled>
+                      <ChevronLeft size={14} />
+                    </button>
+                    <span aria-current="page">1</span>
+                    <button type="button" aria-label="Next leaderboard page" disabled>
+                      <ChevronRight size={14} />
+                    </button>
+                  </nav>
+                </footer>
+              </section>
+            </>
+          )}
+        </section>
+      </section>
+    </main>
+  )
+}

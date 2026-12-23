@@ -1,0 +1,76 @@
+# Frontend Architecture
+
+## Scope
+
+The application is a React and TypeScript SPA built with Vite and React Router. Supabase provides authentication and PostgreSQL persistence for team profiles and voting-account metadata.
+
+## Component Organization
+
+- `src/components/layout/`: application-level structural components.
+- `src/components/ui/`: reusable, accessible visual primitives.
+- `src/components/shared/`: cross-feature components that are not generic UI primitives.
+- `src/components/dashboard/`: dashboard navigation and account presentation.
+- `src/pages/`: route-level screens composed from smaller components.
+- `src/contexts/`: shared authenticated session and profile state.
+- `src/types/`: shared domain and transport types.
+- `src/lib/`: Supabase client and generated database types.
+- `src/services/`: domain-specific database access and username mapping.
+
+Keep components presentation-focused. Put business rules and persistence in domain services, not in visual primitives.
+
+## Routing and Authorization
+
+React Router owns browser navigation. Authenticated routes require a Supabase session and a linked profile; the admin route additionally requires the `admin` profile role. These client checks improve navigation UX but are not an authorization boundary. PostgreSQL row-level security (RLS) enforces database access.
+
+Admin roles are invite-only and are never accepted from public form input or Auth user metadata. The project owner assigns the initial admin directly in the Supabase SQL editor.
+
+## Authentication
+
+The login page accepts an X username and a unique owner-issued security code. `src/services/auth.ts` normalizes the username and maps it to a synthetic Supabase Auth email. Supabase Auth treats the security code as a password and stores its password hash; the application does not store codes or answers in public tables.
+
+Public signups should remain disabled. Synthetic emails cannot receive password reset or confirmation messages, so user creation, confirmation, and code resets are handled by the project owner in Supabase Auth.
+
+## Database and Services
+
+`supabase/migrations/202606120001_initial_schema.sql` creates:
+
+- `profiles`: authenticated user ID, X username, display name, and member/admin role.
+- `voting_accounts`: email, platform, review status, vote completion, notes, and audit metadata. Platform passwords are intentionally excluded.
+- `voting_account_totals`: lifetime overall and per-platform submission counts plus completed TBO votes; deleting a voted TBO row does not decrement these totals.
+- `voting_account_vote_history` and `voting_account_submission_history`: email-free vote and account-submission events retained separately from deletable TBO rows.
+- `leaderboard_vote_baselines`: email-free, undated historical TBO/LINE vote totals keyed by normalized X username. The leaderboard adds these totals in every period and merges new activity by username.
+- `mark_vote_completed`: a constrained database function that records the current authenticated member as the voter.
+- `leaderboard_votes` and `leaderboard_submissions`: read-only views used to rank completed votes and submitted accounts by member.
+
+`src/lib/supabase.ts` reads only the public project URL and anon key from environment variables. `src/services/votingAccounts.ts` and `src/services/leaderboard.ts` own database operations. Errors are surfaced in the UI rather than replaced with demo data.
+
+`src/services/realtime.ts` centralizes debounced, table-scoped Postgres-change subscriptions. Dashboard account lists and daily activity summaries, leaderboard rankings, admin histories, voter registration lists, approved-voter lists, and the signed-in profile refresh when their source rows change. Daily dashboard activity uses Asia/Manila calendar-day submission and vote history. The TBO total combines the live completed-vote aggregate with imported leaderboard baselines; the LINE total counts all active LINE account rows, including accounts used today. The Realtime publication is configured by `supabase/migrations/202612250006_realtime_application_data.sql`, with leaderboard baselines added by migration 007; RLS continues to enforce row visibility.
+
+The separately invoked `supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql` clears account/activity data and pending registration requests, resets lifetime dashboard totals, and imports historical leaderboard totals without deleting profiles or Auth users. It is destructive and must only be run intentionally.
+
+See [the Supabase setup guide](supabase-setup.md) for project configuration, schema deployment, and owner-managed member provisioning.
+
+## Styling and Testing
+
+Tailwind CSS v4 is integrated through its official Vite plugin. Global CSS variables and Tailwind theme colors are defined in `src/styles/index.css`; follow [the design system](design-system.md) when adding UI.
+
+Vitest runs in jsdom. React Testing Library and user-event are available for behavior-oriented tests. Keep focused tests colocated with their source unless a broader integration scenario warrants a dedicated test file.
+
+## Dashboard
+
+- `src/components/dashboard/DashboardSidebar.tsx`: brand, authenticated profile name, navigation, and mobile menu.
+- `src/pages/DashboardPage.tsx`: lifetime account totals, active platform lists, cumulative TBO/LINE vote totals (including historical baselines and all live LINE vote history), vote status, and pagination.
+- `src/pages/AdminPage.tsx`: admin-only account submission and review, plus vote and submission histories with Manila-local timestamps.
+- `src/pages/LeaderboardPage.tsx`: member rankings aggregated from completed vote and account-submission records plus the undated historical baseline.
+- `src/types/dashboard.ts`: account, profile, platform, and role types.
+
+The dashboard never displays or copies TBO/LINE account passwords. The account form accepts email addresses, platform, status, and optional notes only.
+
+## LUMI Verification Page
+
+`src/pages/LoginPage.tsx` composes the Team Verification experience from:
+
+- `src/components/layout/LoginHeader.tsx`: brand and results navigation.
+- `src/components/shared/FantasyBackground.tsx`: decorative portal atmosphere.
+- `src/components/shared/LumiMascot.tsx`: the separate LUMI mascot asset and missing-asset fallback.
+- `src/components/ui/VerificationCard.tsx`: X username, security code, Supabase sign-in, validation, and code visibility.

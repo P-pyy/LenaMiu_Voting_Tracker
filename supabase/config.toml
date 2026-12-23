@@ -1,0 +1,4 @@
+project_id = "qpjxckqaytgufzrcqsae"
+
+[functions.verify-voter-registration]
+verify_jwt = false

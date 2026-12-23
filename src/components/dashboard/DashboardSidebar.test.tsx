@@ -1,0 +1,129 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Session } from '@supabase/supabase-js'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import AdminLoginPage from '../../pages/AdminLoginPage'
+import { AuthContext, type AuthContextValue } from '../../contexts/auth-context'
+import DashboardSidebar from './DashboardSidebar'
+
+const adminSession: Session = {
+  access_token: 'test-access-token',
+  refresh_token: 'test-refresh-token',
+  expires_in: 3600,
+  token_type: 'bearer',
+  user: {
+    id: 'admin-1',
+    app_metadata: { provider: 'email', providers: ['email'] },
+    user_metadata: {},
+    aud: 'authenticated',
+    created_at: '2026-12-23T00:00:00.000Z',
+  },
+}
+
+describe('DashboardSidebar admin access', () => {
+  it('shows admin sign-in from the sidebar and opens the panel after sign-in', async () => {
+    const user = userEvent.setup()
+    const signIn = vi.fn<AuthContextValue['signIn']>().mockResolvedValue(undefined)
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'admin-1',
+        x_username: 'party_admin',
+        display_name: 'Admin',
+        gumberbear_answer: '',
+        role: 'admin',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn,
+      signOut: async () => {},
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Routes>
+            <Route
+              path="/dashboard"
+              element={
+                <>
+                  <DashboardSidebar />
+                  <h1>Dashboard</h1>
+                </>
+              }
+            />
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/dashboard/admin" element={<h1>Admin Dashboard</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Admin' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Admin Login' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('navigation', { name: 'Dashboard navigation' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('X (Twitter) Username'), 'party_admin')
+    await user.type(screen.getByLabelText('Security Code'), 'test-code')
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Admin Dashboard' }),
+    ).toBeInTheDocument()
+    expect(signIn).toHaveBeenCalledWith('party_admin', 'test-code')
+  })
+
+  it('signs out from the admin panel sidebar', async () => {
+    const user = userEvent.setup()
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'admin-1',
+        x_username: 'party_admin',
+        display_name: 'Admin',
+        gumberbear_answer: '',
+        role: 'admin',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: vi.fn<AuthContextValue['signIn']>().mockResolvedValue(undefined),
+      signOut: vi.fn<AuthContextValue['signOut']>().mockResolvedValue(undefined),
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard/admin']}>
+          <Routes>
+            <Route
+              path="/dashboard/admin"
+              element={
+                <>
+                  <DashboardSidebar />
+                  <h1>Admin Dashboard</h1>
+                </>
+              }
+            />
+            <Route path="/" element={<h1>Signed out</h1>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Logout' }))
+
+    expect(await screen.findByRole('heading', { name: 'Signed out' })).toBeInTheDocument()
+    expect(auth.signOut).toHaveBeenCalledOnce()
+  })
+})

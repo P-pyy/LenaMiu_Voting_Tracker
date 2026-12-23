@@ -1,0 +1,272 @@
+import type {
+  AccountPlatform,
+  AccountReviewStatus,
+  MemberRole,
+  VoterRegistrationStatus,
+} from '../types/dashboard'
+
+type ProfileRow = {
+  id: string
+  x_username: string
+  display_name: string
+  gumberbear_answer: string
+  role: MemberRole
+  is_approved: boolean
+  created_at: string
+}
+
+type VotingAccountRow = {
+  id: string
+  email: string
+  platform: AccountPlatform
+  review_status: AccountReviewStatus
+  vote_completed: boolean
+  completed_by: string | null
+  completed_at: string | null
+  notes: string
+  submitted_by: string
+  created_at: string
+  updated_at: string
+}
+
+type VotingAccountTotalsRow = {
+  singleton: boolean
+  total_accounts: number
+  tbo_votes_completed: number
+  tbo_accounts_submitted: number
+  line_accounts_submitted: number
+}
+
+type VotingAccountVoteHistoryRow = {
+  id: string
+  account_id: string
+  member_id: string
+  platform: AccountPlatform
+  completed_at: string
+}
+
+type VotingAccountSubmissionHistoryRow = {
+  account_id: string
+  member_id: string
+  platform: AccountPlatform
+  submitted_at: string
+}
+
+type LeaderboardVoteBaselineRow = {
+  x_username: string
+  tbo_votes: number
+  line_votes: number
+}
+
+type VoterRegistrationRequestRow = {
+  id: string
+  x_username: string
+  gumberbear_answer: string
+  status: VoterRegistrationStatus
+  auth_user_id: string | null
+  created_at: string
+  reviewed_at: string | null
+  reviewed_by: string | null
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: ProfileRow
+        Insert: {
+          id: string
+          x_username: string
+          display_name: string
+          gumberbear_answer?: string
+          role?: MemberRole
+          is_approved?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          x_username?: string
+          display_name?: string
+          gumberbear_answer?: string
+          role?: MemberRole
+          is_approved?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      voting_accounts: {
+        Row: VotingAccountRow
+        Insert: {
+          id?: string
+          email: string
+          platform: AccountPlatform
+          review_status?: AccountReviewStatus
+          vote_completed?: boolean
+          completed_by?: string | null
+          completed_at?: string | null
+          notes?: string
+          submitted_by?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          email?: string
+          platform?: AccountPlatform
+          review_status?: AccountReviewStatus
+          vote_completed?: boolean
+          completed_by?: string | null
+          completed_at?: string | null
+          notes?: string
+          submitted_by?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      voting_account_totals: {
+        Row: VotingAccountTotalsRow
+        Insert: {
+          singleton?: boolean
+          total_accounts?: number
+          tbo_votes_completed?: number
+          tbo_accounts_submitted?: number
+          line_accounts_submitted?: number
+        }
+        Update: {
+          singleton?: boolean
+          total_accounts?: number
+          tbo_votes_completed?: number
+          tbo_accounts_submitted?: number
+          line_accounts_submitted?: number
+        }
+        Relationships: []
+      }
+      voting_account_vote_history: {
+        Row: VotingAccountVoteHistoryRow
+        Insert: {
+          id?: string
+          account_id: string
+          member_id: string
+          platform: AccountPlatform
+          completed_at: string
+        }
+        Update: {
+          id?: string
+          account_id?: string
+          member_id?: string
+          platform?: AccountPlatform
+          completed_at?: string
+        }
+        Relationships: []
+      }
+      voting_account_submission_history: {
+        Row: VotingAccountSubmissionHistoryRow
+        Insert: {
+          account_id: string
+          member_id: string
+          platform: AccountPlatform
+          submitted_at?: string
+        }
+        Update: {
+          account_id?: string
+          member_id?: string
+          platform?: AccountPlatform
+          submitted_at?: string
+        }
+        Relationships: []
+      }
+      leaderboard_vote_baselines: {
+        Row: LeaderboardVoteBaselineRow
+        Insert: {
+          x_username: string
+          tbo_votes?: number
+          line_votes?: number
+        }
+        Update: {
+          x_username?: string
+          tbo_votes?: number
+          line_votes?: number
+        }
+        Relationships: []
+      }
+      voter_registration_requests: {
+        Row: VoterRegistrationRequestRow
+        Insert: {
+          id?: string
+          x_username: string
+          gumberbear_answer: string
+          status?: VoterRegistrationStatus
+          auth_user_id?: string | null
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          id?: string
+          x_username?: string
+          gumberbear_answer?: string
+          status?: VoterRegistrationStatus
+          auth_user_id?: string | null
+          created_at?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      leaderboard_votes: {
+        Row: {
+          member_id: string | null
+          member_name: string | null
+          account_id: string | null
+          email: string | null
+          platform: AccountPlatform | null
+          completed_at: string | null
+        }
+        Relationships: []
+      }
+      leaderboard_submissions: {
+        Row: {
+          member_id: string | null
+          member_name: string | null
+          submitted_at: string | null
+          platform: AccountPlatform | null
+          account_id: string | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      is_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      mark_vote_completed: {
+        Args: { p_account_id: string }
+        Returns: undefined
+      }
+      refresh_daily_line_votes: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      complete_voter_registration_request: {
+        Args: {
+          p_request_id: string
+          p_auth_user_id: string
+          p_reviewer_id: string
+        }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      account_platform: AccountPlatform
+      account_review_status: AccountReviewStatus
+      member_role: MemberRole
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
