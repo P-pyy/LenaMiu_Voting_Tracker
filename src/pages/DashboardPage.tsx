@@ -53,7 +53,7 @@ function isMemberRecentlySeen(member: ApprovedVoterAccount, now: number): boolea
 
 export default function DashboardPage() {
   const { profile } = useAuth()
-  const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [rowsPerPage, setRowsPerPage] = useState(11)
   const [page, setPage] = useState(1)
   const [accounts, setAccounts] = useState<VotingAccount[]>([])
   const [dailyActivity, setDailyActivity] =
@@ -414,6 +414,7 @@ export default function DashboardPage() {
                       setPage(1)
                     }}
                   >
+                    <option value={11}>11</option>
                     <option value={10}>10</option>
                     <option value={20}>20</option>
                     <option value={35}>35</option>
