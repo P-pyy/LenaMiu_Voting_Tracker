@@ -191,8 +191,8 @@ describe('DashboardPage', () => {
       expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(10)
       expect(screen.getByText('Showing 1–10 of 12 records')).toBeInTheDocument()
       const emailAddress = tboTable.querySelector('.email-address')
-      expect(emailAddress).toHaveTextContent('01234567890123456789012345678…')
-      expect(emailAddress?.textContent).toHaveLength(30)
+      expect(emailAddress).toHaveTextContent('0123456789012345678…')
+      expect(emailAddress?.textContent).toHaveLength(20)
       expect(emailAddress).toHaveAttribute(
         'title',
         '012345678901234567890123456789012345@example.com',

@@ -499,7 +499,7 @@ export default function DashboardPage() {
                       title="TBO Gmail"
                       platform="tbo"
                       accounts={tboVisible}
-                      emailCharacterLimit={isMobileViewport ? 30 : undefined}
+                      emailCharacterLimit={isMobileViewport ? 20 : undefined}
                       emptyMessage={
                         mobileSearchTerm.trim()
                           ? 'No email addresses match your search.'
@@ -512,7 +512,7 @@ export default function DashboardPage() {
                       title="LINE Gmail"
                       platform="line"
                       accounts={lineVisible}
-                      emailCharacterLimit={isMobileViewport ? 30 : undefined}
+                      emailCharacterLimit={isMobileViewport ? 20 : undefined}
                       emptyMessage={
                         mobileSearchTerm.trim()
                           ? 'No email addresses match your search.'

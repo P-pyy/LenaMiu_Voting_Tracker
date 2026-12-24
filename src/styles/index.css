@@ -4396,7 +4396,7 @@ input {
     border-radius: 14px;
   }
   .dashboard-page .email-address {
-    max-width: 30ch;
+    max-width: 20ch;
     overflow-wrap: anywhere;
     white-space: normal;
   }
