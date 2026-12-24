@@ -16,7 +16,30 @@ interface VoteCategory {
   gapState: 'leading' | 'trailing' | 'unranked'
 }
 
-function parsePercent(value: string): number {
+export interface CloseGapRecommendation {
+  platform: 'Web' | 'LINE' | 'Both'
+  neededPercent: number
+}
+
+export function getCloseGapRecommendation(
+  webPercent: number,
+  linePercent: number,
+  gapPercent: number,
+  gapState: VoteCategory['gapState'],
+): CloseGapRecommendation | null {
+  if (gapState !== 'trailing' || gapPercent <= 0) return null
+
+  const neededPercent = gapPercent * 2
+  if (Math.abs(webPercent - linePercent) < 0.05) {
+    return { platform: 'Both', neededPercent }
+  }
+  return webPercent < linePercent
+    ? { platform: 'Web', neededPercent }
+    : { platform: 'LINE', neededPercent }
+}
+
+function parsePercent(value: string | undefined): number {
+  if (!value) return 0
   const match = value.replace(',', '.').match(/([0-9]+(?:\.[0-9]+)?)/)
   return match ? Number(match[1]) : 0
 }
@@ -94,7 +117,7 @@ export default function VoteResultsPage() {
       if (parsed.length === 0) throw new Error('No live category results were found.')
       setCategories(parsed)
 
-      const updateMatch = documentResult.body.innerText.match(
+      const updateMatch = (documentResult.body.textContent ?? '').match(
         /(?:Updated|อัปเดตล่าสุด)[^0-9]*(\d{4}-\d{2}-\d{2}[\sT]+\d{2}:\d{2})/,
       )
       setUpdatedAt(updateMatch?.[1] ?? new Date().toLocaleString())
@@ -240,6 +263,27 @@ export default function VoteResultsPage() {
                       </>
                     )}
                   </div>
+                  {category.gapState === 'trailing' &&
+                    (() => {
+                      const recommendation = getCloseGapRecommendation(
+                        category.web,
+                        category.line,
+                        category.gapPercent,
+                        category.gapState,
+                      )
+                      if (!recommendation) return null
+                      return (
+                        <div className="results-recommendation">
+                          <span>Best vote focus</span>
+                          <strong>
+                            {recommendation.platform}
+                            {recommendation.platform === 'Both'
+                              ? ` • +${recommendation.neededPercent.toFixed(2)}% on either split`
+                              : ` • +${recommendation.neededPercent.toFixed(2)}% needed`}
+                          </strong>
+                        </div>
+                      )
+                    })()}
                 </article>
               ))}
             </section>
