@@ -63,6 +63,9 @@ describe('DashboardSidebar admin access', () => {
       </AuthContext.Provider>,
     )
 
+    expect(
+      screen.getByText('Admin', { selector: '.dashboard-mobile-member span' }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Admin' }))
     expect(
       await screen.findByRole('heading', { name: 'Admin Login' }),
@@ -155,6 +158,16 @@ describe('DashboardSidebar admin access', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'Email Generator' })).toBeNull()
+    expect(
+      screen.getByText('Member', { selector: '.dashboard-mobile-member span' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('navigation', { name: 'Mobile primary navigation' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('does not show Email Generator on the admin login page', () => {

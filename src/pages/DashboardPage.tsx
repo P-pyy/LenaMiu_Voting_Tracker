@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountVoteList from '../components/dashboard/AccountVoteList'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
@@ -30,6 +30,8 @@ const emptyDailyActivity: DailyVotingAccountActivity = {
   lineUsedToday: 0,
 }
 
+type MobileDashboardTab = 'tbo' | 'line' | 'active'
+
 function formatOfflineDuration(lastSeenAt: string | null): string {
   if (!lastSeenAt) return 'Offline'
   const elapsed = Date.now() - Date.parse(lastSeenAt)
@@ -51,8 +53,24 @@ function isMemberRecentlySeen(member: ApprovedVoterAccount, now: number): boolea
   return Number.isFinite(elapsed) && elapsed >= -60_000 && elapsed < 5 * 60_000
 }
 
+function filterAccountsByEmail(
+  accounts: VotingAccount[],
+  searchTerm: string,
+): VotingAccount[] {
+  const normalizedSearchTerm = searchTerm.trim().toLowerCase()
+  if (!normalizedSearchTerm) return accounts
+  return accounts.filter((account) =>
+    account.email.toLowerCase().includes(normalizedSearchTerm),
+  )
+}
+
 export default function DashboardPage() {
   const { profile } = useAuth()
+  const [mobileDashboardTab, setMobileDashboardTab] = useState<MobileDashboardTab>('tbo')
+  const [mobileSearchTerm, setMobileSearchTerm] = useState('')
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 640,
+  )
   const [rowsPerPage, setRowsPerPage] = useState(11)
   const [page, setPage] = useState(1)
   const [accounts, setAccounts] = useState<VotingAccount[]>([])
@@ -75,6 +93,18 @@ export default function DashboardPage() {
   useEffect(() => {
     const timer = window.setInterval(() => setPresenceNow(Date.now()), 30_000)
     return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const handleViewportChange = () => {
+      const isMobile = window.innerWidth <= 640
+      setIsMobileViewport(isMobile)
+      setPage(1)
+      if (!isMobile) setMobileSearchTerm('')
+    }
+
+    window.addEventListener('resize', handleViewportChange)
+    return () => window.removeEventListener('resize', handleViewportChange)
   }, [])
 
   const refreshAccounts = useCallback(async () => {
@@ -247,12 +277,36 @@ export default function DashboardPage() {
   const lineAccounts = accounts.filter(
     (account) => account.platform === 'line' && !account.vote_completed,
   )
+  const filteredTboAccounts = isMobileViewport
+    ? filterAccountsByEmail(tboAccounts, mobileSearchTerm)
+    : tboAccounts
+  const filteredLineAccounts = isMobileViewport
+    ? filterAccountsByEmail(lineAccounts, mobileSearchTerm)
+    : lineAccounts
   const maxPlatformRows = Math.max(tboAccounts.length, lineAccounts.length)
-  const totalPages = Math.max(1, Math.ceil(maxPlatformRows / rowsPerPage))
+  const mobilePageRows =
+    mobileDashboardTab === 'line' ? filteredLineAccounts : filteredTboAccounts
+  const paginationCount = isMobileViewport
+    ? mobileDashboardTab === 'active'
+      ? 0
+      : mobilePageRows.length
+    : maxPlatformRows
+  const pageSize = isMobileViewport ? 10 : rowsPerPage
+  const totalPages = Math.max(1, Math.ceil(paginationCount / pageSize))
   const safePage = Math.min(page, totalPages)
-  const pageStart = (safePage - 1) * rowsPerPage
-  const tboVisible = tboAccounts.slice(pageStart, pageStart + rowsPerPage)
-  const lineVisible = lineAccounts.slice(pageStart, pageStart + rowsPerPage)
+  const pageStart = (safePage - 1) * pageSize
+  const maxVisiblePages = isMobileViewport ? 3 : 5
+  const firstVisiblePage = isMobileViewport
+    ? Math.max(1, Math.min(safePage - 1, totalPages - maxVisiblePages + 1))
+    : 1
+  const visiblePages = Array.from(
+    { length: Math.min(totalPages, maxVisiblePages) },
+    (_, index) => firstVisiblePage + index,
+  )
+  const tboVisible = filteredTboAccounts.slice(pageStart, pageStart + pageSize)
+  const lineVisible = filteredLineAccounts.slice(pageStart, pageStart + pageSize)
+  const rangeStart = paginationCount === 0 ? 0 : pageStart + 1
+  const rangeEnd = Math.min(pageStart + pageSize, paginationCount)
   const activeMemberCount = activeMembers.filter(
     (member) =>
       onlineMemberIds.has(member.id) || isMemberRecentlySeen(member, presenceNow),
@@ -304,11 +358,19 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="dashboard-shell">
+    <main className="dashboard-shell dashboard-page">
       <DashboardSidebar />
 
       <section className="dashboard-main">
-        <div className="dashboard-workspace">
+        <header className="dashboard-mobile-page-heading">
+          <h1>Dashboard</h1>
+          <span>
+            <i aria-hidden="true" />
+            {activeMemberCount} online
+          </span>
+        </header>
+
+        <div className="dashboard-workspace" data-mobile-tab={mobileDashboardTab}>
           <div className="dashboard-left-column">
             <section className="platform-summary-grid" aria-label="Daily voting activity">
               <article
@@ -365,6 +427,58 @@ export default function DashboardPage() {
             </section>
 
             <section className="account-panel">
+              <nav className="dashboard-mobile-tabs" aria-label="Voting account lists">
+                <button
+                  type="button"
+                  aria-pressed={mobileDashboardTab === 'tbo'}
+                  onClick={() => {
+                    setMobileDashboardTab('tbo')
+                    setMobileSearchTerm('')
+                    setPage(1)
+                  }}
+                >
+                  TBO ({tboAccounts.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mobileDashboardTab === 'line'}
+                  onClick={() => {
+                    setMobileDashboardTab('line')
+                    setMobileSearchTerm('')
+                    setPage(1)
+                  }}
+                >
+                  LINE ({lineAccounts.length})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mobileDashboardTab === 'active'}
+                  onClick={() => {
+                    setMobileDashboardTab('active')
+                    setMobileSearchTerm('')
+                    setPage(1)
+                  }}
+                >
+                  Active ({activeMemberCount})
+                </button>
+              </nav>
+
+              {mobileDashboardTab !== 'active' && (
+                <label className="dashboard-mobile-search">
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label={`Search ${mobileDashboardTab.toUpperCase()} email addresses`}
+                    placeholder={`Search ${mobileDashboardTab.toUpperCase()} email...`}
+                    value={mobileSearchTerm}
+                    onChange={(event) => {
+                      setMobileSearchTerm(event.currentTarget.value)
+                      setPage(1)
+                    }}
+                  />
+                </label>
+              )}
+
               <div className="account-content">
                 {realtimeError && (
                   <p className="dashboard-data-error" role="alert">
@@ -385,6 +499,12 @@ export default function DashboardPage() {
                       title="TBO Gmail"
                       platform="tbo"
                       accounts={tboVisible}
+                      emailCharacterLimit={isMobileViewport ? 30 : undefined}
+                      emptyMessage={
+                        mobileSearchTerm.trim()
+                          ? 'No email addresses match your search.'
+                          : undefined
+                      }
                       onCopyEmail={copyEmail}
                       onMarkVoted={(id) => void markVoted(id)}
                     />
@@ -392,6 +512,12 @@ export default function DashboardPage() {
                       title="LINE Gmail"
                       platform="line"
                       accounts={lineVisible}
+                      emailCharacterLimit={isMobileViewport ? 30 : undefined}
+                      emptyMessage={
+                        mobileSearchTerm.trim()
+                          ? 'No email addresses match your search.'
+                          : undefined
+                      }
                       onCopyEmail={copyEmail}
                       onMarkVoted={(id) => void markVoted(id)}
                     />
@@ -401,9 +527,7 @@ export default function DashboardPage() {
 
               <footer className="table-footer">
                 <p>
-                  Showing {Math.min(maxPlatformRows, pageStart + 1)}–
-                  {Math.min(pageStart + rowsPerPage, maxPlatformRows)} of{' '}
-                  {maxPlatformRows} records
+                  Showing {rangeStart}–{rangeEnd} of {paginationCount} records
                 </p>
                 <label>
                   Rows:
@@ -429,19 +553,17 @@ export default function DashboardPage() {
                   >
                     <ChevronLeft size={16} />
                   </button>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1)
-                    .slice(0, 5)
-                    .map((number) => (
-                      <button
-                        key={number}
-                        type="button"
-                        className={number === safePage ? 'is-active' : ''}
-                        aria-current={number === safePage ? 'page' : undefined}
-                        onClick={() => setPage(number)}
-                      >
-                        {number}
-                      </button>
-                    ))}
+                  {visiblePages.map((number) => (
+                    <button
+                      key={number}
+                      type="button"
+                      className={number === safePage ? 'is-active' : ''}
+                      aria-current={number === safePage ? 'page' : undefined}
+                      onClick={() => setPage(number)}
+                    >
+                      {number}
+                    </button>
+                  ))}
                   <button
                     type="button"
                     aria-label="Next page"

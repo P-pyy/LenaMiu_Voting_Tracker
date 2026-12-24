@@ -6,6 +6,8 @@ interface AccountVoteListProps {
   title: string
   platform: AccountPlatform
   accounts: VotingAccount[]
+  emptyMessage?: string
+  emailCharacterLimit?: number
   onCopyEmail: (email: string) => Promise<boolean>
   onMarkVoted: (id: string) => void
 }
@@ -14,6 +16,8 @@ export default function AccountVoteList({
   title,
   platform,
   accounts,
+  emptyMessage,
+  emailCharacterLimit,
   onCopyEmail,
   onMarkVoted,
 }: AccountVoteListProps) {
@@ -44,8 +48,18 @@ export default function AccountVoteList({
     }
   }
 
+  const displayEmail = (email: string) => {
+    if (emailCharacterLimit === undefined || email.length <= emailCharacterLimit) {
+      return email
+    }
+    return `${email.slice(0, emailCharacterLimit - 1)}…`
+  }
+
   return (
-    <section className="account-list" aria-labelledby={`${platform}-heading`}>
+    <section
+      className={`account-list account-list--${platform}`}
+      aria-labelledby={`${platform}-heading`}
+    >
       <h2 id={`${platform}-heading`}>{title}</h2>
       <div className="account-table-wrap">
         <table className="account-table">
@@ -71,8 +85,12 @@ export default function AccountVoteList({
                       alt=""
                       aria-hidden="true"
                     />
-                    <span className="email-address" title={account.email}>
-                      {account.email}
+                    <span
+                      className="email-address"
+                      aria-label={account.email}
+                      title={account.email}
+                    >
+                      {displayEmail(account.email)}
                     </span>
                     <div className="copy-control">
                       <button
@@ -120,7 +138,9 @@ export default function AccountVoteList({
             ))}
             {accounts.length === 0 && (
               <tr>
-                <td colSpan={2}>No active accounts for this platform.</td>
+                <td colSpan={2}>
+                  {emptyMessage ?? 'No active accounts for this platform.'}
+                </td>
               </tr>
             )}
           </tbody>

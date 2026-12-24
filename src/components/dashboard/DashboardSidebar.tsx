@@ -32,6 +32,11 @@ export default function DashboardSidebar() {
     navigate('/dashboard')
   }
 
+  const goResults = () => {
+    setOpen(false)
+    navigate('/dashboard/results')
+  }
+
   const goAdmin = () => {
     setOpen(false)
     navigate('/admin/login')
@@ -47,8 +52,56 @@ export default function DashboardSidebar() {
     navigate('/dashboard/admin/bulk-inbox-generator')
   }
 
+  const signOutAndRedirect = () => {
+    setOpen(false)
+    setLogoutError('')
+    void signOut()
+      .then(() => navigate('/'))
+      .catch((signOutFailure: unknown) => {
+        setLogoutError(
+          signOutFailure instanceof Error
+            ? signOutFailure.message
+            : 'Unable to sign out.',
+        )
+      })
+  }
+
   return (
     <>
+      <header className="dashboard-mobile-header">
+        <button
+          className="dashboard-mobile-brand"
+          type="button"
+          aria-label="Go to Dashboard"
+          onClick={goDashboard}
+        >
+          <img src="/images/mascots/LenaMiu_Partylist_logo.png" alt="" />
+        </button>
+        <div className="dashboard-mobile-member">
+          <img src="/images/mascots/lumi-main.png" alt="" />
+          <div>
+            <strong>
+              {profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`}
+            </strong>
+            <span>{profile?.role === 'admin' ? 'Admin' : 'Member'}</span>
+          </div>
+        </div>
+        <button
+          className="dashboard-mobile-logout"
+          type="button"
+          aria-label="Log out from Dashboard"
+          title="Logout"
+          onClick={signOutAndRedirect}
+        >
+          <LogOut size={16} aria-hidden="true" />
+        </button>
+        {logoutError && (
+          <p className="dashboard-mobile-error" role="alert">
+            {logoutError}
+          </p>
+        )}
+      </header>
+
       <button
         className="dashboard-menu-button"
         type="button"
@@ -90,10 +143,7 @@ export default function DashboardSidebar() {
             className={isResults ? 'sidebar-link is-active' : 'sidebar-link'}
             type="button"
             aria-current={isResults ? 'page' : undefined}
-            onClick={() => {
-              setOpen(false)
-              navigate('/dashboard/results')
-            }}
+            onClick={goResults}
           >
             <BarChart3 size={18} aria-hidden="true" />
             <span>View Results</span>
@@ -131,19 +181,7 @@ export default function DashboardSidebar() {
         <button
           className="sidebar-link sidebar-logout"
           type="button"
-          onClick={() => {
-            setOpen(false)
-            setLogoutError('')
-            void signOut()
-              .then(() => navigate('/'))
-              .catch((signOutFailure: unknown) => {
-                setLogoutError(
-                  signOutFailure instanceof Error
-                    ? signOutFailure.message
-                    : 'Unable to sign out.',
-                )
-              })
-          }}
+          onClick={signOutAndRedirect}
         >
           <LogOut size={18} aria-hidden="true" />
           <span>Logout</span>
@@ -159,6 +197,49 @@ export default function DashboardSidebar() {
           </p>
         )}
       </aside>
+
+      <nav className="dashboard-mobile-nav" aria-label="Mobile primary navigation">
+        <button
+          className={!isAdminArea && !isLeaderboard && !isResults ? 'is-active' : ''}
+          type="button"
+          aria-label="Open Dashboard"
+          aria-current={!isAdminArea && !isLeaderboard && !isResults ? 'page' : undefined}
+          onClick={goDashboard}
+        >
+          <LayoutDashboard size={16} aria-hidden="true" />
+          <span>Dashboard</span>
+        </button>
+        <button
+          className={isResults ? 'is-active' : ''}
+          type="button"
+          aria-label="Open Results"
+          aria-current={isResults ? 'page' : undefined}
+          onClick={goResults}
+        >
+          <BarChart3 size={16} aria-hidden="true" />
+          <span>Results</span>
+        </button>
+        <button
+          className={isLeaderboard ? 'is-active' : ''}
+          type="button"
+          aria-label="Open Leaderboard"
+          aria-current={isLeaderboard ? 'page' : undefined}
+          onClick={goLeaderboard}
+        >
+          <Trophy size={16} aria-hidden="true" />
+          <span>Leaderboard</span>
+        </button>
+        <button
+          className={isAdmin || isBulkInboxGenerator ? 'is-active' : ''}
+          type="button"
+          aria-label="Open Admin"
+          aria-current={isAdmin || isBulkInboxGenerator ? 'page' : undefined}
+          onClick={goAdmin}
+        >
+          <ShieldCheck size={16} aria-hidden="true" />
+          <span>Admin</span>
+        </button>
+      </nav>
     </>
   )
 }

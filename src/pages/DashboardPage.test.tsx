@@ -146,6 +146,74 @@ describe('DashboardPage', () => {
     ).toHaveTextContent('193')
   })
 
+  it('switches the mobile dashboard selector between TBO, LINE, and active members', async () => {
+    const user = userEvent.setup()
+    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount, lineAccount])
+
+    render(<DashboardPage />)
+    await screen.findByRole('table', { name: 'TBO Gmail account voting' })
+
+    const tboTab = screen.getByRole('button', { name: 'TBO (1)' })
+    const lineTab = screen.getByRole('button', { name: 'LINE (1)' })
+    const activeTab = screen.getByRole('button', { name: 'Active (0)' })
+    expect(tboTab).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(lineTab)
+    expect(lineTab).toHaveAttribute('aria-pressed', 'true')
+    expect(tboTab).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(activeTab)
+    expect(activeTab).toHaveAttribute('aria-pressed', 'true')
+    expect(lineTab).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('limits mobile account pages to ten and filters email addresses by search', async () => {
+    const user = userEvent.setup()
+    const previousWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+    vi.mocked(listVotingAccounts).mockResolvedValue(
+      Array.from({ length: 12 }, (_, index) => ({
+        ...tboAccount,
+        id: `account-tbo-${index}`,
+        email:
+          index === 0
+            ? '012345678901234567890123456789012345@example.com'
+            : `voter${index}@example.com`,
+      })),
+    )
+
+    try {
+      render(<DashboardPage />)
+      const tboTable = await screen.findByRole('table', {
+        name: 'TBO Gmail account voting',
+      })
+
+      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(10)
+      expect(screen.getByText('Showing 1–10 of 12 records')).toBeInTheDocument()
+      const emailAddress = tboTable.querySelector('.email-address')
+      expect(emailAddress).toHaveTextContent('01234567890123456789012345678…')
+      expect(emailAddress?.textContent).toHaveLength(30)
+      expect(emailAddress).toHaveAttribute(
+        'title',
+        '012345678901234567890123456789012345@example.com',
+      )
+
+      const search = screen.getByRole('searchbox', {
+        name: 'Search TBO email addresses',
+      })
+      await user.type(search, 'voter11')
+
+      expect(await within(tboTable).findByText('voter11@example.com')).toBeInTheDocument()
+      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(1)
+      expect(screen.getByText('Showing 1–1 of 1 records')).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: previousWidth,
+      })
+    }
+  })
+
   it('refreshes daily platform activity when a realtime change arrives', async () => {
     vi.mocked(getAllTimeLeaderboardVoteTotals)
       .mockResolvedValueOnce({ tbo: 8487, line: 193 })
