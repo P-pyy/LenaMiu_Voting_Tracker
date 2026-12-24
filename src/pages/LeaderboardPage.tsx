@@ -9,6 +9,7 @@ import {
   UserRound,
   UserPlus,
 } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import {
@@ -142,10 +143,43 @@ export default function LeaderboardPage() {
     { member: rankedMembers[2], rank: 3, placement: 'third' },
   ]
   const metricLabel = metrics.find(({ key }) => key === activeMetric)?.label ?? 'Overall'
+  const confettiColors = ['#e88bb8', '#f2b34e', '#b2b4e4', '#f0a18d', '#fff0f7']
 
   return (
     <main className="dashboard-shell leaderboard-shell">
       <DashboardSidebar />
+      <div className="leaderboard-confetti" aria-hidden="true">
+        {Array.from({ length: 28 }, (_, index) => {
+          const left = (index * 47 + ((index * index * 13) % 41)) % 100
+          const swayA = ((index * 17) % 51) - 25
+          const swayB = ((index * 29) % 61) - 30
+          const swayC = ((index * 19) % 47) - 23
+          const spin = 540 + ((index * 265) % 1080)
+          const width = 5 + (index % 7)
+          const height = 7 + ((index * 3) % 9)
+
+          return (
+            <span
+              key={index}
+              style={
+                {
+                  left: `${left}%`,
+                  width: `${width}px`,
+                  height: `${height}px`,
+                  borderRadius: index % 5 === 0 ? '50%' : '2px',
+                  backgroundColor: confettiColors[index % confettiColors.length],
+                  animationDelay: `${-((index * 1371) % 14000)}ms`,
+                  animationDuration: `${11000 + ((index * 911) % 5200)}ms`,
+                  '--confetti-sway-a': `${swayA}px`,
+                  '--confetti-sway-b': `${swayB}px`,
+                  '--confetti-sway-c': `${swayC}px`,
+                  '--confetti-spin': `${spin}deg`,
+                } as CSSProperties
+              }
+            />
+          )
+        })}
+      </div>
 
       <section className="dashboard-main leaderboard-main">
         <section className="leaderboard-content" aria-label="Leaderboard rankings">
