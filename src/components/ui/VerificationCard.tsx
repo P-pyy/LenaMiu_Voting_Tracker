@@ -117,16 +117,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
             {isSigningUp ? 'Create Voter Account' : 'Login'}
           </h1>
         )}
-        {(isAdminLogin || isSigningUp) && (
-          <p>
-            {isAdminLogin
-              ? 'Access your admin panel'
-              : 'Register as a voter. An admin must approve your account.'}
-          </p>
-        )}
-        {!isAdminLogin && !isSigningUp && (
-          <p>Use the unique security code issued by your admin.</p>
-        )}
+        {isAdminLogin && <p>Access your admin panel</p>}
       </div>
 
       <form
@@ -222,9 +213,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
                 type={showCode ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder={
-                  isAdminLogin
-                    ? 'Enter your security code'
-                    : 'Enter your owner-issued code'
+                  isAdminLogin ? 'Enter your security code' : 'Enter your password'
                 }
                 value={securityCode}
                 onChange={(event) => setSecurityCode(event.target.value)}

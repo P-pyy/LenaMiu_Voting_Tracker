@@ -11,13 +11,17 @@ describe('App authentication', () => {
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'View Results' })).not.toBeInTheDocument()
     expect(
-      screen.getByText('Use the unique security code issued by your admin.'),
-    ).toBeInTheDocument()
+      screen.queryByText('Use the unique security code issued by the admin.'),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByText("Welcome back! Let's get you inside."),
     ).not.toBeInTheDocument()
     expect(screen.getByLabelText('X (Twitter) Username')).toBeInTheDocument()
     expect(screen.getByLabelText('Security Code')).toBeInTheDocument()
+    expect(screen.getByLabelText('Security Code')).toHaveAttribute(
+      'placeholder',
+      'Enter your password',
+    )
     expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument()
   })
 

@@ -2714,6 +2714,57 @@ input {
   .lumi-portal,
   .admin-login-shell::before {
     background-position: right center;
+    background-size: auto 94%;
+  }
+  .portal-grid {
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .brand-logo {
+    width: min(250px, 72vw);
+    transform: translateY(-12px);
+  }
+  .portal-login-heading {
+    margin-bottom: 12px;
+  }
+  .portal-login-heading p {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .portal-login-card .verification-card-emblem {
+    height: 56px;
+    margin-bottom: 3px;
+  }
+  .portal-login-card .verification-card-shield {
+    width: 54px;
+    height: 56px;
+  }
+  .portal-login-card .verification-card-shield > svg:first-child {
+    width: 54px;
+    height: 54px;
+  }
+  .portal-login-card .verification-card-shield > svg:last-child {
+    top: 17px;
+    width: 21px;
+    height: 21px;
+  }
+  .portal-login-card .verification-card-star {
+    top: 22px;
+  }
+  .portal-login-form {
+    gap: 10px;
+  }
+  .portal-login-input-shell {
+    height: 46px;
+  }
+  .portal-login-input-shell input {
+    height: 42px;
+  }
+  .portal-login-submit {
+    height: 47px;
+  }
+  .portal-login-card .verification-mode-switch {
+    margin-top: 10px;
   }
   .admin-login-main {
     min-height: 100svh;
@@ -2733,12 +2784,21 @@ input {
   .portal-login-heading h1 {
     font-size: 30px;
   }
+  .portal-login-card {
+    padding: 34px 24px 18px;
+  }
+  .portal-login-heading h1 {
+    font-size: 28px;
+  }
 }
 
 @media (max-width: 380px) {
   .admin-login-card,
   .portal-login-card {
     padding-inline: 20px;
+  }
+  .portal-login-card {
+    padding-top: 30px;
   }
 }
 

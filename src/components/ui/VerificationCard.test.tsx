@@ -38,6 +38,9 @@ describe('VerificationCard voter registration', () => {
     renderVerificationCard()
 
     await user.click(screen.getByRole('button', { name: 'Create an account' }))
+    expect(
+      screen.queryByText('Register as a voter. An admin must approve your account.'),
+    ).not.toBeInTheDocument()
     await user.type(screen.getByLabelText('X (Twitter) Username'), 'new_voter')
     expect(
       screen.getByLabelText('How long have you been a Gumberbear?'),
