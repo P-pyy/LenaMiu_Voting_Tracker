@@ -50,6 +50,10 @@ Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test`,
 
 The app uses React Router's `BrowserRouter`. `vercel.json` rewrites direct requests to application routes to `/index.html`, allowing client-side routes to load when opened or refreshed. Redeploy after changing this configuration.
 
+## Install in Chrome
+
+The app manifest and icons are served from `public/`. On the deployed HTTPS site, use Chrome's **Install app** control in the address bar or select **Install page as app** from the browser menu. Localhost is also treated as a secure origin for development. The installed app still requires a network connection for authentication and voting.
+
 ## Dashboard Preview
 
 The development server exposes a fictional dashboard at `http://127.0.0.1:5173/dashboard`. It is not a production route or authenticated screen. The route is omitted outside `import.meta.env.DEV`, and its records are synthetic `demo@example.com`-style accounts. Do not connect this preview to real credentials until authentication, authorization, and a secure account service are implemented.

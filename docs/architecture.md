@@ -50,6 +50,10 @@ The separately invoked `supabase/scripts/reset_practice_data_and_import_legacy_l
 
 See [the Supabase setup guide](supabase-setup.md) for project configuration, schema deployment, and owner-managed member provisioning.
 
+## Browser Installation
+
+The app provides a web app manifest at `public/site.webmanifest`, linked from `index.html`, with favicon, home-screen, and PWA icons generated from `public/images/mascots/Kawaii Bunny Vote App Icon.png`. The maskable icon adds safe padding for adaptive device icon shapes. On an HTTPS deployment, Chrome can install the app from its install control or browser menu. Installation does not add offline functionality; authentication and voting still require a network connection.
+
 ## Styling and Testing
 
 Tailwind CSS v4 is integrated through its official Vite plugin. Global CSS variables and Tailwind theme colors are defined in `src/styles/index.css`; follow [the design system](design-system.md) when adding UI.
