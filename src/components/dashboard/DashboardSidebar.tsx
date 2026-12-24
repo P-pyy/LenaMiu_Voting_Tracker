@@ -2,6 +2,7 @@ import {
   BarChart3,
   LayoutDashboard,
   LogOut,
+  MailPlus,
   Menu,
   ShieldCheck,
   Trophy,
@@ -20,7 +21,10 @@ export default function DashboardSidebar() {
   const isAdmin =
     location.pathname === '/dashboard/admin' || location.pathname === '/admin/login'
   const isLeaderboard = location.pathname === '/dashboard/leaderboard'
-  const isAdminArea = isAdmin || isLeaderboard
+  const isBulkInboxGenerator =
+    location.pathname === '/dashboard/admin/bulk-inbox-generator'
+  const isAdminPanel = location.pathname === '/dashboard/admin'
+  const isAdminArea = isAdmin || isLeaderboard || isBulkInboxGenerator
 
   const goDashboard = () => {
     setOpen(false)
@@ -35,6 +39,11 @@ export default function DashboardSidebar() {
   const goLeaderboard = () => {
     setOpen(false)
     navigate('/dashboard/leaderboard')
+  }
+
+  const goBulkInboxGenerator = () => {
+    setOpen(false)
+    navigate('/dashboard/admin/bulk-inbox-generator')
   }
 
   return (
@@ -106,6 +115,17 @@ export default function DashboardSidebar() {
             <ShieldCheck size={18} aria-hidden="true" />
             <span>Admin</span>
           </button>
+          {profile?.role === 'admin' && (isAdminPanel || isBulkInboxGenerator) && (
+            <button
+              className={isBulkInboxGenerator ? 'sidebar-link is-active' : 'sidebar-link'}
+              type="button"
+              aria-current={isBulkInboxGenerator ? 'page' : undefined}
+              onClick={goBulkInboxGenerator}
+            >
+              <MailPlus size={18} aria-hidden="true" />
+              <span>Email Generator</span>
+            </button>
+          )}
         </nav>
         <button
           className="sidebar-link sidebar-logout"

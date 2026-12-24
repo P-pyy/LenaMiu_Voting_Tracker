@@ -126,4 +126,113 @@ describe('DashboardSidebar admin access', () => {
     expect(await screen.findByRole('heading', { name: 'Signed out' })).toBeInTheDocument()
     expect(auth.signOut).toHaveBeenCalledOnce()
   })
+
+  it('does not show Email Generator to team members', () => {
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'member-1',
+        x_username: 'party_member',
+        display_name: 'Member',
+        gumberbear_answer: '',
+        role: 'member',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: async () => {},
+      signOut: async () => {},
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <DashboardSidebar />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Email Generator' })).toBeNull()
+  })
+
+  it('does not show Email Generator on the admin login page', () => {
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'admin-1',
+        x_username: 'party_admin',
+        display_name: 'Admin',
+        gumberbear_answer: '',
+        role: 'admin',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: async () => {},
+      signOut: async () => {},
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/admin/login']}>
+          <DashboardSidebar />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Email Generator' })).toBeNull()
+  })
+
+  it('navigates to the admin-only Email Generator from the sidebar', async () => {
+    const user = userEvent.setup()
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'admin-1',
+        x_username: 'party_admin',
+        display_name: 'Admin',
+        gumberbear_answer: '',
+        role: 'admin',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: async () => {},
+      signOut: async () => {},
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard/admin']}>
+          <Routes>
+            <Route
+              path="/dashboard/admin"
+              element={
+                <>
+                  <DashboardSidebar />
+                  <h1>Admin Dashboard</h1>
+                </>
+              }
+            />
+            <Route
+              path="/dashboard/admin/bulk-inbox-generator"
+              element={<h1>Email Generator</h1>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Email Generator' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Email Generator' }),
+    ).toBeInTheDocument()
+  })
 })

@@ -2,3 +2,6 @@ project_id = "qpjxckqaytgufzrcqsae"
 
 [functions.verify-voter-registration]
 verify_jwt = false
+
+[functions.openinbox-admin]
+verify_jwt = false

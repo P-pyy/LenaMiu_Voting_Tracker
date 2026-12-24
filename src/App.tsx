@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import LoginPage from './pages/LoginPage'
@@ -6,6 +7,8 @@ import DashboardPage from './pages/DashboardPage'
 import AdminPage from './pages/AdminPage'
 import LeaderboardPage from './pages/LeaderboardPage'
 import { RequireAdmin, RequireAuth } from './routes/ProtectedRoutes'
+
+const BulkInboxGeneratorPage = lazy(() => import('./pages/BulkInboxGeneratorPage'))
 
 export default function App() {
   return (
@@ -19,6 +22,20 @@ export default function App() {
             <Route path="/dashboard/leaderboard" element={<LeaderboardPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="/dashboard/admin" element={<AdminPage />} />
+              <Route
+                path="/dashboard/admin/bulk-inbox-generator"
+                element={
+                  <Suspense
+                    fallback={
+                      <main className="auth-route-message" role="status">
+                        Loading Email Generator…
+                      </main>
+                    }
+                  >
+                    <BulkInboxGeneratorPage />
+                  </Suspense>
+                }
+              />
             </Route>
           </Route>
           <Route path="*" element={<LoginPage />} />

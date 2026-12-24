@@ -65,10 +65,13 @@ Vitest runs in jsdom. React Testing Library and user-event are available for beh
 - `src/components/dashboard/DashboardSidebar.tsx`: brand, authenticated profile name, navigation, and mobile menu.
 - `src/pages/DashboardPage.tsx`: lifetime account totals, active platform lists, cumulative TBO/LINE vote totals (including historical baselines and all live LINE vote history), vote status, and pagination.
 - `src/pages/AdminPage.tsx`: admin-only account submission and review, plus vote and submission histories with Manila-local timestamps.
+- `src/pages/BulkInboxGeneratorPage.tsx`: a separate admin-only OpenInbox test-inbox manager. Its requests go through `supabase/functions/openinbox-admin`; it does not read or write voter, voting-account, or leaderboard tables.
 - `src/pages/LeaderboardPage.tsx`: member rankings aggregated from completed vote and account-submission records plus the undated historical baseline.
 - `src/types/dashboard.ts`: account, profile, platform, and role types.
 
 The dashboard never displays or copies TBO/LINE account passwords. The account form accepts email addresses, platform, status, and optional notes only.
+
+The Bulk Inbox Generator uses the OpenInbox API only for temporary test-inbox metadata and lifecycle operations. The Edge Function independently verifies the signed-in Supabase user and `profiles.role === 'admin'`, and reads `OPENINBOX_API_KEY` from its server environment. The key is not available to the React app. See [the OpenInbox integration guide](openinbox-integration.md) for deployment and API limits.
 
 ## LUMI Verification Page
 

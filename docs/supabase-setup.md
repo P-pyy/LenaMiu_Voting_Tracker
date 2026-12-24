@@ -86,7 +86,23 @@ For an administrator, use `'admin'` instead of `'member'` in the `role` value. O
 
 To reset an account’s code, change that user's password in Supabase Auth and communicate the new code privately. No codes are recoverable from the app.
 
-## 5. Use the app
+## 5. Configure the OpenInbox test-inbox integration (optional)
+
+The admin sidebar's **Bulk Inbox Generator** uses the `openinbox-admin` Supabase Edge Function. It creates and manages OpenInbox test inboxes separately from voter accounts and voting features.
+
+1. Create an OpenInbox API key on a plan with API access. The provider documents 3,000 requests/day for the 7-Day Pass and Pro, and 10,000/day for Business and Premium.
+2. Set `OPENINBOX_API_KEY` as a Supabase Edge Function secret in **Project Settings → Edge Functions → Secrets**. Do not put it in `.env.local`, a `VITE_*` variable, source control, or browser storage. `.env.example` contains only a placeholder.
+3. Deploy the function:
+
+   ```sh
+   supabase functions deploy openinbox-admin
+   ```
+
+4. Sign in as an administrator and use **Bulk Inbox Generator** in the sidebar. For API behavior, cancellation, rate limits, domains, and tests, see [the OpenInbox integration guide](openinbox-integration.md).
+
+The function validates each request and checks the administrator role itself; the React route guard is not treated as an authorization boundary. OpenInbox errors are mapped to safe messages, and the API key is never included in responses or logs.
+
+## 6. Use the app
 
 Approved voters sign in with their X username and the security code privately provided by an administrator. Clicking **Admin** in the sidebar always opens a separate admin sign-in, including for administrators who are already signed in. After an administrator enters their X username and issued code, only a profile with the `admin` role can open the admin panel. The **Logout** control in the admin header returns to admin sign-in without signing out of the app; the sidebar **Logout** button signs out completely. The admin page submits email/platform/notes only; passwords are never stored. New account records are saved as **Active** and appear to approved voters immediately. Admin and voter dashboards, leaderboard rankings, vote/submission histories, and voter-registration lists subscribe to Realtime changes, so updates from other sessions appear without reloading. Marking a TBO account voted deletes its account row while preserving lifetime account and TBO-vote totals; marking a LINE account voted leaves its row in the database but hides it until the next 1:00 a.m. Asia/Manila reset. TBO and LINE records are separate, so the same email may be submitted once for each platform.
 
