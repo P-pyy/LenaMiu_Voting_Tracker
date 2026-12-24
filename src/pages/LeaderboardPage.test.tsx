@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  listLeaderboardSubmissionBaselines,
   listLeaderboardVoteBaselines,
   listLeaderboardSubmissions,
   listLeaderboardVotes,
@@ -20,6 +21,7 @@ vi.mock('../components/dashboard/DashboardSidebar', () => ({
 }))
 
 vi.mock('../services/leaderboard', () => ({
+  listLeaderboardSubmissionBaselines: vi.fn(),
   listLeaderboardVoteBaselines: vi.fn(),
   listLeaderboardSubmissions: vi.fn(),
   listLeaderboardVotes: vi.fn(),
@@ -42,6 +44,7 @@ describe('LeaderboardPage', () => {
     realtimeHarness.onStatusChange = null
     const submittedAt = new Date().toISOString()
     vi.mocked(listLeaderboardVoteBaselines).mockResolvedValue([])
+    vi.mocked(listLeaderboardSubmissionBaselines).mockResolvedValue([])
     vi.mocked(listLeaderboardVotes).mockResolvedValue([])
     vi.mocked(listLeaderboardSubmissions).mockResolvedValue([
       {

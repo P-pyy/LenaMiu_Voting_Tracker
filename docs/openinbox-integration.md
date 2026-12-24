@@ -42,7 +42,7 @@ The API key is only required by the server function. The backend returns only me
 
 ## Generation, limits, and cancellation
 
-- The page and Edge Function validate a batch quantity of 1–10. The page sends a separate server request for each inbox, sequentially, so it can report progress and partial failures.
+- The page and Edge Function validate a batch quantity of 5–100 in steps of 5. The page creates up to 10 inboxes concurrently, with separate server requests, to shorten batch time while preserving progress and partial-failure reporting.
 - The custom email name is limited to 3–30 letters and numbers and is normalized to lowercase. For one inbox, the entered name is used exactly as the local part before `@`. Bulk batches add a random alphanumeric suffix to make each requested name distinct; if the field is blank, the app generates an alphanumeric `test` name. The Edge Function applies the same validation and supplies a safe alphanumeric name when a direct request omits one.
 - OpenInbox documents 3,000 requests/day for the 7-Day Pass and Pro, and 10,000 requests/day for Business and Premium. The page displays the account's live provider-reported remaining requests and daily limit. The provider remains authoritative: the UI stops the batch on `429`, avoids automatic retries, and does not attempt remaining inboxes after a rate-limit response.
 - OpenInbox's account response supplies the current active-inbox count and plan capacity. A positive finite capacity is checked before starting; the provider also validates each creation.

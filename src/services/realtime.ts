@@ -9,6 +9,7 @@ export type RealtimeTable =
   | 'voting_account_vote_history'
   | 'voting_account_submission_history'
   | 'leaderboard_vote_baselines'
+  | 'leaderboard_submission_baselines'
 
 interface RealtimeFilter {
   table: RealtimeTable

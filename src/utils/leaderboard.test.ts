@@ -98,4 +98,24 @@ describe('aggregateLeaderboard', () => {
     if (!mergedMember) throw new Error('Expected the imported member in the ranking.')
     expect(getLeaderboardMetricValue(mergedMember, 'total')).toBe(17)
   })
+
+  it('includes imported account-submission baselines and merges matching usernames', () => {
+    const submissionBaselines = [{ x_username: 'eli_ora_ii', accounts_submitted: 2277 }]
+
+    const members = aggregateLeaderboard(
+      [],
+      [],
+      'All Time',
+      [],
+      new Date('2026-06-12T12:00:00.000Z'),
+      submissionBaselines,
+    )
+
+    expect(members).toEqual([
+      expect.objectContaining({
+        name: '@eli_ora_ii',
+        submitted: 2277,
+      }),
+    ])
+  })
 })

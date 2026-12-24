@@ -206,7 +206,7 @@ export default function DashboardPage() {
                 <dd>{dailyActivity.tboUsedToday}</dd>
               </div>
               <div>
-                <dt>Total</dt>
+                <dt>Total Votes</dt>
                 <dd>{leaderboardVoteTotals.tbo}</dd>
               </div>
             </dl>
@@ -232,7 +232,7 @@ export default function DashboardPage() {
                 <dd>{dailyActivity.lineUsedToday}</dd>
               </div>
               <div>
-                <dt>Total</dt>
+                <dt>Total Votes</dt>
                 <dd>{leaderboardVoteTotals.line}</dd>
               </div>
             </dl>

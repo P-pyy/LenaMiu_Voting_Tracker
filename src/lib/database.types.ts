@@ -58,6 +58,11 @@ type LeaderboardVoteBaselineRow = {
   line_votes: number
 }
 
+type LeaderboardSubmissionBaselineRow = {
+  x_username: string
+  accounts_submitted: number
+}
+
 type VoterRegistrationRequestRow = {
   id: string
   x_username: string
@@ -187,6 +192,18 @@ export interface Database {
           x_username?: string
           tbo_votes?: number
           line_votes?: number
+        }
+        Relationships: []
+      }
+      leaderboard_submission_baselines: {
+        Row: LeaderboardSubmissionBaselineRow
+        Insert: {
+          x_username: string
+          accounts_submitted?: number
+        }
+        Update: {
+          x_username?: string
+          accounts_submitted?: number
         }
         Relationships: []
       }

@@ -327,7 +327,7 @@ describe('BulkInboxGeneratorPage', () => {
     const user = userEvent.setup()
     vi.mocked(openInboxAdmin.createOpenInbox)
       .mockImplementationOnce(createDefaultInbox)
-      .mockRejectedValueOnce(
+      .mockRejectedValue(
         new openInboxAdmin.OpenInboxAdminError('OpenInbox rate limit reached.', 429),
       )
     renderPage()
@@ -340,8 +340,8 @@ describe('BulkInboxGeneratorPage', () => {
       await screen.findByText('Rate limit reached. Remaining inboxes were not created.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Created: 1')).toBeInTheDocument()
-    expect(screen.getByText('Failed: 1')).toBeInTheDocument()
-    expect(openInboxAdmin.createOpenInbox).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Failed: 9')).toBeInTheDocument()
+    expect(openInboxAdmin.createOpenInbox).toHaveBeenCalledTimes(10)
   })
 
   it('cancels the active request and retains any confirmed creations', async () => {
@@ -360,7 +360,9 @@ describe('BulkInboxGeneratorPage', () => {
 
     await screen.findByText('No inboxes have been created yet.')
     await user.click(screen.getByRole('button', { name: 'Create' }))
-    await vi.waitFor(() => expect(openInboxAdmin.createOpenInbox).toHaveBeenCalledOnce())
+    await vi.waitFor(() =>
+      expect(openInboxAdmin.createOpenInbox).toHaveBeenCalledTimes(5),
+    )
     expect(
       vi.mocked(openInboxAdmin.createOpenInbox).mock.calls[0]?.[0].domain,
     ).toBeUndefined()

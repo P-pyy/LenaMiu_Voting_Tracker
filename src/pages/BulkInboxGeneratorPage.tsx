@@ -27,6 +27,7 @@ const PAGE_SIZE = 20
 const API_PAGE_SIZE = 100
 const MAX_BATCH_SIZE = 100
 const MESSAGE_CHECK_INTERVAL_MS = 5 * 60 * 1000
+const CONCURRENT_CREATIONS = 10
 const OPENINBOX_DOMAINS = [
   'anybox.lat',
   'mailflapbox.click',
@@ -322,43 +323,57 @@ export default function BulkInboxGeneratorPage() {
     let wasRateLimited = false
     let stoppedEarly = false
 
-    for (let index = 0; index < requestedCount; index += 1) {
-      if (cancelRequestedRef.current) break
-      try {
-        const result = await createOpenInbox(
-          {
-            quantity: requestedCount,
-            batchIndex: index,
-            prefix:
-              requestedCount === 1 && normalizedPrefix
-                ? normalizedPrefix
-                : makeUniquePrefix(normalizedPrefix || 'test', batchKey, index),
-          },
-          controller.signal,
-        )
-        succeeded += 1
-        setSuccessCount(succeeded)
-        if (result.rateLimit.remaining === 0 && index < requestedCount - 1) {
-          wasRateLimited = true
-          break
+    let nextIndex = 0
+    let stopWorkers = false
+
+    const createWorker = async () => {
+      while (!stopWorkers && !cancelRequestedRef.current) {
+        if (nextIndex >= requestedCount) return
+        const index = nextIndex
+        nextIndex += 1
+
+        try {
+          const result = await createOpenInbox(
+            {
+              quantity: requestedCount,
+              batchIndex: index,
+              prefix:
+                requestedCount === 1 && normalizedPrefix
+                  ? normalizedPrefix
+                  : makeUniquePrefix(normalizedPrefix || 'test', batchKey, index),
+            },
+            controller.signal,
+          )
+          succeeded += 1
+          setSuccessCount(succeeded)
+          if (result.rateLimit.remaining === 0) {
+            wasRateLimited = true
+            stopWorkers = true
+          }
+        } catch (failure: unknown) {
+          if (controller.signal.aborted || cancelRequestedRef.current) return
+          failed += 1
+          setFailureCount(failed)
+          const message = getErrorMessage(failure, 'Inbox creation failed.')
+          setGenerationError(message)
+          if (failure instanceof OpenInboxAdminError && failure.status === 429) {
+            wasRateLimited = true
+          } else {
+            stoppedEarly = true
+          }
+          stopWorkers = true
+        } finally {
+          completed += 1
+          setProgress(completed)
         }
-      } catch (failure: unknown) {
-        if (controller.signal.aborted || cancelRequestedRef.current) break
-        failed += 1
-        setFailureCount(failed)
-        const message = getErrorMessage(failure, 'Inbox creation failed.')
-        setGenerationError(message)
-        if (failure instanceof OpenInboxAdminError && failure.status === 429) {
-          wasRateLimited = true
-          break
-        }
-        stoppedEarly = true
-        break
-      } finally {
-        completed += 1
-        setProgress(completed)
       }
     }
+
+    await Promise.all(
+      Array.from({ length: Math.min(CONCURRENT_CREATIONS, requestedCount) }, () =>
+        createWorker(),
+      ),
+    )
 
     const wasCancelled = cancelRequestedRef.current
     setCancelled(wasCancelled)

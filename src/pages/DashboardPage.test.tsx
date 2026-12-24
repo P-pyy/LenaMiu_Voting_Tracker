@@ -99,18 +99,18 @@ describe('DashboardPage', () => {
     expect(
       within(tboSummary).getByText('Used Today').nextElementSibling,
     ).toHaveTextContent('53')
-    expect(within(tboSummary).getByText('Total').nextElementSibling).toHaveTextContent(
-      '8487',
-    )
+    expect(
+      within(tboSummary).getByText('Total Votes').nextElementSibling,
+    ).toHaveTextContent('8487')
     expect(
       within(lineSummary).getByText('Added Today').nextElementSibling,
     ).toHaveTextContent('0')
     expect(
       within(lineSummary).getByText('Used Today').nextElementSibling,
     ).toHaveTextContent('9')
-    expect(within(lineSummary).getByText('Total').nextElementSibling).toHaveTextContent(
-      '193',
-    )
+    expect(
+      within(lineSummary).getByText('Total Votes').nextElementSibling,
+    ).toHaveTextContent('193')
   })
 
   it('refreshes daily platform activity when a realtime change arrives', async () => {
@@ -151,12 +151,12 @@ describe('DashboardPage', () => {
       expect(
         within(tboSummary).getByText('Used Today').nextElementSibling,
       ).toHaveTextContent('4')
-      expect(within(tboSummary).getByText('Total').nextElementSibling).toHaveTextContent(
-        '8488',
-      )
+      expect(
+        within(tboSummary).getByText('Total Votes').nextElementSibling,
+      ).toHaveTextContent('8488')
       expect(
         within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
-          'Total',
+          'Total Votes',
         ).nextElementSibling,
       ).toHaveTextContent('194')
     })
@@ -188,7 +188,7 @@ describe('DashboardPage', () => {
     expect(await within(lineTable).findByText('line@example.com')).toBeInTheDocument()
     expect(
       within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
-        'Total',
+        'Total Votes',
       ).nextElementSibling,
     ).toHaveTextContent('0')
   })
@@ -223,7 +223,7 @@ describe('DashboardPage', () => {
     expect(
       within(
         screen.getByRole('article', { name: 'Thailand Box Office (Website)' }),
-      ).getByText('Total').nextElementSibling,
+      ).getByText('Total Votes').nextElementSibling,
     ).toHaveTextContent('8488')
     expect(markVoteCompleted).toHaveBeenCalledWith('account-tbo')
 
@@ -271,7 +271,7 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument()
     expect(
       within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
-        'Total',
+        'Total Votes',
       ).nextElementSibling,
     ).toHaveTextContent('194')
 

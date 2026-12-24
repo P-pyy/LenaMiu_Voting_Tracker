@@ -2,6 +2,7 @@ import type {
   LeaderboardSubmission,
   LeaderboardVote,
   LeaderboardVoteBaseline,
+  LeaderboardSubmissionBaseline,
 } from '../services/leaderboard'
 
 export type LeaderboardMetric = 'total' | 'tbo' | 'line' | 'submitted'
@@ -64,6 +65,7 @@ export function aggregateLeaderboard(
   period: LeaderboardPeriod,
   voteBaselines: LeaderboardVoteBaseline[] = [],
   now = new Date(),
+  submissionBaselines: LeaderboardSubmissionBaseline[] = [],
 ): LeaderboardMember[] {
   const members = new Map<string, LeaderboardMember>()
 
@@ -98,6 +100,14 @@ export function aggregateLeaderboard(
     const member = getMember(`baseline:${baseline.x_username}`, baseline.x_username)
     member.tbo += baseline.tbo_votes
     member.line += baseline.line_votes
+  }
+
+  for (const baseline of submissionBaselines) {
+    const member = getMember(
+      `submission-baseline:${baseline.x_username}`,
+      baseline.x_username,
+    )
+    member.submitted += baseline.accounts_submitted
   }
 
   return Array.from(members.values())

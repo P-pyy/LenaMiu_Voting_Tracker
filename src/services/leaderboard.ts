@@ -31,6 +31,11 @@ export interface LeaderboardVoteBaseline {
   line_votes: number
 }
 
+export interface LeaderboardSubmissionBaseline {
+  x_username: string
+  accounts_submitted: number
+}
+
 const HISTORY_PAGE_SIZE = 500
 
 export function subscribeToLeaderboardChanges(
@@ -43,6 +48,7 @@ export function subscribeToLeaderboardChanges(
       'voting_account_vote_history',
       'voting_account_submission_history',
       'leaderboard_vote_baselines',
+      'leaderboard_submission_baselines',
     ],
     onChange,
     onStatusChange,
@@ -55,6 +61,20 @@ export async function listLeaderboardVoteBaselines(): Promise<LeaderboardVoteBas
   const { data, error } = await supabase
     .from('leaderboard_vote_baselines')
     .select('x_username, tbo_votes, line_votes')
+    .order('x_username', { ascending: true })
+
+  if (error) throw error
+  return data
+}
+
+export async function listLeaderboardSubmissionBaselines(): Promise<
+  LeaderboardSubmissionBaseline[]
+> {
+  if (!supabase) throw new Error('Supabase is not configured for this application.')
+
+  const { data, error } = await supabase
+    .from('leaderboard_submission_baselines')
+    .select('x_username, accounts_submitted')
     .order('x_username', { ascending: true })
 
   if (error) throw error

@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import {
+  listLeaderboardSubmissionBaselines,
   listLeaderboardVoteBaselines,
   listLeaderboardSubmissions,
   listLeaderboardVotes,
@@ -20,6 +21,7 @@ import {
 import type {
   LeaderboardRealtimeStatus,
   LeaderboardSubmission,
+  LeaderboardSubmissionBaseline,
   LeaderboardVote,
   LeaderboardVoteBaseline,
 } from '../services/leaderboard'
@@ -53,6 +55,9 @@ export default function LeaderboardPage() {
   const [votes, setVotes] = useState<LeaderboardVote[]>([])
   const [submissions, setSubmissions] = useState<LeaderboardSubmission[]>([])
   const [voteBaselines, setVoteBaselines] = useState<LeaderboardVoteBaseline[]>([])
+  const [submissionBaselines, setSubmissionBaselines] = useState<
+    LeaderboardSubmissionBaseline[]
+  >([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
@@ -62,15 +67,18 @@ export default function LeaderboardPage() {
   const refreshLeaderboard = useCallback(async () => {
     const requestId = ++requestIdRef.current
     try {
-      const [voteResult, submissionResult, baselineResult] = await Promise.all([
-        listLeaderboardVotes(),
-        listLeaderboardSubmissions(),
-        listLeaderboardVoteBaselines(),
-      ])
+      const [voteResult, submissionResult, baselineResult, submissionBaselineResult] =
+        await Promise.all([
+          listLeaderboardVotes(),
+          listLeaderboardSubmissions(),
+          listLeaderboardVoteBaselines(),
+          listLeaderboardSubmissionBaselines(),
+        ])
       if (mountedRef.current && requestId === requestIdRef.current) {
         setVotes(voteResult)
         setSubmissions(submissionResult)
         setVoteBaselines(baselineResult)
+        setSubmissionBaselines(submissionBaselineResult)
         setError('')
       }
     } catch (loadError: unknown) {
@@ -112,13 +120,20 @@ export default function LeaderboardPage() {
 
   const rankedMembers = useMemo(
     () =>
-      aggregateLeaderboard(votes, submissions, period, voteBaselines).sort(
+      aggregateLeaderboard(
+        votes,
+        submissions,
+        period,
+        voteBaselines,
+        new Date(),
+        submissionBaselines,
+      ).sort(
         (left, right) =>
           getLeaderboardMetricValue(right, activeMetric) -
             getLeaderboardMetricValue(left, activeMetric) ||
           left.name.localeCompare(right.name),
       ),
-    [votes, submissions, voteBaselines, period, activeMetric],
+    [votes, submissions, voteBaselines, submissionBaselines, period, activeMetric],
   )
 
   const podium = [
