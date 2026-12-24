@@ -23,8 +23,9 @@ export default function DashboardSidebar() {
   const isLeaderboard = location.pathname === '/dashboard/leaderboard'
   const isBulkInboxGenerator =
     location.pathname === '/dashboard/admin/bulk-inbox-generator'
+  const isResults = location.pathname === '/dashboard/results'
   const isAdminPanel = location.pathname === '/dashboard/admin'
-  const isAdminArea = isAdmin || isLeaderboard || isBulkInboxGenerator
+  const isAdminArea = isAdmin || isLeaderboard || isBulkInboxGenerator || isResults
 
   const goDashboard = () => {
     setOpen(false)
@@ -86,12 +87,12 @@ export default function DashboardSidebar() {
             <span>Dashboard</span>
           </button>
           <button
-            className="sidebar-link"
+            className={isResults ? 'sidebar-link is-active' : 'sidebar-link'}
             type="button"
+            aria-current={isResults ? 'page' : undefined}
             onClick={() => {
               setOpen(false)
-              window.location.href =
-                'https://lenamiu-vote-tracker.vercel.app/vote-tracker'
+              navigate('/dashboard/results')
             }}
           >
             <BarChart3 size={18} aria-hidden="true" />
