@@ -9,6 +9,7 @@ import {
   listVotingAccounts,
   markVoteCompleted,
 } from '../services/votingAccounts'
+import { listApprovedVoterAccounts } from '../services/voterRegistrations'
 
 const realtimeHarness = vi.hoisted(() => ({
   onChange: null as null | (() => void),
@@ -16,6 +17,18 @@ const realtimeHarness = vi.hoisted(() => ({
 
 vi.mock('../components/dashboard/DashboardSidebar', () => ({
   default: () => <aside aria-label="Dashboard sidebar" />,
+}))
+
+vi.mock('../contexts/useAuth', () => ({
+  useAuth: () => ({
+    profile: null,
+  }),
+}))
+
+vi.mock('../services/voterRegistrations', () => ({
+  listApprovedVoterAccounts: vi.fn().mockResolvedValue([]),
+  subscribeToApprovedVoterAccountChanges: vi.fn(() => vi.fn()),
+  touchMemberPresence: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('../services/leaderboard', () => ({
@@ -67,6 +80,26 @@ describe('DashboardPage', () => {
       line: 0,
     })
     vi.mocked(markVoteCompleted).mockResolvedValue()
+    vi.mocked(listApprovedVoterAccounts).mockResolvedValue([])
+  })
+
+  it('shows registered usernames in the active-members panel', async () => {
+    vi.mocked(listApprovedVoterAccounts).mockResolvedValue([
+      {
+        id: 'member-1',
+        x_username: 'dcislwys7',
+        display_name: 'Dci',
+        created_at: '2026-12-24T00:00:00.000Z',
+        last_seen_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      },
+    ])
+
+    render(<DashboardPage />)
+
+    expect(await screen.findByText('@dcislwys7')).toBeInTheDocument()
+    expect(
+      screen.getByRole('complementary', { name: 'Active members' }),
+    ).toBeInTheDocument()
   })
 
   it('shows daily activity and all-time TBO and LINE leaderboard totals', async () => {

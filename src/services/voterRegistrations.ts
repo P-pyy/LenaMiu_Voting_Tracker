@@ -77,13 +77,21 @@ export async function listApprovedVoterAccounts(): Promise<ApprovedVoterAccount[
   const client = requireSupabase()
   const { data, error } = await client
     .from('profiles')
-    .select('id, x_username, display_name, created_at')
-    .eq('role', 'member')
-    .eq('is_approved', true)
+    .select('id, x_username, display_name, created_at, last_seen_at')
     .order('x_username', { ascending: true })
 
   if (error) throw error
   return data
+}
+
+export async function touchMemberPresence(memberId: string): Promise<void> {
+  const client = requireSupabase()
+  const { error } = await client
+    .from('profiles')
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq('id', memberId)
+
+  if (error) throw error
 }
 
 export function subscribeToPendingVoterRegistrationChanges(

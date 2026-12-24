@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountVoteList from '../components/dashboard/AccountVoteList'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../contexts/useAuth'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
@@ -13,6 +15,12 @@ import {
 } from '../services/votingAccounts'
 import type { DailyVotingAccountActivity } from '../services/votingAccounts'
 import type { VotingAccount } from '../types/dashboard'
+import type { ApprovedVoterAccount } from '../types/dashboard'
+import {
+  listApprovedVoterAccounts,
+  subscribeToApprovedVoterAccountChanges,
+  touchMemberPresence,
+} from '../services/voterRegistrations'
 import { copyTextToClipboard } from '../utils/clipboard'
 
 const emptyDailyActivity: DailyVotingAccountActivity = {
@@ -22,7 +30,29 @@ const emptyDailyActivity: DailyVotingAccountActivity = {
   lineUsedToday: 0,
 }
 
+function formatOfflineDuration(lastSeenAt: string | null): string {
+  if (!lastSeenAt) return 'Offline'
+  const elapsed = Date.now() - Date.parse(lastSeenAt)
+  if (!Number.isFinite(elapsed) || elapsed < 1_000) return '0s'
+  const seconds = Math.floor(elapsed / 1_000)
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(elapsed / 60_000)
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return `${days}d`
+  return `${Math.floor(days / 30)}mo`
+}
+
+function isMemberRecentlySeen(member: ApprovedVoterAccount, now: number): boolean {
+  if (!member.last_seen_at) return false
+  const elapsed = now - Date.parse(member.last_seen_at)
+  return Number.isFinite(elapsed) && elapsed >= -60_000 && elapsed < 5 * 60_000
+}
+
 export default function DashboardPage() {
+  const { profile } = useAuth()
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [page, setPage] = useState(1)
   const [accounts, setAccounts] = useState<VotingAccount[]>([])
@@ -36,8 +66,16 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
+  const [activeMembers, setActiveMembers] = useState<ApprovedVoterAccount[]>([])
+  const [onlineMemberIds, setOnlineMemberIds] = useState<Set<string>>(new Set())
+  const [presenceNow, setPresenceNow] = useState(() => Date.now())
   const mountedRef = useRef(false)
   const requestIdRef = useRef(0)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setPresenceNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const refreshAccounts = useCallback(async () => {
     const requestId = ++requestIdRef.current
@@ -122,6 +160,87 @@ export default function DashboardPage() {
     }
   }, [refreshAccounts])
 
+  useEffect(() => {
+    let active = true
+    const refreshMembers = async () => {
+      try {
+        const members = await listApprovedVoterAccounts()
+        if (active) setActiveMembers(members)
+      } catch {
+        if (active) setActiveMembers([])
+      }
+    }
+
+    void refreshMembers()
+    const unsubscribeProfiles = subscribeToApprovedVoterAccountChanges(
+      () => void refreshMembers(),
+      () => {},
+    )
+
+    return () => {
+      active = false
+      unsubscribeProfiles()
+    }
+  }, [])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !profile) return
+
+    let active = true
+    let syncTimer: number | undefined
+    const channel = client.channel('active-members-dashboard', {
+      config: { presence: { key: profile.id } },
+    })
+
+    const syncPresence = () => {
+      if (syncTimer) window.clearTimeout(syncTimer)
+      syncTimer = window.setTimeout(() => {
+        if (!active) return
+        const state = channel.presenceState() as Record<
+          string,
+          Array<{ profile_id?: string }>
+        >
+        const ids = new Set<string>()
+        for (const entries of Object.values(state)) {
+          for (const entry of entries) {
+            if (entry.profile_id) ids.add(entry.profile_id)
+          }
+        }
+        setOnlineMemberIds((current) => {
+          if (
+            current.size === ids.size &&
+            [...ids].every((memberId) => current.has(memberId))
+          ) {
+            return current
+          }
+          return ids
+        })
+      }, 500)
+    }
+
+    channel.on('presence', { event: 'sync' }, syncPresence)
+    channel.on('presence', { event: 'join' }, syncPresence)
+    channel.on('presence', { event: 'leave' }, syncPresence)
+    void channel.subscribe((status) => {
+      if (!active || status !== 'SUBSCRIBED') return
+      void channel.track({ profile_id: profile.id, username: profile.x_username })
+      void touchMemberPresence(profile.id).catch(() => undefined)
+    })
+
+    const heartbeat = window.setInterval(() => {
+      void touchMemberPresence(profile.id).catch(() => undefined)
+    }, 30_000)
+
+    return () => {
+      active = false
+      if (syncTimer) window.clearTimeout(syncTimer)
+      window.clearInterval(heartbeat)
+      void channel.untrack()
+      void client.removeChannel(channel)
+    }
+  }, [profile])
+
   const tboAccounts = accounts.filter(
     (account) => account.platform === 'tbo' && !account.vote_completed,
   )
@@ -134,6 +253,10 @@ export default function DashboardPage() {
   const pageStart = (safePage - 1) * rowsPerPage
   const tboVisible = tboAccounts.slice(pageStart, pageStart + rowsPerPage)
   const lineVisible = lineAccounts.slice(pageStart, pageStart + rowsPerPage)
+  const activeMemberCount = activeMembers.filter(
+    (member) =>
+      onlineMemberIds.has(member.id) || isMemberRecentlySeen(member, presenceNow),
+  ).length
 
   const markVoted = async (id: string) => {
     const account = accounts.find((entry) => entry.id === id)
@@ -185,148 +308,196 @@ export default function DashboardPage() {
       <DashboardSidebar />
 
       <section className="dashboard-main">
-        <section className="platform-summary-grid" aria-label="Daily voting activity">
-          <article
-            className="platform-summary platform-summary--tbo"
-            aria-labelledby="tbo-summary-title"
-          >
-            <header className="platform-summary-heading">
-              <span className="platform-summary-icon">
-                <img src="/images/mascots/tbo_logo.jpg" alt="" />
-              </span>
-              <h2 id="tbo-summary-title">Thailand Box Office (Website)</h2>
-            </header>
-            <dl className="platform-summary-stats">
-              <div>
-                <dt>Added Today</dt>
-                <dd>{dailyActivity.tboAddedToday}</dd>
-              </div>
-              <div>
-                <dt>Used Today</dt>
-                <dd>{dailyActivity.tboUsedToday}</dd>
-              </div>
-              <div>
-                <dt>Total Votes</dt>
-                <dd>{leaderboardVoteTotals.tbo}</dd>
-              </div>
-            </dl>
-          </article>
+        <div className="dashboard-workspace">
+          <div className="dashboard-left-column">
+            <section className="platform-summary-grid" aria-label="Daily voting activity">
+              <article
+                className="platform-summary platform-summary--tbo"
+                aria-labelledby="tbo-summary-title"
+              >
+                <header className="platform-summary-heading">
+                  <span className="platform-summary-icon">
+                    <img src="/images/mascots/tbo_logo.jpg" alt="" />
+                  </span>
+                  <h2 id="tbo-summary-title">Thailand Box Office (Website)</h2>
+                </header>
+                <dl className="platform-summary-stats">
+                  <div>
+                    <dt>Added Today</dt>
+                    <dd>{dailyActivity.tboAddedToday}</dd>
+                  </div>
+                  <div>
+                    <dt>Used Today</dt>
+                    <dd>{dailyActivity.tboUsedToday}</dd>
+                  </div>
+                  <div>
+                    <dt>Total Votes</dt>
+                    <dd>{leaderboardVoteTotals.tbo}</dd>
+                  </div>
+                </dl>
+              </article>
 
-          <article
-            className="platform-summary platform-summary--line"
-            aria-labelledby="line-summary-title"
-          >
-            <header className="platform-summary-heading">
-              <span className="platform-summary-icon">
-                <img src="/images/mascots/line_logo.jpg" alt="" />
-              </span>
-              <h2 id="line-summary-title">LINE (Daily Voting)</h2>
-            </header>
-            <dl className="platform-summary-stats">
-              <div>
-                <dt>Added Today</dt>
-                <dd>{dailyActivity.lineAddedToday}</dd>
-              </div>
-              <div>
-                <dt>Used Today</dt>
-                <dd>{dailyActivity.lineUsedToday}</dd>
-              </div>
-              <div>
-                <dt>Total Votes</dt>
-                <dd>{leaderboardVoteTotals.line}</dd>
-              </div>
-            </dl>
-          </article>
-        </section>
+              <article
+                className="platform-summary platform-summary--line"
+                aria-labelledby="line-summary-title"
+              >
+                <header className="platform-summary-heading">
+                  <span className="platform-summary-icon">
+                    <img src="/images/mascots/line_logo.jpg" alt="" />
+                  </span>
+                  <h2 id="line-summary-title">LINE (Daily Voting)</h2>
+                </header>
+                <dl className="platform-summary-stats">
+                  <div>
+                    <dt>Added Today</dt>
+                    <dd>{dailyActivity.lineAddedToday}</dd>
+                  </div>
+                  <div>
+                    <dt>Used Today</dt>
+                    <dd>{dailyActivity.lineUsedToday}</dd>
+                  </div>
+                  <div>
+                    <dt>Total Votes</dt>
+                    <dd>{leaderboardVoteTotals.line}</dd>
+                  </div>
+                </dl>
+              </article>
+            </section>
 
-        <section className="account-panel">
-          <div className="account-content">
-            {realtimeError && (
-              <p className="dashboard-data-error" role="alert">
-                Live updates unavailable: {realtimeError}
-              </p>
-            )}
+            <section className="account-panel">
+              <div className="account-content">
+                {realtimeError && (
+                  <p className="dashboard-data-error" role="alert">
+                    Live updates unavailable: {realtimeError}
+                  </p>
+                )}
 
-            {(loadError || actionError) && (
-              <p className="dashboard-data-error" role="alert">
-                {actionError || loadError}
-              </p>
-            )}
-            {loading && <p role="status">Loading voting accounts…</p>}
+                {(loadError || actionError) && (
+                  <p className="dashboard-data-error" role="alert">
+                    {actionError || loadError}
+                  </p>
+                )}
+                {loading && <p role="status">Loading voting accounts…</p>}
 
-            {!loading && !loadError && (
-              <div className="account-lists">
-                <AccountVoteList
-                  title="TBO Gmail"
-                  platform="tbo"
-                  accounts={tboVisible}
-                  onCopyEmail={copyEmail}
-                  onMarkVoted={(id) => void markVoted(id)}
-                />
-                <AccountVoteList
-                  title="LINE Gmail"
-                  platform="line"
-                  accounts={lineVisible}
-                  onCopyEmail={copyEmail}
-                  onMarkVoted={(id) => void markVoted(id)}
-                />
+                {!loading && !loadError && (
+                  <div className="account-lists">
+                    <AccountVoteList
+                      title="TBO Gmail"
+                      platform="tbo"
+                      accounts={tboVisible}
+                      onCopyEmail={copyEmail}
+                      onMarkVoted={(id) => void markVoted(id)}
+                    />
+                    <AccountVoteList
+                      title="LINE Gmail"
+                      platform="line"
+                      accounts={lineVisible}
+                      onCopyEmail={copyEmail}
+                      onMarkVoted={(id) => void markVoted(id)}
+                    />
+                  </div>
+                )}
               </div>
-            )}
+
+              <footer className="table-footer">
+                <p>
+                  Showing {Math.min(maxPlatformRows, pageStart + 1)}–
+                  {Math.min(pageStart + rowsPerPage, maxPlatformRows)} of{' '}
+                  {maxPlatformRows} records
+                </p>
+                <label>
+                  Rows:
+                  <select
+                    value={rowsPerPage}
+                    onChange={(event) => {
+                      setRowsPerPage(Number(event.target.value))
+                      setPage(1)
+                    }}
+                  >
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={35}>35</option>
+                  </select>
+                </label>
+                <nav className="pagination" aria-label="Pagination">
+                  <button
+                    type="button"
+                    aria-label="Previous page"
+                    disabled={safePage === 1}
+                    onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1)
+                    .slice(0, 5)
+                    .map((number) => (
+                      <button
+                        key={number}
+                        type="button"
+                        className={number === safePage ? 'is-active' : ''}
+                        aria-current={number === safePage ? 'page' : undefined}
+                        onClick={() => setPage(number)}
+                      >
+                        {number}
+                      </button>
+                    ))}
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    disabled={safePage === totalPages}
+                    onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </nav>
+              </footer>
+            </section>
           </div>
 
-          <footer className="table-footer">
-            <p>
-              Showing {Math.min(maxPlatformRows, pageStart + 1)}–
-              {Math.min(pageStart + rowsPerPage, maxPlatformRows)} of {maxPlatformRows}{' '}
-              records
-            </p>
-            <label>
-              Rows:
-              <select
-                value={rowsPerPage}
-                onChange={(event) => {
-                  setRowsPerPage(Number(event.target.value))
-                  setPage(1)
-                }}
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={35}>35</option>
-              </select>
-            </label>
-            <nav className="pagination" aria-label="Pagination">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={safePage === 1}
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              {Array.from({ length: totalPages }, (_, index) => index + 1)
-                .slice(0, 5)
-                .map((number) => (
-                  <button
-                    key={number}
-                    type="button"
-                    className={number === safePage ? 'is-active' : ''}
-                    aria-current={number === safePage ? 'page' : undefined}
-                    onClick={() => setPage(number)}
-                  >
-                    {number}
-                  </button>
-                ))}
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={safePage === totalPages}
-                onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </nav>
-          </footer>
-        </section>
+          <aside className="active-members-panel" aria-label="Active members">
+            <div className="active-members-heading">
+              <h2>Active</h2>
+              <span>{activeMemberCount} online</span>
+            </div>
+            <div className="active-members-list">
+              {[...activeMembers]
+                .sort((left, right) => {
+                  const leftOnline =
+                    onlineMemberIds.has(left.id) ||
+                    isMemberRecentlySeen(left, presenceNow)
+                  const rightOnline =
+                    onlineMemberIds.has(right.id) ||
+                    isMemberRecentlySeen(right, presenceNow)
+                  if (leftOnline !== rightOnline) return leftOnline ? -1 : 1
+                  return left.x_username.localeCompare(right.x_username)
+                })
+                .map((member) => {
+                  const online =
+                    onlineMemberIds.has(member.id) ||
+                    isMemberRecentlySeen(member, presenceNow)
+                  return (
+                    <div className="active-member-row" key={member.id}>
+                      <span
+                        className={
+                          online ? 'active-member-dot is-online' : 'active-member-dot'
+                        }
+                        aria-label={online ? 'Online' : 'Offline'}
+                      />
+                      <span className="active-member-name">@{member.x_username}</span>
+                      {!online && (
+                        <span className="active-member-offline">
+                          {formatOfflineDuration(member.last_seen_at ?? null)}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              {activeMembers.length === 0 && (
+                <p className="active-members-empty">No members</p>
+              )}
+            </div>
+          </aside>
+        </div>
       </section>
     </main>
   )

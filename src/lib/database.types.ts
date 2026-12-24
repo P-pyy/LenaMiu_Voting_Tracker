@@ -13,6 +13,7 @@ type ProfileRow = {
   role: MemberRole
   is_approved: boolean
   created_at: string
+  last_seen_at: string | null
 }
 
 type VotingAccountRow = {
@@ -86,6 +87,7 @@ export interface Database {
           gumberbear_answer?: string
           role?: MemberRole
           is_approved?: boolean
+          last_seen_at?: string | null
           created_at?: string
         }
         Update: {
@@ -96,6 +98,7 @@ export interface Database {
           role?: MemberRole
           is_approved?: boolean
           created_at?: string
+          last_seen_at?: string | null
         }
         Relationships: []
       }

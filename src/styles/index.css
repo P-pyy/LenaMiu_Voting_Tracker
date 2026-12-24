@@ -642,6 +642,98 @@ input {
   gap: 14px;
   padding: 14px 22px 22px;
 }
+.dashboard-workspace {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 12px;
+}
+.dashboard-left-column {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+}
+.active-members-panel {
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  border: 1px solid rgba(232, 139, 184, 0.14);
+  border-radius: 18px;
+  padding: 12px 10px;
+  background: rgba(255, 255, 255, 0.91);
+  box-shadow: 0 16px 36px rgba(168, 79, 122, 0.08);
+}
+.active-members-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid rgba(232, 139, 184, 0.12);
+}
+.active-members-heading h2 {
+  margin: 0;
+  color: #633b52;
+  font-size: 14px;
+}
+.active-members-heading span {
+  color: #94758a;
+  font-size: 10px;
+  font-weight: 700;
+}
+.active-members-list {
+  max-height: calc(100vh - 86px);
+  display: grid;
+  gap: 2px;
+  overflow-y: auto;
+  padding-top: 6px;
+}
+.active-member-row {
+  min-width: 0;
+  min-height: 38px;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9px;
+  padding: 6px 7px;
+  color: #633b52;
+  font-size: 11px;
+}
+.active-member-row:hover {
+  background: rgba(255, 240, 247, 0.78);
+}
+.active-member-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #aeb1b5;
+  box-shadow: 0 0 0 3px rgba(174, 177, 181, 0.12);
+}
+.active-member-dot.is-online {
+  background: #43a66f;
+  box-shadow: 0 0 0 3px rgba(67, 166, 111, 0.13);
+}
+.active-member-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.active-member-offline {
+  color: #94758a;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.active-members-empty {
+  margin: 12px 4px;
+  color: #94758a;
+  font-size: 11px;
+  text-align: center;
+}
 .team-account {
   min-height: 40px;
   display: flex;
@@ -2301,7 +2393,22 @@ input {
   }
 }
 
+@media (max-width: 900px) {
+  .dashboard-workspace {
+    grid-template-columns: minmax(0, 1fr) 180px;
+  }
+}
+
 @media (max-width: 720px) {
+  .dashboard-workspace {
+    grid-template-columns: 1fr;
+  }
+  .active-members-panel {
+    max-height: 220px;
+  }
+  .active-members-list {
+    max-height: 170px;
+  }
   .dashboard-shell {
     display: block;
   }
