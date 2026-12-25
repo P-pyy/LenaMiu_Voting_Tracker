@@ -102,6 +102,54 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('orders online members first, then offline members by most recent activity', async () => {
+    const now = Date.now()
+    vi.mocked(listApprovedVoterAccounts).mockResolvedValue([
+      {
+        id: 'long-offline',
+        x_username: 'longoffline',
+        display_name: 'Long offline',
+        created_at: '2026-12-24T00:00:00.000Z',
+        last_seen_at: new Date(now - 9 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        id: 'online',
+        x_username: 'onlineuser',
+        display_name: 'Online user',
+        created_at: '2026-12-24T00:00:00.000Z',
+        last_seen_at: new Date(now - 60 * 1000).toISOString(),
+      },
+      {
+        id: 'never-seen',
+        x_username: 'neverseen',
+        display_name: 'Never seen',
+        created_at: '2026-12-24T00:00:00.000Z',
+        last_seen_at: null,
+      },
+      {
+        id: 'recent-offline',
+        x_username: 'recentoffline',
+        display_name: 'Recent offline',
+        created_at: '2026-12-24T00:00:00.000Z',
+        last_seen_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      },
+    ])
+
+    render(<DashboardPage />)
+
+    const activeMembers = await screen.findByRole('complementary', {
+      name: 'Active members',
+    })
+    expect(
+      within(activeMembers)
+        .getAllByText(/^@/)
+        .map((member) => member.textContent),
+    ).toEqual(['@onlineuser', '@recentoffline', '@longoffline', '@neverseen'])
+    expect(within(activeMembers).getByText('Offline · 2h')).toBeInTheDocument()
+    expect(within(activeMembers).getByText('Offline · 9h')).toBeInTheDocument()
+    expect(within(activeMembers).getByText('Offline')).toBeInTheDocument()
+  })
+
   it('shows daily activity and all-time TBO and LINE leaderboard totals', async () => {
     vi.mocked(listVotingAccounts).mockResolvedValue([
       tboAccount,

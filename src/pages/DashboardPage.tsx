@@ -592,14 +592,36 @@ export default function DashboardPage() {
                     onlineMemberIds.has(right.id) ||
                     isMemberRecentlySeen(right, presenceNow)
                   if (leftOnline !== rightOnline) return leftOnline ? -1 : 1
+                  if (leftOnline) return left.x_username.localeCompare(right.x_username)
+                  const leftLastSeen = left.last_seen_at
+                    ? Date.parse(left.last_seen_at)
+                    : Number.NEGATIVE_INFINITY
+                  const rightLastSeen = right.last_seen_at
+                    ? Date.parse(right.last_seen_at)
+                    : Number.NEGATIVE_INFINITY
+                  const leftActivity = Number.isFinite(leftLastSeen)
+                    ? leftLastSeen
+                    : Number.NEGATIVE_INFINITY
+                  const rightActivity = Number.isFinite(rightLastSeen)
+                    ? rightLastSeen
+                    : Number.NEGATIVE_INFINITY
+                  if (leftActivity !== rightActivity) {
+                    return rightActivity - leftActivity
+                  }
                   return left.x_username.localeCompare(right.x_username)
                 })
                 .map((member) => {
                   const online =
                     onlineMemberIds.has(member.id) ||
                     isMemberRecentlySeen(member, presenceNow)
+                  const offlineDuration = formatOfflineDuration(
+                    member.last_seen_at ?? null,
+                  )
                   return (
-                    <div className="active-member-row" key={member.id}>
+                    <div
+                      className={`active-member-row${online ? ' is-online' : ''}`}
+                      key={member.id}
+                    >
                       <span
                         className={
                           online ? 'active-member-dot is-online' : 'active-member-dot'
@@ -609,7 +631,9 @@ export default function DashboardPage() {
                       <span className="active-member-name">@{member.x_username}</span>
                       {!online && (
                         <span className="active-member-offline">
-                          {formatOfflineDuration(member.last_seen_at ?? null)}
+                          {offlineDuration === 'Offline'
+                            ? 'Offline'
+                            : `Offline · ${offlineDuration}`}
                         </span>
                       )}
                     </div>
