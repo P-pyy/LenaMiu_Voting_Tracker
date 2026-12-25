@@ -93,6 +93,17 @@ describe('LeaderboardPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps the rank number and profile icon in each web leaderboard row', async () => {
+    render(<LeaderboardPage />)
+
+    const table = await screen.findByRole('table')
+    const row = within(table).getByRole('row', { name: /@first_member/ })
+
+    expect(within(table).getByRole('columnheader', { name: 'Rank' })).toBeInTheDocument()
+    expect(within(row).getByText('1')).toBeInTheDocument()
+    expect(row.querySelector('.leaderboard-row-avatar')).toBeInTheDocument()
+  })
+
   it('renders compact vote and account totals for mobile leaderboard rows', async () => {
     render(<LeaderboardPage />)
 

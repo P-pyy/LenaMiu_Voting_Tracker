@@ -299,7 +299,6 @@ export default function LeaderboardPage() {
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">#</th>
                         <th scope="col">Rank</th>
                         <th scope="col">Member Name</th>
                         <th scope="col">Total Votes</th>
@@ -322,12 +321,12 @@ export default function LeaderboardPage() {
                               index + 1
                             )}
                           </td>
-                          <td>
+                          <td className="leaderboard-member-cell">
                             <span className="leaderboard-row-avatar" aria-hidden="true">
                               <UserRound size={15} />
                             </span>
+                            <span className="leaderboard-member-name">{member.name}</span>
                           </td>
-                          <td>{member.name}</td>
                           <td className="leaderboard-total">
                             {formatNumber(getLeaderboardMetricValue(member, 'total'))}
                           </td>

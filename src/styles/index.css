@@ -2849,11 +2849,10 @@ input {
 }
 .leaderboard-table th:nth-child(2),
 .leaderboard-table td:nth-child(2),
-.leaderboard-table th:nth-child(3),
-.leaderboard-table td:nth-child(3) {
+.leaderboard-table th:nth-child(3) {
   text-align: left;
 }
-.leaderboard-table td:nth-child(3) {
+.leaderboard-member-name {
   color: #633b52;
   font-weight: 600;
 }
@@ -4626,5 +4625,96 @@ input {
   }
   .leaderboard-metric-label--mobile {
     display: inline;
+  }
+}
+
+@media (min-width: 641px) {
+  .leaderboard-toolbar {
+    align-items: center;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .leaderboard-period {
+    display: none;
+  }
+  .leaderboard-metrics {
+    width: min(60%, 480px);
+    flex: 0 1 auto;
+    border: 1px solid #ddbfc8;
+    border-radius: 14px;
+    padding: 4px;
+    background: #ffe8f3;
+  }
+  .leaderboard-metrics button {
+    min-width: 0;
+    min-height: 22px;
+    flex: 1 1 0;
+    border: 0;
+    border-radius: 999px;
+    padding: 0 5px;
+    color: #574148;
+    background: transparent;
+    font-size: clamp(6px, 0.7vw, 9px);
+    white-space: nowrap;
+  }
+  .leaderboard-metrics button.is-active {
+    color: #fff;
+    background: #a10b5f;
+    box-shadow: none;
+  }
+  .leaderboard-metrics button > svg,
+  .leaderboard-metrics .metric-globe,
+  .leaderboard-metrics .metric-line {
+    display: none;
+  }
+  .leaderboard-table {
+    min-width: 0;
+    table-layout: fixed;
+    border-spacing: 0;
+    font-size: clamp(7px, 0.65vw, 9px);
+  }
+  .leaderboard-table th {
+    height: 24px;
+    padding: 0 4px;
+    font-size: clamp(6px, 0.6vw, 9px);
+    white-space: nowrap;
+  }
+  .leaderboard-table td {
+    height: 22px;
+    overflow: hidden;
+    padding: 0 5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .leaderboard-table th:nth-child(1),
+  .leaderboard-table td:nth-child(1) {
+    width: 8%;
+    text-align: center;
+  }
+  .leaderboard-table th:nth-child(2),
+  .leaderboard-table td:nth-child(2) {
+    width: 27%;
+    text-align: left;
+  }
+  .leaderboard-table th:nth-child(n + 3),
+  .leaderboard-table td:nth-child(n + 3) {
+    text-align: right;
+  }
+  .leaderboard-member-cell {
+    text-align: left;
+  }
+  .leaderboard-row-avatar {
+    width: 18px;
+    height: 18px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .leaderboard-member-name {
+    display: inline-block;
+    max-width: calc(100% - 26px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    white-space: nowrap;
   }
 }
