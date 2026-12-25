@@ -46,6 +46,33 @@ const metrics: {
   { key: 'submitted', label: 'Accounts Submitted', mobileLabel: 'Accounts Submitted' },
 ]
 
+const tableColumnsByMetric: Record<
+  LeaderboardMetric,
+  { key: LeaderboardMetric; label: string }[]
+> = {
+  total: [
+    { key: 'total', label: 'Total Votes' },
+    { key: 'submitted', label: 'Accounts Submitted' },
+    { key: 'tbo', label: 'TBO Votes' },
+    { key: 'line', label: 'LINE Votes' },
+  ],
+  tbo: [
+    { key: 'tbo', label: 'TBO Votes' },
+    { key: 'line', label: 'LINE Votes' },
+    { key: 'submitted', label: 'Accounts Submitted' },
+  ],
+  line: [
+    { key: 'line', label: 'LINE Votes' },
+    { key: 'tbo', label: 'TBO Votes' },
+    { key: 'submitted', label: 'Accounts Submitted' },
+  ],
+  submitted: [
+    { key: 'submitted', label: 'Accounts Submitted' },
+    { key: 'tbo', label: 'TBO Votes' },
+    { key: 'line', label: 'LINE Votes' },
+  ],
+}
+
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value)
 const formatMetricUnit = (metric: LeaderboardMetric, value: number) => {
   if (metric === 'submitted') {
@@ -147,6 +174,7 @@ export default function LeaderboardPage() {
     { member: rankedMembers[2], rank: 3, placement: 'third' },
   ]
   const metricLabel = metrics.find(({ key }) => key === activeMetric)?.label ?? 'Overall'
+  const activeColumns = tableColumnsByMetric[activeMetric]
   const confettiColors = ['#e88bb8', '#f2b34e', '#b2b4e4', '#f0a18d', '#fff0f7']
 
   return (
@@ -301,10 +329,11 @@ export default function LeaderboardPage() {
                       <tr>
                         <th scope="col">Rank</th>
                         <th scope="col">Member Name</th>
-                        <th scope="col">Total Votes</th>
-                        <th scope="col">Accounts Submitted</th>
-                        <th scope="col">TBO Votes</th>
-                        <th scope="col">LINE Votes</th>
+                        {activeColumns.map(({ key, label }) => (
+                          <th scope="col" key={key}>
+                            {label}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
@@ -327,12 +356,16 @@ export default function LeaderboardPage() {
                             </span>
                             <span className="leaderboard-member-name">{member.name}</span>
                           </td>
-                          <td className="leaderboard-total">
-                            {formatNumber(getLeaderboardMetricValue(member, 'total'))}
-                          </td>
-                          <td>{formatNumber(member.submitted)}</td>
-                          <td>{formatNumber(member.tbo)}</td>
-                          <td>{formatNumber(member.line)}</td>
+                          {activeColumns.map(({ key }) => (
+                            <td
+                              className={
+                                key === 'total' ? 'leaderboard-total' : undefined
+                              }
+                              key={key}
+                            >
+                              {formatNumber(getLeaderboardMetricValue(member, key))}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>

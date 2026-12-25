@@ -80,17 +80,68 @@ describe('LeaderboardPage', () => {
     expect(screen.getByText('2 accounts submitted')).toBeInTheDocument()
   })
 
-  it('keeps the overall vote total without a duplicate email-votes metric', async () => {
+  it('orders web metric columns by selection and preserves the overall layout', async () => {
+    const user = userEvent.setup()
+    const submittedAt = new Date().toISOString()
+    const tboVote: LeaderboardVote = {
+      member_id: 'member-1',
+      member_name: 'first_member',
+      account_id: 'account-1',
+      email: null,
+      platform: 'tbo',
+      completed_at: submittedAt,
+    }
+    vi.mocked(listLeaderboardVotes).mockResolvedValue([
+      tboVote,
+      { ...tboVote, account_id: 'account-2' },
+      { ...tboVote, account_id: 'account-3', platform: 'line' },
+    ])
     render(<LeaderboardPage />)
 
     const table = await screen.findByRole('table')
-    expect(screen.queryByRole('button', { name: 'Email Votes' })).not.toBeInTheDocument()
-    expect(
-      within(table).queryByRole('columnheader', { name: 'Email Votes' }),
-    ).not.toBeInTheDocument()
-    expect(
-      within(table).getByRole('columnheader', { name: 'Total Votes' }),
-    ).toBeInTheDocument()
+    const row = within(table).getByRole('row', { name: /@first_member/ })
+    const expectColumns = (headers: string[], values: string[]) => {
+      expect(
+        within(table)
+          .getAllByRole('columnheader')
+          .map((header) => header.textContent?.trim()),
+      ).toEqual(['Rank', 'Member Name', ...headers])
+      expect(
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent?.trim()),
+      ).toEqual(values)
+    }
+
+    expectColumns(
+      ['Total Votes', 'Accounts Submitted', 'TBO Votes', 'LINE Votes'],
+      ['1', '@first_member', '3', '2', '2', '1'],
+    )
+
+    const selectedLayouts = [
+      {
+        label: 'TBO Votes',
+        headers: ['TBO Votes', 'LINE Votes', 'Accounts Submitted'],
+        values: ['1', '@first_member', '2', '1', '2'],
+      },
+      {
+        label: 'LINE Votes',
+        headers: ['LINE Votes', 'TBO Votes', 'Accounts Submitted'],
+        values: ['1', '@first_member', '1', '2', '2'],
+      },
+      {
+        label: 'Accounts Submitted',
+        headers: ['Accounts Submitted', 'TBO Votes', 'LINE Votes'],
+        values: ['1', '@first_member', '2', '2', '1'],
+      },
+    ]
+
+    for (const { label, headers, values } of selectedLayouts) {
+      const metricButton = screen.getByRole('button', { name: label })
+      await user.click(metricButton)
+      expect(metricButton).toHaveAttribute('aria-pressed', 'true')
+      expectColumns(headers, values)
+    }
   })
 
   it('keeps the rank number and profile icon in each web leaderboard row', async () => {
