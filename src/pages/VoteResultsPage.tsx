@@ -99,7 +99,6 @@ export default function VoteResultsPage() {
   const [categories, setCategories] = useState<VoteCategory[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [updatedAt, setUpdatedAt] = useState('')
 
   const loadResults = useCallback(async () => {
     setLoading(true)
@@ -116,11 +115,6 @@ export default function VoteResultsPage() {
         .filter((category): category is VoteCategory => category !== null)
       if (parsed.length === 0) throw new Error('No live category results were found.')
       setCategories(parsed)
-
-      const updateMatch = (documentResult.body.textContent ?? '').match(
-        /(?:Updated|อัปเดตล่าสุด)[^0-9]*(\d{4}-\d{2}-\d{2}[\sT]+\d{2}:\d{2})/,
-      )
-      setUpdatedAt(updateMatch?.[1] ?? new Date().toLocaleString())
     } catch (loadFailure: unknown) {
       setError(
         loadFailure instanceof Error
@@ -154,8 +148,9 @@ export default function VoteResultsPage() {
       <section className="dashboard-main results-main">
         <header className="results-header">
           <div>
-            <p>Live TBO Awards</p>
+            <p>Live Voting Results</p>
             <h1>Vote Results</h1>
+            <span>Track your voting performance in real-time</span>
           </div>
           <button type="button" onClick={() => void loadResults()} disabled={loading}>
             <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />
@@ -191,10 +186,6 @@ export default function VoteResultsPage() {
                 <span>Scores rising</span>
                 <strong>{improving}</strong>
               </article>
-              <p>
-                <span>Live snapshot</span>
-                <strong>{updatedAt}</strong>
-              </p>
             </section>
 
             <section className="results-category-grid" aria-label="Category results">
@@ -263,27 +254,6 @@ export default function VoteResultsPage() {
                       </>
                     )}
                   </div>
-                  {category.gapState === 'trailing' &&
-                    (() => {
-                      const recommendation = getCloseGapRecommendation(
-                        category.web,
-                        category.line,
-                        category.gapPercent,
-                        category.gapState,
-                      )
-                      if (!recommendation) return null
-                      return (
-                        <div className="results-recommendation">
-                          <span>Best vote focus</span>
-                          <strong>
-                            {recommendation.platform}
-                            {recommendation.platform === 'Both'
-                              ? ` • +${recommendation.neededPercent.toFixed(2)}% on either split`
-                              : ` • +${recommendation.neededPercent.toFixed(2)}% needed`}
-                          </strong>
-                        </div>
-                      )
-                    })()}
                 </article>
               ))}
             </section>

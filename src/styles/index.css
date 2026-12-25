@@ -5524,6 +5524,14 @@ input {
     white-space: normal;
   }
 
+  .admin-dashboard-main
+    .pending-members-panel[aria-labelledby='approved-voters-title']
+    .admin-table-wrap {
+    max-height: 465px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
   .admin-dashboard-main .approved-voter-table tbody tr {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;

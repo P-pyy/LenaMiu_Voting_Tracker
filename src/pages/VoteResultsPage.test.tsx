@@ -53,6 +53,5 @@ describe('VoteResultsPage', () => {
 
     expect(await screen.findByText('Popular Series Actress')).toBeInTheDocument()
     expect(screen.getByText('2.34% needed')).toBeInTheDocument()
-    expect(screen.getByText(/LINE.*4.68% needed/)).toBeInTheDocument()
   })
 })

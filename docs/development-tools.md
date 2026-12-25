@@ -58,6 +58,10 @@ This setup adds three Agent Skills, one design-reference library, and Microsoft 
 
 VS Code documents `.github/skills/<skill-name>/SKILL.md` as the supported project location for GitHub Copilot. The four skill directories use matching `name` frontmatter and include their required supporting files. This verifies installation location and format, but the live slash-command menu is session-specific and was not observable from this terminal. Start a new Copilot chat and inspect `/` for the four skills. No VS Code restart should be needed.
 
+## Google Stitch MCP Authentication
+
+The workspace MCP server uses the OAuth access token from Google Cloud CLI rather than an API key. Install Google Cloud CLI, run `gcloud auth login` as the Google account that can access the Stitch project, and set the active Cloud project with `gcloud config set project daymark-510613`. The launcher obtains a short-lived token with `gcloud auth print-access-token` when VS Code starts the server; it does not write the token to the repository or environment. Access tokens expire, so restart the MCP server to obtain a fresh token if Stitch reports an authentication error. Never commit API keys, access tokens, or OAuth client secrets.
+
 ## Checks and Notes
 
 - `playwright-cli --version`: `0.1.27`.
