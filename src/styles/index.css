@@ -531,6 +531,12 @@ input {
   transform: scaleX(1.18) translateX(-7.5%);
   transform-origin: left center;
 }
+.dashboard-shell.dashboard-page::before {
+  background-size: cover;
+  background-position: center top;
+  transform: none;
+  opacity: 0.2;
+}
 .dashboard-shell.leaderboard-shell::before {
   background-image: url('/images/mascots/leaderboards_bg.png');
   background-size: cover;
@@ -1105,12 +1111,12 @@ input {
   --summary-accent: var(--fantasy-deep);
   --summary-tint: var(--fantasy-blush);
   min-width: 0;
-  min-height: 96px;
-  border: 1px solid var(--fantasy-blush);
-  border-radius: 15px;
-  padding: 14px 18px 16px;
-  background: var(--fantasy-pink);
-  box-shadow: 0 8px 22px rgba(168, 79, 122, 0.1);
+  min-height: 146px;
+  border: 1px solid #ddbfc8;
+  border-radius: 20px;
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
 }
 .platform-summary-heading {
   min-width: 0;
@@ -1120,14 +1126,20 @@ input {
   margin-bottom: 12px;
 }
 .platform-summary-icon {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: 9px;
   color: var(--summary-accent);
   background: rgba(255, 255, 255, 0.72);
+}
+.platform-summary--tbo .platform-summary-icon {
+  background: #ffe5e5;
+}
+.platform-summary--line .platform-summary-icon {
+  background: #ddf7dc;
 }
 .platform-summary-icon img {
   width: 24px;
@@ -1139,7 +1151,7 @@ input {
   min-width: 0;
   margin: 0;
   color: var(--color-primary-text);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 0.015em;
@@ -1147,29 +1159,52 @@ input {
 .platform-summary-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 68px;
+  align-items: center;
+  border-radius: 14px;
   margin: 0;
+  padding: 12px 0;
+  background: #fff0f6;
 }
 .platform-summary-stats > div {
   min-width: 0;
-  padding: 0 14px;
-}
-.platform-summary-stats > div:first-child {
-  padding-left: 0;
+  padding: 0 8px;
 }
 .platform-summary-stats > div + div {
-  border-left: 1px solid #edf0f3;
+  border-left: 0;
 }
 .platform-summary-stats dt {
   color: var(--color-secondary-text);
-  font-size: 12px;
+  font-size: 9px;
   line-height: 1.2;
 }
 .platform-summary-stats dd {
   margin: 2px 0 0;
   color: var(--summary-accent);
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1;
+}
+@media (min-width: 641px) {
+  .dashboard-page .platform-summary {
+    container-type: inline-size;
+  }
+  .dashboard-page .platform-summary-heading h2 {
+    font-size: clamp(0.6875rem, 3.5cqi, 0.9375rem);
+  }
+  .dashboard-page .platform-summary-stats > div {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    padding-inline: clamp(1px, 0.75cqi, 6px);
+  }
+  .dashboard-page .platform-summary-stats dt {
+    font-size: clamp(0.5625rem, 3cqi, 0.75rem);
+    white-space: nowrap;
+  }
+  .dashboard-page .platform-summary-stats dd {
+    font-size: clamp(0.875rem, 5cqi, 1.375rem);
+  }
 }
 .account-panel {
   min-width: 0;
@@ -1255,6 +1290,23 @@ input {
   border-top: 1px solid rgba(232, 139, 184, 0.08);
   border-bottom: 1px solid rgba(232, 139, 184, 0.08);
   background: rgba(255, 255, 255, 0.58);
+}
+@media (min-width: 641px) {
+  .dashboard-page .account-table-wrap {
+    border: 1px solid #f1d8e4;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .dashboard-page .account-table {
+    border-spacing: 0;
+  }
+  .dashboard-page .account-table td {
+    border: 0;
+    background: transparent;
+  }
+  .dashboard-page .account-table tbody tr + tr td {
+    border-top: 1px solid #f1d8e4;
+  }
 }
 .email-cell {
   display: grid;
