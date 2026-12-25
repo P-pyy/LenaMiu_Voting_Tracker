@@ -1195,8 +1195,9 @@ input {
   .dashboard-page .platform-summary-stats > div {
     display: grid;
     align-content: center;
-    justify-items: start;
+    justify-items: center;
     padding-inline: clamp(1px, 0.75cqi, 6px);
+    text-align: center;
   }
   .dashboard-page .platform-summary-stats dt {
     font-size: clamp(0.5625rem, 3cqi, 0.75rem);
