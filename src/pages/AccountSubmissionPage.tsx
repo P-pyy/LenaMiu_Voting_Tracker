@@ -324,7 +324,7 @@ export default function AccountSubmissionPage() {
                         <strong className="submission-desktop-account-count">
                           {batch.total_accounts}
                         </strong>
-                        <span className="submission-mobile-account-summary">
+                        <span className="submission-account-summary">
                           {batch.total_accounts}{' '}
                           {batch.platform === 'line' ? 'LINE' : 'TBO'} Gmail
                         </span>
