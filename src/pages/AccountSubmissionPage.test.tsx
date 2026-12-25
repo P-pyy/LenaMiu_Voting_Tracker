@@ -90,7 +90,7 @@ describe('AccountSubmissionPage', () => {
     expect(within(row).getByText('Thailand Box Office')).toBeInTheDocument()
     expect(within(row).getByText('Pending: 2')).toBeInTheDocument()
     expect(within(row).queryByText(/Pending by admin/)).not.toBeInTheDocument()
-    expect(within(row).getByText('Accepted by admin dcislwys7: 1')).toBeInTheDocument()
+    expect(within(row).getByText('Accepted by admin dcislwys7')).toBeInTheDocument()
   })
 
   it('shows the reviewers for both accepted and rejected accounts', async () => {
@@ -105,11 +105,9 @@ describe('AccountSubmissionPage', () => {
     renderPage()
 
     const history = await screen.findByRole('table')
+    expect(within(history).getByText('Accepted by admin dcislwys7')).toBeInTheDocument()
     expect(
-      within(history).getByText('Accepted by admin dcislwys7: 1'),
-    ).toBeInTheDocument()
-    expect(
-      within(history).getByText('Rejected by admins admin_one, admin_two: 2'),
+      within(history).getByText('Rejected by admins admin_one, admin_two'),
     ).toBeInTheDocument()
   })
 
@@ -196,9 +194,7 @@ describe('AccountSubmissionPage', () => {
       await screen.findByText('1 account added to voting accounts immediately.'),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')
-    expect(
-      within(history).getByText('Accepted by admin dcislwys7: 1'),
-    ).toBeInTheDocument()
+    expect(within(history).getByText('Accepted by admin dcislwys7')).toBeInTheDocument()
   })
 
   it('submits more than 100 bulk addresses and rejects duplicates before sending', async () => {

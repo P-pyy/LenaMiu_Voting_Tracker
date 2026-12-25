@@ -394,7 +394,7 @@ function SubmissionBatchStatuses({ batch }: { batch: AccountSubmissionBatch }) {
     <div
       className="submission-batch-statuses"
       role="group"
-      aria-label="Submission status counts"
+      aria-label="Submission statuses"
     >
       {statuses.map((status) => (
         <span
@@ -404,8 +404,10 @@ function SubmissionBatchStatuses({ batch }: { batch: AccountSubmissionBatch }) {
           {status.reviewers.length > 0
             ? `${status.label} by ${
                 status.reviewers.length === 1 ? 'admin' : 'admins'
-              } ${status.reviewers.join(', ')}: ${status.count}`
-            : `${status.label}: ${status.count}`}
+              } ${status.reviewers.join(', ')}`
+            : status.className === 'pending'
+              ? `${status.label}: ${status.count}`
+              : status.label}
         </span>
       ))}
     </div>
