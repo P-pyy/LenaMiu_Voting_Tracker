@@ -93,6 +93,58 @@ describe('LeaderboardPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('renders compact vote and account totals for mobile leaderboard rows', async () => {
+    render(<LeaderboardPage />)
+
+    const mobileRankings = await screen.findByRole('list', {
+      name: 'Leaderboard rankings by Overall',
+    })
+    const mobileRow = within(mobileRankings).getByRole('listitem')
+
+    expect(within(mobileRow).getByLabelText('Rank 1')).toBeInTheDocument()
+    expect(within(mobileRow).getByText('@first_member')).toBeInTheDocument()
+    expect(within(mobileRow).getByLabelText('0 votes')).toBeInTheDocument()
+    expect(within(mobileRow).getByText('TBO 0')).toBeInTheDocument()
+    expect(within(mobileRow).getByText('LINE 0')).toBeInTheDocument()
+    expect(within(mobileRow).getByText('Accts 2')).toBeInTheDocument()
+  })
+
+  it('updates mobile row totals when a different leaderboard metric is selected', async () => {
+    const user = userEvent.setup()
+    const submittedAt = new Date().toISOString()
+    const vote: LeaderboardVote = {
+      member_id: 'member-1',
+      member_name: 'first_member',
+      account_id: 'account-1',
+      email: null,
+      platform: 'tbo',
+      completed_at: submittedAt,
+    }
+    vi.mocked(listLeaderboardVotes).mockResolvedValue([
+      vote,
+      { ...vote, account_id: 'account-2' },
+      { ...vote, account_id: 'account-3', platform: 'line' },
+    ])
+    render(<LeaderboardPage />)
+
+    const mobileRankings = await screen.findByRole('list', {
+      name: 'Leaderboard rankings by Overall',
+    })
+    const mobileRow = within(mobileRankings).getByRole('listitem')
+    expect(await within(mobileRow).findByLabelText('3 votes')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'TBO Votes' }))
+    expect(await within(mobileRow).findByLabelText('2 votes')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'LINE Votes' }))
+    expect(await within(mobileRow).findByLabelText('1 vote')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Accounts Submitted' }))
+    expect(
+      await within(mobileRow).findByLabelText('2 accounts submitted'),
+    ).toBeInTheDocument()
+  })
+
   it('displays imported leaderboard totals even when their vote dates are unknown', async () => {
     vi.mocked(listLeaderboardVoteBaselines).mockResolvedValue([
       { x_username: 'legacy_leader', tbo_votes: 4105, line_votes: 64 },

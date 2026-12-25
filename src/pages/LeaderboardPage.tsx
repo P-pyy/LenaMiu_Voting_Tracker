@@ -35,11 +35,15 @@ import {
 
 const periods: LeaderboardPeriod[] = ['This Month', 'This Week', 'All Time']
 
-const metrics: { key: LeaderboardMetric; label: string }[] = [
-  { key: 'total', label: 'Overall' },
-  { key: 'tbo', label: 'TBO Votes' },
-  { key: 'line', label: 'LINE Votes' },
-  { key: 'submitted', label: 'Accounts Submitted' },
+const metrics: {
+  key: LeaderboardMetric
+  label: string
+  mobileLabel: string
+}[] = [
+  { key: 'total', label: 'Overall', mobileLabel: 'Overall' },
+  { key: 'tbo', label: 'TBO Votes', mobileLabel: 'TBO Votes' },
+  { key: 'line', label: 'LINE Votes', mobileLabel: 'LINE Votes' },
+  { key: 'submitted', label: 'Accounts Submitted', mobileLabel: 'Accounts' },
 ]
 
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value)
@@ -241,11 +245,12 @@ export default function LeaderboardPage() {
               >
                 <div className="leaderboard-toolbar">
                   <div className="leaderboard-metrics" aria-label="Ranking metric">
-                    {metrics.map(({ key, label }) => (
+                    {metrics.map(({ key, label, mobileLabel }) => (
                       <button
                         className={activeMetric === key ? 'is-active' : ''}
                         type="button"
                         key={key}
+                        aria-label={label}
                         aria-pressed={activeMetric === key}
                         onClick={() => setActiveMetric(key)}
                       >
@@ -259,7 +264,10 @@ export default function LeaderboardPage() {
                           </span>
                         )}
                         {key === 'submitted' && <UserPlus size={13} aria-hidden="true" />}
-                        {label}
+                        <span className="leaderboard-metric-label--desktop">{label}</span>
+                        <span className="leaderboard-metric-label--mobile">
+                          {mobileLabel}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -330,6 +338,51 @@ export default function LeaderboardPage() {
                       ))}
                     </tbody>
                   </table>
+                  <ol
+                    className="leaderboard-mobile-list"
+                    aria-label={`Leaderboard rankings by ${metricLabel}`}
+                  >
+                    {rankedMembers.map((member, index) => {
+                      const metricValue = getLeaderboardMetricValue(member, activeMetric)
+                      return (
+                        <li className="leaderboard-mobile-row" key={member.id}>
+                          <span
+                            className="leaderboard-mobile-rank"
+                            aria-label={`Rank ${index + 1}`}
+                          >
+                            {index < 3 ? (
+                              <span
+                                className={`leaderboard-medal leaderboard-medal--${index + 1}`}
+                              >
+                                {index + 1}
+                              </span>
+                            ) : (
+                              index + 1
+                            )}
+                          </span>
+                          <span className="leaderboard-row-avatar" aria-hidden="true">
+                            <UserRound size={15} />
+                          </span>
+                          <div className="leaderboard-mobile-member">
+                            <span className="leaderboard-mobile-name">{member.name}</span>
+                            <p className="leaderboard-mobile-stats">
+                              <span>TBO {formatNumber(member.tbo)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>LINE {formatNumber(member.line)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>Accts {formatNumber(member.submitted)}</span>
+                            </p>
+                          </div>
+                          <span
+                            className="leaderboard-mobile-total"
+                            aria-label={`${formatNumber(metricValue)} ${formatMetricUnit(activeMetric, metricValue)}`}
+                          >
+                            {formatNumber(metricValue)}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ol>
                 </div>
 
                 <footer className="leaderboard-footer">

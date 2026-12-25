@@ -2768,6 +2768,9 @@ input {
   font-size: 9px;
   cursor: pointer;
 }
+.leaderboard-metric-label--mobile {
+  display: none;
+}
 .leaderboard-metrics button.is-active {
   color: #fff;
   background: #ec78b2;
@@ -2813,6 +2816,9 @@ input {
   min-width: 0;
   min-height: 0;
   overflow: auto;
+}
+.leaderboard-mobile-list {
+  display: none;
 }
 .leaderboard-table {
   width: 100%;
@@ -4515,5 +4521,106 @@ input {
     .dashboard-page .table-footer p {
       width: 100%;
     }
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-shell.leaderboard-shell::before {
+    opacity: 0.2;
+  }
+  .leaderboard-period {
+    display: none;
+  }
+  .leaderboard-table-wrap {
+    overflow: visible;
+  }
+  .leaderboard-table {
+    display: none;
+  }
+  .leaderboard-mobile-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .leaderboard-mobile-row {
+    display: grid;
+    grid-template-columns: 20px 20px minmax(0, 1fr) max-content;
+    align-items: center;
+    column-gap: 6px;
+    border-bottom: 1px solid rgba(232, 139, 184, 0.18);
+    padding: 4px;
+  }
+  .leaderboard-mobile-rank {
+    display: grid;
+    place-items: center;
+    font-size: 8px;
+    line-height: 1;
+  }
+  .leaderboard-mobile-member {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .leaderboard-mobile-name {
+    min-width: 0;
+    overflow: hidden;
+    color: #633b52;
+    font-size: 9px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .leaderboard-mobile-total {
+    flex: 0 0 auto;
+    color: #8f4380;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .leaderboard-mobile-stats {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    color: #80627a;
+    font-size: clamp(7px, 2.2vw, 9px);
+    white-space: nowrap;
+  }
+  .leaderboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    overflow: visible;
+    border: 1px solid #ddbfc8;
+    border-radius: 14px;
+    padding: 4px;
+    background: #ffe8f3;
+  }
+  .leaderboard-metrics button {
+    width: 100%;
+    min-height: 22px;
+    border: 0;
+    border-radius: 999px;
+    padding: 0 6px;
+    color: #574148;
+    background: transparent;
+    font-size: 10px;
+  }
+  .leaderboard-metrics button.is-active {
+    color: #fff;
+    background: #a10b5f;
+    box-shadow: none;
+  }
+  .leaderboard-metrics button > svg,
+  .leaderboard-metrics .metric-globe,
+  .leaderboard-metrics .metric-line {
+    display: none;
+  }
+  .leaderboard-metric-label--desktop {
+    display: none;
+  }
+  .leaderboard-metric-label--mobile {
+    display: inline;
   }
 }
