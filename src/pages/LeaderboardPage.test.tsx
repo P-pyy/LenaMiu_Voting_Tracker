@@ -106,7 +106,7 @@ describe('LeaderboardPage', () => {
     expect(within(mobileRow).getByLabelText('0 votes')).toBeInTheDocument()
     expect(within(mobileRow).getByText('TBO 0')).toBeInTheDocument()
     expect(within(mobileRow).getByText('LINE 0')).toBeInTheDocument()
-    expect(within(mobileRow).getByText('Accts 2')).toBeInTheDocument()
+    expect(within(mobileRow).getByText('Accs Submitted 2')).toBeInTheDocument()
   })
 
   it('updates mobile row totals when a different leaderboard metric is selected', async () => {

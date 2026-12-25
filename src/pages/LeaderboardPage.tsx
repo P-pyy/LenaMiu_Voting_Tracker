@@ -43,7 +43,7 @@ const metrics: {
   { key: 'total', label: 'Overall', mobileLabel: 'Overall' },
   { key: 'tbo', label: 'TBO Votes', mobileLabel: 'TBO Votes' },
   { key: 'line', label: 'LINE Votes', mobileLabel: 'LINE Votes' },
-  { key: 'submitted', label: 'Accounts Submitted', mobileLabel: 'Accounts' },
+  { key: 'submitted', label: 'Accounts Submitted', mobileLabel: 'Accounts Submitted' },
 ]
 
 const formatNumber = (value: number) => new Intl.NumberFormat().format(value)
@@ -370,7 +370,11 @@ export default function LeaderboardPage() {
                               <span aria-hidden="true">·</span>
                               <span>LINE {formatNumber(member.line)}</span>
                               <span aria-hidden="true">·</span>
-                              <span>Accts {formatNumber(member.submitted)}</span>
+                              <span
+                                aria-label={`Accounts Submitted ${formatNumber(member.submitted)}`}
+                              >
+                                Accs Submitted {formatNumber(member.submitted)}
+                              </span>
                             </p>
                           </div>
                           <span
