@@ -1,6 +1,7 @@
 import { MailPlus, Send, ShieldCheck } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import { useAuth } from '../contexts/useAuth'
 import {
   accountSubmissionErrorMessage,
   listAccountSubmissionBatches,
@@ -19,6 +20,8 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-PH', {
 })
 
 export default function AccountSubmissionPage() {
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
   const [mode, setMode] = useState<SubmissionMode>('individual')
   const [platform, setPlatform] = useState<AccountPlatform>('line')
   const [email, setEmail] = useState('')
@@ -109,8 +112,11 @@ export default function AccountSubmissionPage() {
       setEmail('')
       setBulkEmails('')
       setNotes('')
+      const accountCount = `${normalizedEmails.length} account${normalizedEmails.length === 1 ? '' : 's'}`
       setMessage(
-        `${normalizedEmails.length} account${normalizedEmails.length === 1 ? '' : 's'} sent for admin approval.`,
+        isAdmin
+          ? `${accountCount} added to voting accounts immediately.`
+          : `${accountCount} sent for admin approval.`,
       )
     } catch (submitFailure: unknown) {
       setFormError(
@@ -134,7 +140,11 @@ export default function AccountSubmissionPage() {
             </span>
             <div>
               <h1>Submit Accounts</h1>
-              <p>Send voting accounts to an admin for review.</p>
+              <p>
+                {isAdmin
+                  ? 'Admin-submitted accounts are added to the voting lists immediately.'
+                  : 'Send voting accounts to an admin for review.'}
+              </p>
             </div>
           </div>
         </header>

@@ -65,6 +65,30 @@ export async function listPendingAccountSubmissionRequests(): Promise<
   return data
 }
 
+export async function approveAccountSubmissionBatch(
+  submissionBatchId: string,
+): Promise<number> {
+  const client = requireSupabase()
+  const { data, error } = await client.rpc('approve_voting_account_submission_batch', {
+    p_submission_batch_id: submissionBatchId,
+  })
+
+  if (error) throw error
+  return data
+}
+
+export async function rejectAccountSubmissionBatch(
+  submissionBatchId: string,
+): Promise<number> {
+  const client = requireSupabase()
+  const { data, error } = await client.rpc('reject_voting_account_submission_batch', {
+    p_submission_batch_id: submissionBatchId,
+  })
+
+  if (error) throw error
+  return data
+}
+
 export async function submitAccountRequests(
   emails: string[],
   platform: AccountPlatform,

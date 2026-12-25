@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthContext, type AuthContextValue } from '../contexts/auth-context'
 import type { AccountSubmissionBatch } from '../types/dashboard'
 import AccountSubmissionPage from './AccountSubmissionPage'
 
@@ -31,11 +32,31 @@ const batch: AccountSubmissionBatch = {
   rejected_accounts: 0,
 }
 
-function renderPage() {
+function renderPage(role: 'admin' | 'member' = 'member') {
+  const auth: AuthContextValue = {
+    session: null,
+    profile: {
+      id: 'member-1',
+      x_username: 'team_member',
+      display_name: 'Team Member',
+      gumberbear_answer: '',
+      role,
+      is_approved: true,
+    },
+    loading: false,
+    configured: true,
+    error: '',
+    profileRealtimeError: '',
+    signIn: async () => {},
+    signOut: async () => {},
+  }
+
   return render(
-    <MemoryRouter>
-      <AccountSubmissionPage />
-    </MemoryRouter>,
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter>
+        <AccountSubmissionPage />
+      </MemoryRouter>
+    </AuthContext.Provider>,
   )
 }
 
@@ -96,9 +117,45 @@ describe('AccountSubmissionPage', () => {
       'tbo',
       '',
     )
+    expect(
+      await screen.findByText('1 account sent for admin approval.'),
+    ).toBeInTheDocument()
     const history = screen.getByRole('table')
     expect(await within(history).findByText('@team_member')).toBeInTheDocument()
     expect(within(history).getByText('Pending: 2')).toBeInTheDocument()
+  })
+
+  it('adds admin-submitted accounts immediately without pending review', async () => {
+    const user = userEvent.setup()
+    const approvedBatch: AccountSubmissionBatch = {
+      ...batch,
+      total_accounts: 1,
+      pending_accounts: 0,
+      approved_accounts: 1,
+    }
+    accountSubmissionsMock.listAccountSubmissionBatches
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([approvedBatch])
+    renderPage('admin')
+
+    expect(
+      screen.getByText(
+        'Admin-submitted accounts are added to the voting lists immediately.',
+      ),
+    ).toBeInTheDocument()
+    await user.type(await screen.findByLabelText(/^Email Address/), 'admin@example.com')
+    await user.click(screen.getByRole('button', { name: 'Submit Account' }))
+
+    expect(accountSubmissionsMock.submitAccountRequests).toHaveBeenCalledWith(
+      ['admin@example.com'],
+      'line',
+      '',
+    )
+    expect(
+      await screen.findByText('1 account added to voting accounts immediately.'),
+    ).toBeInTheDocument()
+    const history = screen.getByRole('table')
+    expect(within(history).getByText('Accepted: 1')).toBeInTheDocument()
   })
 
   it('submits more than 100 bulk addresses and rejects duplicates before sending', async () => {

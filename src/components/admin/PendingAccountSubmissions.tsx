@@ -2,12 +2,12 @@ import { Check, MailPlus, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   accountSubmissionErrorMessage,
-  approveAccountRequest,
-  listPendingAccountSubmissionRequests,
-  rejectAccountRequest,
+  approveAccountSubmissionBatch,
+  listAccountSubmissionBatches,
+  rejectAccountSubmissionBatch,
   subscribeToAccountSubmissionChanges,
 } from '../../services/accountSubmissions'
-import type { AccountSubmissionRequest } from '../../types/dashboard'
+import type { AccountSubmissionBatch } from '../../types/dashboard'
 
 const dateTimeFormatter = new Intl.DateTimeFormat('en-PH', {
   dateStyle: 'medium',
@@ -15,19 +15,22 @@ const dateTimeFormatter = new Intl.DateTimeFormat('en-PH', {
   timeZone: 'Asia/Manila',
 })
 
+type ReviewAction = 'accept' | 'reject'
+
 export default function PendingAccountSubmissions() {
-  const [requests, setRequests] = useState<AccountSubmissionRequest[]>([])
+  const [batches, setBatches] = useState<AccountSubmissionBatch[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [busyAction, setBusyAction] = useState<ReviewAction | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const mountedRef = useRef(false)
 
   const refresh = useCallback(async () => {
     try {
-      const result = await listPendingAccountSubmissionRequests()
+      const result = await listAccountSubmissionBatches()
       if (mountedRef.current) {
-        setRequests(result)
+        setBatches(result)
         setError('')
       }
     } catch (loadFailure: unknown) {
@@ -67,26 +70,37 @@ export default function PendingAccountSubmissions() {
     }
   }, [refresh])
 
-  const review = async (request: AccountSubmissionRequest, approve: boolean) => {
-    setBusyId(request.id)
+  const pendingBatches = batches.filter((batch) => batch.pending_accounts > 0)
+  const pendingAccountCount = pendingBatches.reduce(
+    (total, batch) => total + batch.pending_accounts,
+    0,
+  )
+
+  const review = async (batch: AccountSubmissionBatch, action: ReviewAction) => {
+    setBusyId(batch.submission_batch_id)
+    setBusyAction(action)
     setError('')
     setMessage('')
     try {
-      if (approve) await approveAccountRequest(request.id)
-      else await rejectAccountRequest(request.id)
+      const reviewedCount =
+        action === 'accept'
+          ? await approveAccountSubmissionBatch(batch.submission_batch_id)
+          : await rejectAccountSubmissionBatch(batch.submission_batch_id)
       await refresh()
+      const verb = action === 'accept' ? 'Accepted' : 'Rejected'
       setMessage(
-        `${request.email} ${approve ? 'approved and added to voting accounts' : 'rejected'}.`,
+        `${verb} all ${reviewedCount} pending account${reviewedCount === 1 ? '' : 's'} submitted by @${batch.submitter_name}.`,
       )
     } catch (reviewFailure: unknown) {
       setError(
         accountSubmissionErrorMessage(
           reviewFailure,
-          'Unable to review this account submission.',
+          'Unable to review this account submission batch.',
         ),
       )
     } finally {
       setBusyId(null)
+      setBusyAction(null)
     }
   }
 
@@ -101,9 +115,12 @@ export default function PendingAccountSubmissions() {
             <MailPlus size={18} aria-hidden="true" />
             Pending Account Submissions
           </h2>
-          <p>Approve accounts to add them to the voting lists.</p>
+          <p>Accept or reject each member’s complete submission.</p>
         </div>
-        <strong className="admin-pending-count">{requests.length} pending</strong>
+        <strong className="admin-pending-count">
+          {pendingAccountCount} pending account
+          {pendingAccountCount === 1 ? '' : 's'}
+        </strong>
       </div>
 
       {error && (
@@ -117,58 +134,69 @@ export default function PendingAccountSubmissions() {
         </p>
       )}
       {loading && <p role="status">Loading pending submissions…</p>}
-      {!loading && !error && requests.length === 0 && (
+      {!loading && !error && pendingBatches.length === 0 && (
         <p className="admin-history-empty">There are no pending account submissions.</p>
       )}
-      {!loading && requests.length > 0 && (
+      {!loading && pendingBatches.length > 0 && (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
               <tr>
-                <th scope="col">Email</th>
-                <th scope="col">Platform</th>
                 <th scope="col">Submitted by</th>
                 <th scope="col">Date</th>
-                <th scope="col">Notes</th>
+                <th scope="col">Accounts (total / pending)</th>
+                <th scope="col">Platform</th>
                 <th scope="col">Review</th>
               </tr>
             </thead>
             <tbody>
-              {requests.map((request) => (
-                <tr key={request.id}>
-                  <td>{request.email}</td>
-                  <td>{request.platform === 'line' ? 'LINE' : 'Thailand Box Office'}</td>
-                  <td>@{request.submitter_name ?? request.submitted_by}</td>
-                  <td>
-                    <time dateTime={request.created_at}>
-                      {dateTimeFormatter.format(new Date(request.created_at))}
-                    </time>
-                  </td>
-                  <td>{request.notes || '—'}</td>
-                  <td>
-                    <div className="account-submission-review-actions">
-                      <button
-                        className="account-submission-approve"
-                        type="button"
-                        disabled={busyId !== null}
-                        onClick={() => void review(request, true)}
-                      >
-                        <Check size={14} aria-hidden="true" />
-                        {busyId === request.id ? 'Saving…' : 'Approve'}
-                      </button>
-                      <button
-                        className="account-submission-reject"
-                        type="button"
-                        disabled={busyId !== null}
-                        onClick={() => void review(request, false)}
-                      >
-                        <X size={14} aria-hidden="true" />
-                        Reject
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {pendingBatches.map((batch) => {
+                const submitter = `@${batch.submitter_name}`
+                const isBusy = busyId === batch.submission_batch_id
+
+                return (
+                  <tr key={batch.submission_batch_id}>
+                    <td>{submitter}</td>
+                    <td>
+                      <time dateTime={batch.created_at}>
+                        {dateTimeFormatter.format(new Date(batch.created_at))}
+                      </time>
+                    </td>
+                    <td>
+                      {batch.total_accounts} submitted ({batch.pending_accounts} pending)
+                    </td>
+                    <td>{batch.platform === 'line' ? 'LINE' : 'Thailand Box Office'}</td>
+                    <td>
+                      <div className="account-submission-review-actions">
+                        <button
+                          className="account-submission-approve"
+                          type="button"
+                          aria-label={`Accept all pending accounts from ${submitter}`}
+                          disabled={busyId !== null}
+                          onClick={() => void review(batch, 'accept')}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                          {isBusy && busyAction === 'accept'
+                            ? 'Accepting…'
+                            : 'Accept all'}
+                        </button>
+                        <button
+                          className="account-submission-reject"
+                          type="button"
+                          aria-label={`Reject all pending accounts from ${submitter}`}
+                          disabled={busyId !== null}
+                          onClick={() => void review(batch, 'reject')}
+                        >
+                          <X size={14} aria-hidden="true" />
+                          {isBusy && busyAction === 'reject'
+                            ? 'Rejecting…'
+                            : 'Reject all'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

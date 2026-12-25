@@ -1,13 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccountSubmissionRequest } from '../../types/dashboard'
+import type { AccountSubmissionBatch } from '../../types/dashboard'
 import PendingAccountSubmissions from './PendingAccountSubmissions'
 
 const accountSubmissionsMock = vi.hoisted(() => ({
-  approveAccountRequest: vi.fn(),
-  listPendingAccountSubmissionRequests: vi.fn(),
-  rejectAccountRequest: vi.fn(),
+  approveAccountSubmissionBatch: vi.fn(),
+  listAccountSubmissionBatches: vi.fn(),
+  rejectAccountSubmissionBatch: vi.fn(),
   subscribeToAccountSubmissionChanges: vi.fn(() => vi.fn()),
 }))
 
@@ -17,58 +17,89 @@ vi.mock('../../services/accountSubmissions', async (importOriginal) => {
   return { ...actual, ...accountSubmissionsMock }
 })
 
-const request: AccountSubmissionRequest = {
-  id: 'request-1',
-  submitted_by: 'member-1',
+const batch: AccountSubmissionBatch = {
+  submission_batch_id: 'batch-1',
   submitter_name: 'team_member',
-  email: 'account@example.com',
   platform: 'line',
-  notes: '',
-  status: 'pending',
   created_at: '2026-12-25T10:00:00.000Z',
-  reviewed_by: null,
-  reviewed_at: null,
-  voting_account_id: null,
+  total_accounts: 3,
+  pending_accounts: 2,
+  approved_accounts: 1,
+  rejected_accounts: 0,
 }
 
 describe('PendingAccountSubmissions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    accountSubmissionsMock.listPendingAccountSubmissionRequests.mockResolvedValue([])
-    accountSubmissionsMock.approveAccountRequest.mockResolvedValue(undefined)
-    accountSubmissionsMock.rejectAccountRequest.mockResolvedValue(undefined)
+    accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([])
+    accountSubmissionsMock.approveAccountSubmissionBatch.mockResolvedValue(2)
+    accountSubmissionsMock.rejectAccountSubmissionBatch.mockResolvedValue(2)
   })
 
-  it('lets an admin approve a pending account request', async () => {
+  it('shows batch details without exposing submitted email addresses', async () => {
+    accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([batch])
+    render(<PendingAccountSubmissions />)
+
+    const row = await screen.findByRole('row', { name: /team_member/ })
+
+    expect(within(row).getByText('3 submitted (2 pending)')).toBeInTheDocument()
+    expect(within(row).getByText('LINE')).toBeInTheDocument()
+    expect(
+      within(row).getByRole('button', {
+        name: 'Accept all pending accounts from @team_member',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      within(row).getByRole('button', {
+        name: 'Reject all pending accounts from @team_member',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/@example\.com/)).not.toBeInTheDocument()
+  })
+
+  it('accepts all pending accounts in a submission batch', async () => {
     const user = userEvent.setup()
-    accountSubmissionsMock.listPendingAccountSubmissionRequests
-      .mockResolvedValueOnce([request])
+    accountSubmissionsMock.listAccountSubmissionBatches
+      .mockResolvedValueOnce([batch])
       .mockResolvedValue([])
     render(<PendingAccountSubmissions />)
 
-    const row = await screen.findByRole('row', { name: /account@example\.com/ })
-    expect(within(row).getByText('@team_member')).toBeInTheDocument()
-    await user.click(within(row).getByRole('button', { name: 'Approve' }))
+    const row = await screen.findByRole('row', { name: /team_member/ })
+    await user.click(
+      within(row).getByRole('button', {
+        name: 'Accept all pending accounts from @team_member',
+      }),
+    )
 
-    expect(accountSubmissionsMock.approveAccountRequest).toHaveBeenCalledWith('request-1')
+    expect(accountSubmissionsMock.approveAccountSubmissionBatch).toHaveBeenCalledWith(
+      'batch-1',
+    )
     expect(
       await screen.findByText(
-        'account@example.com approved and added to voting accounts.',
+        'Accepted all 2 pending accounts submitted by @team_member.',
       ),
     ).toBeInTheDocument()
   })
 
-  it('lets an admin reject a pending account request', async () => {
+  it('rejects all pending accounts in a submission batch', async () => {
     const user = userEvent.setup()
-    accountSubmissionsMock.listPendingAccountSubmissionRequests.mockResolvedValue([
-      request,
-    ])
+    accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([batch])
     render(<PendingAccountSubmissions />)
 
-    const row = await screen.findByRole('row', { name: /account@example\.com/ })
-    await user.click(within(row).getByRole('button', { name: 'Reject' }))
+    const row = await screen.findByRole('row', { name: /team_member/ })
+    await user.click(
+      within(row).getByRole('button', {
+        name: 'Reject all pending accounts from @team_member',
+      }),
+    )
 
-    expect(accountSubmissionsMock.rejectAccountRequest).toHaveBeenCalledWith('request-1')
-    expect(await screen.findByText('account@example.com rejected.')).toBeInTheDocument()
+    expect(accountSubmissionsMock.rejectAccountSubmissionBatch).toHaveBeenCalledWith(
+      'batch-1',
+    )
+    expect(
+      await screen.findByText(
+        'Rejected all 2 pending accounts submitted by @team_member.',
+      ),
+    ).toBeInTheDocument()
   })
 })

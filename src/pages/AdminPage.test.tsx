@@ -1,5 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -85,9 +84,7 @@ function renderAdminPage({
   vi.spyOn(leaderboard, 'listLeaderboardSubmissions').mockResolvedValue(submissionHistory)
   vi.spyOn(voterRegistrations, 'listPendingVoterRegistrations').mockResolvedValue([])
   vi.spyOn(voterRegistrations, 'listApprovedVoterAccounts').mockResolvedValue([])
-  vi.spyOn(accountSubmissions, 'listPendingAccountSubmissionRequests').mockResolvedValue(
-    [],
-  )
+  vi.spyOn(accountSubmissions, 'listAccountSubmissionBatches').mockResolvedValue([])
   vi.spyOn(accountSubmissions, 'subscribeToAccountSubmissionChanges').mockImplementation(
     (onChange) => {
       realtimeHarness.accountSubmissionsChanged = onChange
@@ -129,16 +126,18 @@ function renderAdminPage({
 describe('AdminPage', () => {
   it('refreshes accounts and activity history when shared data changes in Realtime', async () => {
     renderAdminPage()
-    await screen.findByText('No voting accounts match your search.')
     await screen.findByText('No completed votes are recorded yet.')
     await screen.findByText('No account submissions are recorded yet.')
+    expect(
+      screen.queryByRole('heading', { name: 'Voting Accounts' }),
+    ).not.toBeInTheDocument()
 
     const account: VotingAccount = {
       id: 'account-1',
       email: 'new-account@example.com',
       platform: 'line',
       review_status: 'active',
-      vote_completed: true,
+      vote_completed: false,
       notes: '',
       created_at: '2026-12-24T00:00:00.000Z',
     }
@@ -167,7 +166,12 @@ describe('AdminPage', () => {
       realtimeHarness.votingAccountsChanged?.()
     })
 
-    expect(await screen.findByText('new-account@example.com')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('Remaining Votes').nextElementSibling).toHaveTextContent(
+        '1',
+      )
+    })
+    expect(screen.queryByText('new-account@example.com')).not.toBeInTheDocument()
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
     const submissionTable = await screen.findByRole('table', {
       name: 'Account submission history',
@@ -216,36 +220,29 @@ describe('AdminPage', () => {
     expect(await screen.findByText('@approved_voter')).toBeInTheDocument()
   })
 
-  it('returns to admin sign-in without signing out of the app', async () => {
-    const user = userEvent.setup()
-    const signOut = renderAdminPage()
-    await user.click(screen.getByRole('button', { name: 'Logout of admin panel' }))
+  it('omits the admin header while keeping the dashboard logout available', () => {
+    renderAdminPage()
 
     expect(
-      await screen.findByRole('heading', { name: 'Admin Login' }),
-    ).toBeInTheDocument()
+      screen.queryByRole('heading', { name: 'LenaMiu Partylist' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Logout of admin panel' }),
+    ).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument()
-    expect(signOut).not.toHaveBeenCalled()
   })
 
-  it('submits a comma-separated bulk email list', async () => {
-    const user = userEvent.setup()
+  it('uses the shared sidebar submission page instead of duplicating its form', () => {
     renderAdminPage()
-    vi.spyOn(votingAccounts, 'submitVotingAccounts').mockResolvedValue(undefined)
 
-    await user.click(screen.getByRole('button', { name: 'Bulk Submit' }))
-    fireEvent.change(screen.getByRole('textbox', { name: /Email Address List/ }), {
-      target: { value: 'first@example.com, second@example.com\nthird@example.com' },
-    })
-    await user.click(screen.getByRole('button', { name: 'Submit Account' }))
-
-    expect(votingAccounts.submitVotingAccounts).toHaveBeenCalledWith(
-      ['first@example.com', 'second@example.com', 'third@example.com'],
-      'line',
-      '',
-    )
     expect(
-      await screen.findByText('Added 3 accounts. Approved voters can see them now.'),
+      screen.queryByRole('heading', { name: 'Submit Voting Account' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole('navigation', { name: 'Dashboard navigation' })).getByRole(
+        'button',
+        { name: 'Submit Accounts' },
+      ),
     ).toBeInTheDocument()
   })
 

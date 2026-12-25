@@ -374,6 +374,14 @@ export interface Database {
         Args: { p_request_id: string }
         Returns: undefined
       }
+      approve_voting_account_submission_batch: {
+        Args: { p_submission_batch_id: string }
+        Returns: number
+      }
+      reject_voting_account_submission_batch: {
+        Args: { p_submission_batch_id: string }
+        Returns: number
+      }
       list_voting_account_submission_batches: {
         Args: Record<PropertyKey, never>
         Returns: AccountSubmissionBatchRow[]
