@@ -277,6 +277,12 @@ export default function DashboardPage() {
   const lineAccounts = accounts.filter(
     (account) => account.platform === 'line' && !account.vote_completed,
   )
+  const availableTboAccountCount = tboAccounts.filter(
+    (account) => account.review_status === 'active',
+  ).length
+  const availableLineAccountCount = lineAccounts.filter(
+    (account) => account.review_status === 'active',
+  ).length
   const filteredTboAccounts = isMobileViewport
     ? filterAccountsByEmail(tboAccounts, mobileSearchTerm)
     : tboAccounts
@@ -372,7 +378,10 @@ export default function DashboardPage() {
 
         <div className="dashboard-workspace" data-mobile-tab={mobileDashboardTab}>
           <div className="dashboard-left-column">
-            <section className="platform-summary-grid" aria-label="Daily voting activity">
+            <section
+              className="platform-summary-grid"
+              aria-label="Platform account availability and activity"
+            >
               <article
                 className="platform-summary platform-summary--tbo"
                 aria-labelledby="tbo-summary-title"
@@ -385,8 +394,8 @@ export default function DashboardPage() {
                 </header>
                 <dl className="platform-summary-stats">
                   <div>
-                    <dt>Added Today</dt>
-                    <dd>{dailyActivity.tboAddedToday}</dd>
+                    <dt>Available Accounts</dt>
+                    <dd>{availableTboAccountCount}</dd>
                   </div>
                   <div>
                     <dt>Used Today</dt>
@@ -411,8 +420,8 @@ export default function DashboardPage() {
                 </header>
                 <dl className="platform-summary-stats">
                   <div>
-                    <dt>Added Today</dt>
-                    <dd>{dailyActivity.lineAddedToday}</dd>
+                    <dt>Available Accounts</dt>
+                    <dd>{availableLineAccountCount}</dd>
                   </div>
                   <div>
                     <dt>Used Today</dt>

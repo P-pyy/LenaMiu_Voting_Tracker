@@ -150,11 +150,13 @@ describe('DashboardPage', () => {
     expect(within(activeMembers).getByText('Offline')).toBeInTheDocument()
   })
 
-  it('shows daily activity and all-time TBO and LINE leaderboard totals', async () => {
+  it('shows available account counts, daily usage, and all-time vote totals', async () => {
     vi.mocked(listVotingAccounts).mockResolvedValue([
       tboAccount,
       lineAccount,
       { ...lineAccount, id: 'account-line-used', vote_completed: true },
+      { ...tboAccount, id: 'account-tbo-pending', review_status: 'pending' },
+      { ...lineAccount, id: 'account-line-rejected', review_status: 'rejected' },
     ])
     vi.mocked(getDailyVotingAccountActivity).mockResolvedValue({
       tboAddedToday: 221,
@@ -175,8 +177,8 @@ describe('DashboardPage', () => {
     })
     const lineSummary = screen.getByRole('article', { name: 'LINE (Daily Voting)' })
     expect(
-      within(tboSummary).getByText('Added Today').nextElementSibling,
-    ).toHaveTextContent('221')
+      within(tboSummary).getByText('Available Accounts').nextElementSibling,
+    ).toHaveTextContent('1')
     expect(
       within(tboSummary).getByText('Used Today').nextElementSibling,
     ).toHaveTextContent('53')
@@ -184,8 +186,8 @@ describe('DashboardPage', () => {
       within(tboSummary).getByText('Total Votes').nextElementSibling,
     ).toHaveTextContent('8487')
     expect(
-      within(lineSummary).getByText('Added Today').nextElementSibling,
-    ).toHaveTextContent('0')
+      within(lineSummary).getByText('Available Accounts').nextElementSibling,
+    ).toHaveTextContent('1')
     expect(
       within(lineSummary).getByText('Used Today').nextElementSibling,
     ).toHaveTextContent('9')
@@ -262,7 +264,7 @@ describe('DashboardPage', () => {
     }
   })
 
-  it('refreshes daily platform activity when a realtime change arrives', async () => {
+  it('refreshes daily usage and all-time totals when a realtime change arrives', async () => {
     vi.mocked(getAllTimeLeaderboardVoteTotals)
       .mockResolvedValueOnce({ tbo: 8487, line: 193 })
       .mockResolvedValue({ tbo: 8488, line: 194 })
@@ -285,18 +287,12 @@ describe('DashboardPage', () => {
     const tboSummary = screen.getByRole('article', {
       name: 'Thailand Box Office (Website)',
     })
-    expect(
-      within(tboSummary).getByText('Added Today').nextElementSibling,
-    ).toHaveTextContent('10')
 
     await act(async () => {
       realtimeHarness.onChange?.()
     })
 
     await waitFor(() => {
-      expect(
-        within(tboSummary).getByText('Added Today').nextElementSibling,
-      ).toHaveTextContent('11')
       expect(
         within(tboSummary).getByText('Used Today').nextElementSibling,
       ).toHaveTextContent('4')

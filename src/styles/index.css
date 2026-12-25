@@ -5873,6 +5873,15 @@ input {
     --dashboard-sidebar: 240px;
   }
 
+  .account-submission-shell::before {
+    inset: 0 0 0 var(--dashboard-sidebar);
+    background-image: url('/images/mascots/main-background.png');
+    background-size: cover;
+    background-position: right center;
+    transform: none;
+    opacity: 0.2;
+  }
+
   .account-submission-shell > .dashboard-sidebar {
     gap: 16px;
     padding: 16px;
