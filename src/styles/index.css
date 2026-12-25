@@ -1474,6 +1474,9 @@ input {
 .admin-main {
   grid-template-rows: auto auto auto auto minmax(0, 1fr);
 }
+.admin-main.account-submission-main {
+  grid-template-rows: auto auto minmax(300px, 1fr);
+}
 .admin-header,
 .admin-brand,
 .admin-header-actions,
@@ -2116,9 +2119,186 @@ input {
   color: #b87817;
   background: #fff1d9;
 }
+.admin-status--approved {
+  color: #31824f;
+  background: #e6f5e9;
+}
 .admin-status--rejected {
   color: #bc3b55;
   background: #ffeaed;
+}
+.member-submission-history {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgba(232, 139, 184, 0.22);
+  border-radius: 17px;
+  padding: 13px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 30px rgba(168, 79, 122, 0.07);
+}
+.member-submission-history .admin-accounts-heading strong,
+.admin-pending-count {
+  color: #8f4380;
+  font-size: 10px;
+}
+.member-submission-history .admin-table {
+  min-width: 560px;
+}
+.member-submission-history .admin-accounts-table {
+  min-width: 640px;
+}
+.account-submission-form-panel {
+  border: 1px dotted rgba(156, 108, 187, 0.72);
+  border-radius: 14px;
+  padding: 11px 14px;
+  background: #fff;
+  box-shadow: none;
+}
+.admin-panel-heading.account-submission-panel-heading {
+  align-items: flex-start;
+  border-bottom: 0;
+  padding: 0 1px 5px;
+}
+.account-submission-panel-heading h2 {
+  color: #633b52;
+  font-size: 14px;
+}
+.account-submission-panel-heading h2 svg {
+  color: #a84f7a;
+}
+.account-submission-panel-heading p {
+  color: #76666c;
+  font-size: 9px;
+}
+.admin-mode-switch.account-submission-mode-switch {
+  gap: 2px;
+  border-color: #efcbdc;
+  border-radius: 16px;
+  padding: 2px;
+  background: #fff5fa;
+}
+.account-submission-mode-switch button {
+  min-height: 25px;
+  border-radius: 13px;
+  padding-inline: 10px;
+  font-size: 9px;
+}
+.account-submission-mode-switch button.is-active {
+  background: #a84f7a;
+  box-shadow: none;
+}
+.admin-account-form.account-submission-form {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 9px 8px;
+  padding: 7px 1px 0;
+}
+.account-submission-email-field {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+.account-submission-platform-field {
+  grid-column: 3 / 5;
+  grid-row: 1;
+}
+.account-submission-notes-field {
+  grid-column: 1 / 4;
+  grid-row: 2;
+}
+.account-submission-feedback {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+.admin-account-form.account-submission-form .admin-form-field label,
+.admin-account-form.account-submission-form .admin-form-field legend {
+  margin-bottom: 4px;
+  font-size: 9px;
+}
+.account-submission-input-wrap {
+  min-height: 32px;
+  border-radius: 12px;
+}
+.account-submission-platform-field .admin-platform-options button {
+  min-height: 32px;
+  border-radius: 14px;
+}
+.account-submission-email-field textarea {
+  min-height: 64px;
+}
+.account-submission-submit {
+  min-width: 132px;
+  min-height: 32px;
+  grid-column: 4 / 5;
+  grid-row: 2;
+  border-radius: 13px;
+  background: #a84f7a;
+  box-shadow: none;
+  font-size: 9px;
+}
+.account-submission-submit:hover {
+  background: #8f4380;
+}
+.submission-batch-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.submission-batch-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.submission-batch-status--pending {
+  color: #77520d;
+  background: #fff1d9;
+}
+.submission-batch-status--approved {
+  color: #2f7048;
+  background: #e6f5e9;
+}
+.submission-batch-status--rejected {
+  color: #9b3147;
+  background: #ffeaed;
+}
+.account-submission-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.account-submission-review-actions button {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 0 8px;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.account-submission-approve {
+  color: #fff;
+  background: #6b9b70;
+}
+.account-submission-reject {
+  border-color: #efcbd4 !important;
+  color: #9c4a60;
+  background: #fff5f7;
+}
+.account-submission-review-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.account-submission-review-actions button:focus-visible {
+  outline: 3px solid rgba(232, 139, 184, 0.4);
+  outline-offset: 2px;
 }
 .admin-view-button {
   min-height: 24px;
@@ -2375,6 +2555,29 @@ input {
     width: 62px;
     height: 32px;
     object-fit: contain;
+  }
+  .dashboard-mobile-submit {
+    min-width: 36px;
+    height: 36px;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid rgba(232, 139, 184, 0.26);
+    border-radius: 999px;
+    padding: 0 8px;
+    color: #a84f7a;
+    background: rgba(255, 255, 255, 0.88);
+    font: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dashboard-mobile-submit.is-active {
+    border-color: #a84f7a;
+    color: #fff;
+    background: #a84f7a;
   }
   .dashboard-mobile-member {
     min-width: 0;
@@ -3204,6 +3407,33 @@ input {
   }
   .admin-submit-button {
     justify-self: stretch;
+  }
+  .admin-panel-heading.account-submission-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .admin-mode-switch.account-submission-mode-switch {
+    align-self: flex-start;
+  }
+  .admin-account-form.account-submission-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-submission-email-field,
+  .account-submission-platform-field,
+  .account-submission-notes-field,
+  .account-submission-feedback,
+  .account-submission-submit {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .account-submission-input-wrap,
+  .account-submission-mode-switch button,
+  .account-submission-platform-field .admin-platform-options button {
+    min-height: 44px;
+  }
+  .account-submission-submit {
+    width: 100%;
+    min-height: 44px;
   }
   .account-lists {
     grid-template-columns: 1fr;
@@ -4086,6 +4316,16 @@ input {
   }
 }
 
+@media (max-width: 340px) {
+  .dashboard-mobile-submit {
+    width: 36px;
+    padding: 0;
+  }
+  .dashboard-mobile-submit span {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .portal-grid {
     width: min(384px, calc(100% - 32px));
@@ -4716,5 +4956,129 @@ input {
     text-overflow: ellipsis;
     vertical-align: middle;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-shell.account-submission-shell {
+    min-height: 100svh;
+  }
+  .dashboard-shell.account-submission-shell::before {
+    background-color: #f6f7f8;
+    background-image: radial-gradient(circle, #d1d7dc 1.4px, transparent 1.6px);
+    background-position: 0 0;
+    background-size: 10px 10px;
+    transform: none;
+    opacity: 1;
+  }
+  .admin-main.account-submission-main {
+    width: 100%;
+    min-height: calc(100svh - 67px);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 12px;
+    margin-inline: 0;
+    padding: 16px 16px 80px;
+    background: #fff1f7;
+  }
+  .account-submission-main > .admin-header {
+    display: none;
+  }
+  .account-submission-form-panel {
+    border: 1px solid #e8bec9;
+    border-radius: 20px;
+    padding: 14px 15px;
+  }
+  .admin-panel-heading.account-submission-panel-heading {
+    gap: 6px;
+  }
+  .account-submission-panel-heading h2 {
+    color: #493a40;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .account-submission-panel-heading h2 svg {
+    width: 14px;
+    height: 14px;
+  }
+  .admin-mode-switch.account-submission-mode-switch {
+    border-color: #e8bec9;
+    padding: 2px;
+  }
+  .account-submission-mode-switch button {
+    padding-inline: 10px;
+    font-size: 10px;
+  }
+  .admin-account-form.account-submission-form {
+    gap: 8px;
+    padding-top: 7px;
+  }
+  .admin-account-form.account-submission-form .admin-form-field label,
+  .admin-account-form.account-submission-form .admin-form-field legend {
+    margin-bottom: 4px;
+    color: #493a40;
+    font-size: 10px;
+    line-height: 13px;
+  }
+  .account-submission-input-wrap {
+    border: 1px solid #e8bec9;
+    border-radius: 20px;
+    background: #fff8fa;
+  }
+  .account-submission-input-wrap input,
+  .account-submission-email-field textarea {
+    color: #493a40;
+    font-size: 12px;
+  }
+  .account-submission-input-wrap input::placeholder,
+  .account-submission-email-field textarea::placeholder {
+    color: #8f7182;
+  }
+  .account-submission-email-field textarea {
+    border-color: #e8bec9;
+    border-radius: 16px;
+    background: #fff8fa;
+  }
+  .account-submission-platform-field .admin-platform-options {
+    gap: 7px;
+  }
+  .account-submission-platform-field .admin-platform-options button {
+    min-height: 44px;
+    border-color: #e8bec9;
+    border-radius: 15px;
+    color: #493a40;
+    font-size: 10px;
+  }
+  .account-submission-platform-label {
+    width: 78px;
+    line-height: 12px;
+    text-align: center;
+  }
+  .account-submission-platform-field .admin-platform-options img {
+    width: 15px;
+    height: 15px;
+    flex-basis: 15px;
+    border-radius: 50%;
+  }
+  .account-submission-platform-field .admin-platform-options button.is-selected {
+    border-color: #a10b5f;
+    color: #a10b5f;
+    background: #fff3fa;
+  }
+  .account-submission-feedback:empty {
+    display: none;
+  }
+  .account-submission-mode-switch button.is-active {
+    background: #a10b5f;
+  }
+  .account-submission-submit,
+  .account-submission-submit:hover {
+    background: #a10b5f;
+    border-radius: 18px;
+    font-size: 11px;
+  }
+  .dashboard-mobile-submit.is-active {
+    border-color: #a10b5f;
+    background: #a10b5f;
   }
 }

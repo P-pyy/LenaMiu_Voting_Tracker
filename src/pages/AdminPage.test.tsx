@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../contexts/auth-context'
 import { RequireAuth } from '../routes/ProtectedRoutes'
 import * as leaderboard from '../services/leaderboard'
+import * as accountSubmissions from '../services/accountSubmissions'
 import * as votingAccounts from '../services/votingAccounts'
 import * as voterRegistrations from '../services/voterRegistrations'
 import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
@@ -17,6 +18,7 @@ const realtimeHarness = vi.hoisted(() => ({
   pendingRegistrationsChanged: null as (() => void) | null,
   approvedVotersChanged: null as (() => void) | null,
   votingAccountsChanged: null as (() => void) | null,
+  accountSubmissionsChanged: null as (() => void) | null,
 }))
 
 const adminSession: Session = {
@@ -52,6 +54,7 @@ function renderAdminPage({
   realtimeHarness.pendingRegistrationsChanged = null
   realtimeHarness.approvedVotersChanged = null
   realtimeHarness.votingAccountsChanged = null
+  realtimeHarness.accountSubmissionsChanged = null
   const signOut = vi.fn<AuthContextValue['signOut']>().mockResolvedValue(undefined)
   const auth: AuthContextValue = {
     session: adminSession,
@@ -82,6 +85,15 @@ function renderAdminPage({
   vi.spyOn(leaderboard, 'listLeaderboardSubmissions').mockResolvedValue(submissionHistory)
   vi.spyOn(voterRegistrations, 'listPendingVoterRegistrations').mockResolvedValue([])
   vi.spyOn(voterRegistrations, 'listApprovedVoterAccounts').mockResolvedValue([])
+  vi.spyOn(accountSubmissions, 'listPendingAccountSubmissionRequests').mockResolvedValue(
+    [],
+  )
+  vi.spyOn(accountSubmissions, 'subscribeToAccountSubmissionChanges').mockImplementation(
+    (onChange) => {
+      realtimeHarness.accountSubmissionsChanged = onChange
+      return vi.fn()
+    },
+  )
   vi.spyOn(
     voterRegistrations,
     'subscribeToPendingVoterRegistrationChanges',

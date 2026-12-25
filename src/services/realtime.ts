@@ -8,6 +8,7 @@ export type RealtimeTable =
   | 'voting_account_totals'
   | 'voting_account_vote_history'
   | 'voting_account_submission_history'
+  | 'voting_account_submission_requests'
   | 'leaderboard_vote_baselines'
   | 'leaderboard_submission_baselines'
 

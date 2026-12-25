@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -198,6 +198,110 @@ describe('DashboardSidebar admin access', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'Email Generator' })).toBeNull()
+  })
+
+  it('navigates members to Submit Accounts from the sidebar', async () => {
+    const user = userEvent.setup()
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'member-1',
+        x_username: 'party_member',
+        display_name: 'Member',
+        gumberbear_answer: '',
+        role: 'member',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: async () => {},
+      signOut: async () => {},
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Routes>
+            <Route
+              path="/dashboard"
+              element={
+                <>
+                  <DashboardSidebar />
+                  <h1>Dashboard</h1>
+                </>
+              }
+            />
+            <Route
+              path="/dashboard/submit-accounts"
+              element={<h1>Submit Accounts Page</h1>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Dashboard navigation' })).getByRole(
+        'button',
+        { name: 'Submit Accounts' },
+      ),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Submit Accounts Page' }),
+    ).toBeInTheDocument()
+  })
+
+  it('offers a Submit Accounts shortcut in the mobile header', async () => {
+    const user = userEvent.setup()
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'member-1',
+        x_username: 'party_member',
+        display_name: 'Member',
+        gumberbear_answer: '',
+        role: 'member',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: async () => {},
+      signOut: async () => {},
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Routes>
+            <Route
+              path="/dashboard"
+              element={
+                <>
+                  <DashboardSidebar />
+                  <h1>Dashboard</h1>
+                </>
+              }
+            />
+            <Route
+              path="/dashboard/submit-accounts"
+              element={<h1>Submit Accounts Page</h1>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    const mobileHeader = screen.getByRole('banner')
+    await user.click(
+      within(mobileHeader).getByRole('button', { name: 'Submit Accounts' }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Submit Accounts Page' }),
+    ).toBeInTheDocument()
   })
 
   it('navigates to the admin-only Email Generator from the sidebar', async () => {

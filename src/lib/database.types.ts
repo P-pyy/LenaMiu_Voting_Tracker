@@ -1,6 +1,7 @@
 import type {
   AccountPlatform,
   AccountReviewStatus,
+  AccountSubmissionStatus,
   MemberRole,
   VoterRegistrationStatus,
 } from '../types/dashboard'
@@ -36,6 +37,31 @@ type VotingAccountTotalsRow = {
   tbo_votes_completed: number
   tbo_accounts_submitted: number
   line_accounts_submitted: number
+}
+
+type AccountSubmissionRequestRow = {
+  id: string
+  submitted_by: string
+  submission_batch_id: string
+  email: string
+  platform: AccountPlatform
+  notes: string
+  status: AccountSubmissionStatus
+  created_at: string
+  reviewed_by: string | null
+  reviewed_at: string | null
+  voting_account_id: string | null
+}
+
+type AccountSubmissionBatchRow = {
+  submission_batch_id: string
+  submitter_name: string
+  platform: AccountPlatform
+  created_at: string
+  total_accounts: number
+  pending_accounts: number
+  approved_accounts: number
+  rejected_accounts: number
 }
 
 type VotingAccountVoteHistoryRow = {
@@ -135,6 +161,35 @@ export interface Database {
           submitted_by?: string
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      voting_account_submission_requests: {
+        Row: AccountSubmissionRequestRow
+        Insert: {
+          id?: string
+          submitted_by: string
+          submission_batch_id?: string
+          email: string
+          platform: AccountPlatform
+          notes?: string
+          status?: AccountSubmissionStatus
+          created_at?: string
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          voting_account_id?: string | null
+        }
+        Update: {
+          id?: string
+          submitted_by?: string
+          email?: string
+          platform?: AccountPlatform
+          notes?: string
+          status?: AccountSubmissionStatus
+          created_at?: string
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          voting_account_id?: string | null
         }
         Relationships: []
       }
@@ -277,6 +332,10 @@ export interface Database {
         }
         Relationships: []
       }
+      voting_account_submission_review: {
+        Row: AccountSubmissionRequestRow & { submitter_name: string }
+        Relationships: []
+      }
     }
     Functions: {
       is_admin: {
@@ -298,6 +357,26 @@ export interface Database {
           p_reviewer_id: string
         }
         Returns: undefined
+      }
+      submit_voting_account_requests: {
+        Args: {
+          p_emails: string[]
+          p_platform: AccountPlatform
+          p_notes: string
+        }
+        Returns: undefined
+      }
+      approve_voting_account_request: {
+        Args: { p_request_id: string }
+        Returns: string
+      }
+      reject_voting_account_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      list_voting_account_submission_batches: {
+        Args: Record<PropertyKey, never>
+        Returns: AccountSubmissionBatchRow[]
       }
     }
     Enums: {

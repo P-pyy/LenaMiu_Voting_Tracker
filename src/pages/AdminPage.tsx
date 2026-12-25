@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useNavigate } from 'react-router-dom'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import AccountActivityHistory from '../components/admin/AccountActivityHistory'
+import PendingAccountSubmissions from '../components/admin/PendingAccountSubmissions'
 import PendingMemberApprovals from '../components/admin/PendingMemberApprovals'
 import ApprovedVoterAccounts from '../components/admin/ApprovedVoterAccounts'
 import { listLeaderboardSubmissions, listLeaderboardVotes } from '../services/leaderboard'
@@ -416,6 +417,7 @@ export default function AdminPage() {
         </section>
 
         <PendingMemberApprovals />
+        <PendingAccountSubmissions />
         <ApprovedVoterAccounts />
 
         <section className="admin-form-panel" aria-labelledby="submit-account-title">

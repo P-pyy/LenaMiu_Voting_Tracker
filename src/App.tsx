@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage'
 import AdminPage from './pages/AdminPage'
 import LeaderboardPage from './pages/LeaderboardPage'
 import VoteResultsPage from './pages/VoteResultsPage'
+import AccountSubmissionPage from './pages/AccountSubmissionPage'
 import { RequireAdmin, RequireAuth } from './routes/ProtectedRoutes'
 
 const BulkInboxGeneratorPage = lazy(() => import('./pages/BulkInboxGeneratorPage'))
@@ -22,6 +23,10 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/dashboard/leaderboard" element={<LeaderboardPage />} />
             <Route path="/dashboard/results" element={<VoteResultsPage />} />
+            <Route
+              path="/dashboard/submit-accounts"
+              element={<AccountSubmissionPage />}
+            />
             <Route element={<RequireAdmin />}>
               <Route path="/dashboard/admin" element={<AdminPage />} />
               <Route

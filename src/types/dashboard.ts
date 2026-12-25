@@ -1,5 +1,6 @@
 export type AccountPlatform = 'tbo' | 'line'
 export type AccountReviewStatus = 'pending' | 'active' | 'rejected'
+export type AccountSubmissionStatus = 'pending' | 'approved' | 'rejected'
 export type MemberRole = 'member' | 'admin'
 export type VoterRegistrationStatus = 'pending' | 'verified'
 
@@ -18,6 +19,31 @@ export interface VotingAccountTotals {
   tbo_votes_completed: number
   tbo_accounts_submitted: number
   line_accounts_submitted: number
+}
+
+export interface AccountSubmissionRequest {
+  id: string
+  submitted_by: string
+  email: string
+  platform: AccountPlatform
+  notes: string
+  status: AccountSubmissionStatus
+  created_at: string
+  reviewed_by: string | null
+  reviewed_at: string | null
+  voting_account_id: string | null
+  submitter_name?: string
+}
+
+export interface AccountSubmissionBatch {
+  submission_batch_id: string
+  submitter_name: string
+  platform: AccountPlatform
+  created_at: string
+  total_accounts: number
+  pending_accounts: number
+  approved_accounts: number
+  rejected_accounts: number
 }
 
 export interface MemberProfile {
