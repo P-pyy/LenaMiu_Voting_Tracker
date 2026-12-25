@@ -5576,8 +5576,29 @@ input {
   }
 
   .admin-dashboard-main .admin-history-grid {
+    flex: 1 0 auto;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     gap: 16px;
+  }
+
+  .admin-dashboard-main .admin-history-panel[aria-labelledby='submission-history-title'] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-dashboard-main
+    .admin-history-panel[aria-labelledby='submission-history-title']
+    .admin-history-table-wrap {
+    max-height: 224px;
+    overflow-y: auto;
+  }
+
+  .admin-dashboard-main
+    .admin-history-panel[aria-labelledby='submission-history-title']
+    .admin-history-table
+    tbody {
+    grid-auto-rows: 56px;
   }
 
   .admin-dashboard-main .admin-history-heading strong {
