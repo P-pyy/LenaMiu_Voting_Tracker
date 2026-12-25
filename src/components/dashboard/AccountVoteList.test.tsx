@@ -24,6 +24,7 @@ describe('AccountVoteList', () => {
     render(
       <AccountVoteList
         title="TBO Gmail"
+        totalCount={1}
         platform="tbo"
         accounts={[account]}
         onCopyEmail={vi.fn().mockResolvedValue(true)}
@@ -34,6 +35,7 @@ describe('AccountVoteList', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Email Address' }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'TBO Gmail (1)' })).toBeInTheDocument()
     expect(
       screen.queryByRole('columnheader', { name: 'Password' }),
     ).not.toBeInTheDocument()
@@ -54,6 +56,7 @@ describe('AccountVoteList', () => {
     render(
       <AccountVoteList
         title={title}
+        totalCount={1}
         platform={platform}
         accounts={[{ ...account, platform }]}
         onCopyEmail={onCopyEmail}
@@ -76,6 +79,7 @@ describe('AccountVoteList', () => {
     render(
       <AccountVoteList
         title="TBO Gmail"
+        totalCount={1}
         platform="tbo"
         accounts={[account]}
         onCopyEmail={vi.fn().mockResolvedValue(true)}

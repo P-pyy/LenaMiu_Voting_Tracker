@@ -326,15 +326,23 @@ describe('DashboardPage', () => {
     expect(
       within(lineTable).getByText('No active accounts for this platform.'),
     ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'TBO Gmail (0)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'LINE Gmail (0)' })).toBeInTheDocument()
     expect(screen.queryByText('Live updates on')).not.toBeInTheDocument()
 
-    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount, lineAccount])
+    vi.mocked(listVotingAccounts).mockResolvedValue([
+      tboAccount,
+      lineAccount,
+      { ...lineAccount, id: 'line-account-completed', vote_completed: true },
+    ])
     await act(async () => {
       realtimeHarness.onChange?.()
     })
 
     expect(await within(tboTable).findByText('tbo@example.com')).toBeInTheDocument()
     expect(await within(lineTable).findByText('line@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'TBO Gmail (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'LINE Gmail (1)' })).toBeInTheDocument()
     expect(
       within(screen.getByRole('article', { name: 'LINE (Daily Voting)' })).getByText(
         'Total Votes',

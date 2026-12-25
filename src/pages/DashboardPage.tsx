@@ -497,6 +497,7 @@ export default function DashboardPage() {
                   <div className="account-lists">
                     <AccountVoteList
                       title="TBO Gmail"
+                      totalCount={tboAccounts.length}
                       platform="tbo"
                       accounts={tboVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
@@ -510,6 +511,7 @@ export default function DashboardPage() {
                     />
                     <AccountVoteList
                       title="LINE Gmail"
+                      totalCount={lineAccounts.length}
                       platform="line"
                       accounts={lineVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}

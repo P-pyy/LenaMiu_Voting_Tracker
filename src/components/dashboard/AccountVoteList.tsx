@@ -4,6 +4,7 @@ import type { AccountPlatform, VotingAccount } from '../../types/dashboard'
 
 interface AccountVoteListProps {
   title: string
+  totalCount: number
   platform: AccountPlatform
   accounts: VotingAccount[]
   emptyMessage?: string
@@ -14,6 +15,7 @@ interface AccountVoteListProps {
 
 export default function AccountVoteList({
   title,
+  totalCount,
   platform,
   accounts,
   emptyMessage,
@@ -60,7 +62,9 @@ export default function AccountVoteList({
       className={`account-list account-list--${platform}`}
       aria-labelledby={`${platform}-heading`}
     >
-      <h2 id={`${platform}-heading`}>{title}</h2>
+      <h2 id={`${platform}-heading`}>
+        {title} ({totalCount})
+      </h2>
       <div className="account-table-wrap">
         <table className="account-table">
           <caption className="sr-only">{title} account voting</caption>
