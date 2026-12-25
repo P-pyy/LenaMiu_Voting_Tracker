@@ -26,6 +26,8 @@ const batch: AccountSubmissionBatch = {
   pending_accounts: 2,
   approved_accounts: 1,
   rejected_accounts: 0,
+  approved_by_admins: [],
+  rejected_by_admins: [],
 }
 
 describe('PendingAccountSubmissions', () => {

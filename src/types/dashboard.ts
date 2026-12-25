@@ -49,6 +49,8 @@ export interface AccountSubmissionBatch {
   pending_accounts: number
   approved_accounts: number
   rejected_accounts: number
+  approved_by_admins: string[]
+  rejected_by_admins: string[]
 }
 
 export interface MemberProfile {

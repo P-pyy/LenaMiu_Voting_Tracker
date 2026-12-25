@@ -336,10 +336,16 @@ export default function AccountSubmissionPage() {
                           {dateTimeFormatter.format(new Date(batch.created_at))}
                         </time>
                       </td>
-                      <td>
-                        <strong>{batch.total_accounts}</strong>
+                      <td className="submission-account-count-cell">
+                        <strong className="submission-desktop-account-count">
+                          {batch.total_accounts}
+                        </strong>
+                        <span className="submission-mobile-account-summary">
+                          {batch.total_accounts}{' '}
+                          {batch.platform === 'line' ? 'LINE' : 'TBO'} Gmail
+                        </span>
                       </td>
-                      <td>
+                      <td className="submission-platform-cell">
                         {batch.platform === 'line' ? 'LINE' : 'Thailand Box Office'}
                       </td>
                       <td>
@@ -358,10 +364,30 @@ export default function AccountSubmissionPage() {
 }
 
 function SubmissionBatchStatuses({ batch }: { batch: AccountSubmissionBatch }) {
-  const statuses = [
-    { label: 'Pending', count: batch.pending_accounts, className: 'pending' },
-    { label: 'Accepted', count: batch.approved_accounts, className: 'approved' },
-    { label: 'Rejected', count: batch.rejected_accounts, className: 'rejected' },
+  const statuses: {
+    label: string
+    count: number
+    className: string
+    reviewers: string[]
+  }[] = [
+    {
+      label: 'Pending',
+      count: batch.pending_accounts,
+      className: 'pending',
+      reviewers: [],
+    },
+    {
+      label: 'Accepted',
+      count: batch.approved_accounts,
+      className: 'approved',
+      reviewers: batch.approved_by_admins ?? [],
+    },
+    {
+      label: 'Rejected',
+      count: batch.rejected_accounts,
+      className: 'rejected',
+      reviewers: batch.rejected_by_admins ?? [],
+    },
   ].filter((status) => status.count > 0)
 
   return (
@@ -375,7 +401,11 @@ function SubmissionBatchStatuses({ batch }: { batch: AccountSubmissionBatch }) {
           className={`submission-batch-status submission-batch-status--${status.className}`}
           key={status.className}
         >
-          {status.label}: {status.count}
+          {status.reviewers.length > 0
+            ? `${status.label} by ${
+                status.reviewers.length === 1 ? 'admin' : 'admins'
+              } ${status.reviewers.join(', ')}: ${status.count}`
+            : `${status.label}: ${status.count}`}
         </span>
       ))}
     </div>

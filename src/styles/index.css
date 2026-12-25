@@ -2299,6 +2299,9 @@ input {
   flex-wrap: wrap;
   gap: 4px;
 }
+.submission-mobile-account-summary {
+  display: none;
+}
 .submission-batch-status {
   display: inline-flex;
   align-items: center;
@@ -5018,6 +5021,29 @@ input {
 }
 
 @media (max-width: 640px) {
+  .account-submission-shell .dashboard-mobile-header {
+    min-height: 63px;
+    padding: 10px 12px;
+  }
+
+  .account-submission-shell .dashboard-mobile-brand,
+  .account-submission-shell .dashboard-mobile-brand img {
+    width: 54px;
+  }
+
+  .account-submission-shell .dashboard-mobile-brand {
+    flex-basis: 54px;
+  }
+
+  .account-submission-shell .dashboard-mobile-brand img {
+    height: 28px;
+  }
+
+  .account-submission-shell .dashboard-mobile-submit {
+    height: 28px;
+    padding-inline: 12px;
+  }
+
   .dashboard-shell.account-submission-shell {
     min-height: 100svh;
   }
@@ -5031,10 +5057,11 @@ input {
   }
   .admin-main.account-submission-main {
     width: 100%;
-    min-height: calc(100svh - 67px);
+    min-height: calc(100svh - 63px);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-content: start;
-    gap: 12px;
+    gap: 16px;
     margin-inline: 0;
     padding: 16px 16px 80px;
     background: #fff1f7;
@@ -5044,41 +5071,54 @@ input {
   }
   .account-submission-form-panel {
     border: 1px solid #e8bec9;
-    border-radius: 20px;
-    padding: 14px 15px;
+    border-radius: 24px;
+    padding: 16px;
   }
   .admin-panel-heading.account-submission-panel-heading {
-    gap: 6px;
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 0;
   }
   .account-submission-panel-heading h2 {
     color: #493a40;
     font-size: 14px;
-    line-height: 18px;
+    line-height: 26px;
   }
   .account-submission-panel-heading h2 svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
   .admin-mode-switch.account-submission-mode-switch {
+    width: 100%;
+    height: 50px;
+    box-sizing: border-box;
+    align-self: stretch;
     border-color: #e8bec9;
-    padding: 2px;
+    padding: 4px;
   }
   .account-submission-mode-switch button {
-    padding-inline: 10px;
-    font-size: 10px;
+    min-width: 0;
+    min-height: 40px;
+    flex: 1 1 0;
+    border-radius: 999px;
   }
   .admin-account-form.account-submission-form {
-    gap: 8px;
-    padding-top: 7px;
+    gap: 16px;
+    padding: 0;
   }
   .admin-account-form.account-submission-form .admin-form-field label,
   .admin-account-form.account-submission-form .admin-form-field legend {
-    margin-bottom: 4px;
-    color: #493a40;
-    font-size: 10px;
-    line-height: 13px;
+    margin-bottom: 6px;
+    line-height: 20px;
   }
   .account-submission-input-wrap {
+    min-height: 42px;
+  }
+  .account-submission-email-field textarea {
+    min-height: 68px;
+  }
+  .account-submission-notes-field .account-submission-input-wrap {
     border: 1px solid #e8bec9;
     border-radius: 20px;
     background: #fff8fa;
@@ -5098,12 +5138,12 @@ input {
     background: #fff8fa;
   }
   .account-submission-platform-field .admin-platform-options {
-    gap: 7px;
+    gap: 10px;
   }
   .account-submission-platform-field .admin-platform-options button {
-    min-height: 44px;
+    min-height: 52px;
     border-color: #e8bec9;
-    border-radius: 15px;
+    border-radius: 24px;
     color: #493a40;
     font-size: 10px;
   }
@@ -5113,9 +5153,9 @@ input {
     text-align: center;
   }
   .account-submission-platform-field .admin-platform-options img {
-    width: 15px;
-    height: 15px;
-    flex-basis: 15px;
+    width: 18px;
+    height: 18px;
+    flex-basis: 18px;
     border-radius: 50%;
   }
   .account-submission-platform-field .admin-platform-options button.is-selected {
@@ -5125,6 +5165,140 @@ input {
   }
   .account-submission-feedback:empty {
     display: none;
+  }
+  .member-submission-history {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    border-radius: 24px;
+    padding: 16px;
+  }
+  .member-submission-history .admin-accounts-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px;
+  }
+  .member-submission-history .admin-accounts-heading > div {
+    display: contents;
+  }
+  .member-submission-history .admin-accounts-heading h2 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .member-submission-history .admin-accounts-heading p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    line-height: 16px;
+  }
+  .member-submission-history .admin-accounts-heading strong {
+    grid-column: 2;
+    grid-row: 1;
+    border: 1px solid #e8bec9;
+    border-radius: 999px;
+    padding: 2px 10px;
+    background: #ffe8f3;
+    white-space: nowrap;
+  }
+  .member-submission-history .admin-accounts-table-wrap {
+    width: 100%;
+    min-width: 0;
+    overflow: visible;
+  }
+  .member-submission-history .admin-accounts-table {
+    width: 100%;
+    min-width: 0;
+    display: block;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid #e8bec9;
+    border-radius: 24px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .member-submission-history .admin-accounts-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .member-submission-history .admin-accounts-table tbody {
+    display: grid;
+  }
+  .member-submission-history .admin-accounts-table tbody tr {
+    min-width: 0;
+    min-height: 73px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    align-items: center;
+    gap: 6px 8px;
+    border-bottom: 1px solid #e8bec9;
+    padding: 12px;
+  }
+  .member-submission-history .admin-accounts-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .member-submission-history .admin-accounts-table tbody td {
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+  }
+  .member-submission-history .admin-accounts-table tbody td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    color: #633b52;
+    font-weight: 700;
+  }
+  .member-submission-history .admin-accounts-table tbody td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    color: #76666c;
+  }
+  .member-submission-history .admin-accounts-table tbody td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    border: 1px solid #e8bec9;
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #574148;
+    background: #fff0f6;
+    font-weight: 700;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .member-submission-history .submission-desktop-account-count {
+    display: none;
+  }
+  .member-submission-history .submission-mobile-account-summary {
+    display: inline;
+  }
+  .member-submission-history .admin-accounts-table tbody td:nth-child(4) {
+    display: none;
+  }
+  .member-submission-history .admin-accounts-table tbody td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .member-submission-history .submission-batch-statuses {
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+  .member-submission-history .submission-batch-status {
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-block: 2px;
+    line-height: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
   }
   .account-submission-mode-switch button.is-active {
     background: #a10b5f;
@@ -5697,5 +5871,12 @@ input {
   .admin-dashboard-shell .dashboard-mobile-member {
     min-width: 0;
     flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 340px) {
+  .account-submission-shell .dashboard-mobile-submit {
+    width: 36px;
+    padding: 0;
   }
 }

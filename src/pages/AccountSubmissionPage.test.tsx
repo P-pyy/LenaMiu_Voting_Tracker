@@ -30,6 +30,8 @@ const batch: AccountSubmissionBatch = {
   pending_accounts: 2,
   approved_accounts: 1,
   rejected_accounts: 0,
+  approved_by_admins: ['dcislwys7'],
+  rejected_by_admins: [],
 }
 
 function renderPage(role: 'admin' | 'member' = 'member') {
@@ -87,7 +89,45 @@ describe('AccountSubmissionPage', () => {
     expect(within(row).getByText('3')).toBeInTheDocument()
     expect(within(row).getByText('Thailand Box Office')).toBeInTheDocument()
     expect(within(row).getByText('Pending: 2')).toBeInTheDocument()
-    expect(within(row).getByText('Accepted: 1')).toBeInTheDocument()
+    expect(within(row).queryByText(/Pending by admin/)).not.toBeInTheDocument()
+    expect(within(row).getByText('Accepted by admin dcislwys7: 1')).toBeInTheDocument()
+  })
+
+  it('shows the reviewers for both accepted and rejected accounts', async () => {
+    accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([
+      {
+        ...batch,
+        pending_accounts: 0,
+        rejected_accounts: 2,
+        rejected_by_admins: ['admin_one', 'admin_two'],
+      },
+    ])
+    renderPage()
+
+    const history = await screen.findByRole('table')
+    expect(
+      within(history).getByText('Accepted by admin dcislwys7: 1'),
+    ).toBeInTheDocument()
+    expect(
+      within(history).getByText('Rejected by admins admin_one, admin_two: 2'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows compact mobile Gmail summaries with abbreviated platform names', async () => {
+    accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([
+      batch,
+      {
+        ...batch,
+        submission_batch_id: 'batch-2',
+        platform: 'line',
+        total_accounts: 100,
+      },
+    ])
+    renderPage()
+
+    const history = await screen.findByRole('table')
+    expect(await within(history).findByText('3 TBO Gmail')).toBeInTheDocument()
+    expect(within(history).getByText('100 LINE Gmail')).toBeInTheDocument()
   })
 
   it('surfaces Supabase object errors when shared history cannot load', async () => {
@@ -132,6 +172,7 @@ describe('AccountSubmissionPage', () => {
       total_accounts: 1,
       pending_accounts: 0,
       approved_accounts: 1,
+      approved_by_admins: ['dcislwys7'],
     }
     accountSubmissionsMock.listAccountSubmissionBatches
       .mockResolvedValueOnce([])
@@ -155,7 +196,9 @@ describe('AccountSubmissionPage', () => {
       await screen.findByText('1 account added to voting accounts immediately.'),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')
-    expect(within(history).getByText('Accepted: 1')).toBeInTheDocument()
+    expect(
+      within(history).getByText('Accepted by admin dcislwys7: 1'),
+    ).toBeInTheDocument()
   })
 
   it('submits more than 100 bulk addresses and rejects duplicates before sending', async () => {
