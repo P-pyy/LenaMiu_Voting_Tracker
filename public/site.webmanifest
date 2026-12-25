@@ -5,6 +5,7 @@
   "description": "LenaMiu Partylist voting tracker for team members.",
   "start_url": "/",
   "scope": "/",
+  "display_override": ["fullscreen", "standalone"],
   "display": "standalone",
   "background_color": "#FFF3FA",
   "theme_color": "#FFF9FA",

@@ -50,9 +50,9 @@ Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run test`,
 
 The app uses React Router's `BrowserRouter`. `vercel.json` rewrites direct requests to application routes to `/index.html`, allowing client-side routes to load when opened or refreshed. Redeploy after changing this configuration.
 
-## Install in Chrome
+## Install on mobile
 
-The app manifest and icons are served from `public/`. On the deployed HTTPS site, use Chrome's **Install app** control in the address bar or select **Install page as app** from the browser menu. Localhost is also treated as a secure origin for development. The installed app still requires a network connection for authentication and voting.
+The app manifest and icons are served from `public/`. Install the deployed HTTPS site from the browser menu, then open it from the home-screen icon to launch it as an app. Android browsers that support the `fullscreen` manifest display mode can hide browser and system bars; other browsers fall back to standalone mode. On iPhone and iPad, **Add to Home Screen** hides Safari controls, but iOS keeps its system status bar visible. Opening the site in a normal browser tab cannot hide browser or phone system UI. Localhost is also treated as a secure origin for development. The installed app still requires a network connection for authentication and voting.
 
 ## Dashboard Preview
 
