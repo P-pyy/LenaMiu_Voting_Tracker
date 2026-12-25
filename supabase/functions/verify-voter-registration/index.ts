@@ -60,10 +60,7 @@ Deno.serve(async (request) => {
   }
 
   if (!isRequestBody(body)) {
-    return jsonResponse(
-      { error: 'A registration ID and security code are required.' },
-      400,
-    )
+    return jsonResponse({ error: 'A registration ID and password are required.' }, 400)
   }
 
   if (body.action === 'reset' && !isUuid(body.userId)) {
@@ -75,7 +72,7 @@ Deno.serve(async (request) => {
 
   const codeLength = new TextEncoder().encode(body.securityCode).length
   if (codeLength < 12 || codeLength > 72 || body.securityCode.trim().length === 0) {
-    return jsonResponse({ error: 'Choose a security code between 12 and 72 bytes.' }, 400)
+    return jsonResponse({ error: 'Choose a password between 12 and 72 bytes.' }, 400)
   }
 
   const projectUrl = Deno.env.get('SUPABASE_URL')

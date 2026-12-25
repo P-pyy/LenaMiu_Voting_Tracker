@@ -1710,18 +1710,46 @@ input {
   align-items: center;
   gap: 8px;
 }
-.pending-member-verify-form input {
+.pending-member-password-field {
+  position: relative;
   width: min(220px, 100%);
+}
+.pending-member-verify-form input {
+  width: 100%;
   min-height: 40px;
-  border: 1px solid var(--color-border);
+  border: 2px solid #e8bec9;
   border-radius: 10px;
-  padding: 0 10px;
-  color: var(--color-primary-text);
+  padding: 0 38px 0 10px;
+  color: var(--fantasy-text);
   background: #fff;
 }
 .pending-member-verify-form input:focus-visible {
+  border-color: #a84f7a;
   outline: 3px solid rgba(232, 139, 184, 0.4);
   outline-offset: 2px;
+}
+.pending-member-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 7px;
+  color: var(--fantasy-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.pending-member-password-toggle:hover {
+  color: var(--fantasy-text);
+  background: var(--fantasy-pink);
+}
+.pending-member-password-toggle:focus-visible {
+  outline: 2px solid #a84f7a;
+  outline-offset: 1px;
 }
 .pending-member-approve {
   min-height: 40px;
@@ -1736,6 +1764,8 @@ input {
   background: #a84f7a;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 .pending-member-approve:hover:not(:disabled) {
@@ -1746,6 +1776,31 @@ input {
   outline-offset: 2px;
 }
 .pending-member-approve:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.pending-member-remove {
+  min-height: 40px;
+  flex-shrink: 0;
+  border: 1px solid rgba(168, 79, 122, 0.28);
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--fantasy-text);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pending-member-remove:hover:not(:disabled) {
+  border-color: #a84f7a;
+  background: var(--fantasy-pink);
+}
+.pending-member-remove:focus-visible {
+  outline: 3px solid rgba(232, 139, 184, 0.4);
+  outline-offset: 2px;
+}
+.pending-member-remove:disabled {
   opacity: 0.65;
   cursor: wait;
 }
@@ -3388,10 +3443,13 @@ input {
     align-items: stretch;
     flex-direction: column;
   }
-  .pending-member-verify-form input {
+  .pending-member-password-field {
     width: 100%;
   }
   .pending-member-approve {
+    width: 100%;
+  }
+  .pending-member-remove {
     width: 100%;
   }
   .admin-status-filters {
@@ -5142,7 +5200,7 @@ input {
     flex-direction: column;
     align-items: stretch;
     gap: 20px;
-    padding: 24px;
+    padding: 24px 24px 0;
     overflow: visible;
   }
   .admin-dashboard-main > * {

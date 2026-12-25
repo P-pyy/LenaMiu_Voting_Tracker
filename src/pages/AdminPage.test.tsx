@@ -9,7 +9,6 @@ import * as accountSubmissions from '../services/accountSubmissions'
 import * as votingAccounts from '../services/votingAccounts'
 import * as voterRegistrations from '../services/voterRegistrations'
 import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
-import type { VotingAccount } from '../types/dashboard'
 import AdminLoginPage from './AdminLoginPage'
 import AdminPage from './AdminPage'
 
@@ -34,21 +33,23 @@ const adminSession: Session = {
   },
 }
 
-const zeroTotals = {
+const zeroSummary = {
   total_accounts: 0,
   tbo_votes_completed: 0,
   tbo_accounts_submitted: 0,
   line_accounts_submitted: 0,
+  line_votes_completed: 0,
+  remaining_votes: 0,
 }
 
 function renderAdminPage({
   voteHistory = [],
   submissionHistory = [],
-  totals = zeroTotals,
+  totals = zeroSummary,
 }: {
   voteHistory?: LeaderboardVote[]
   submissionHistory?: LeaderboardSubmission[]
-  totals?: typeof zeroTotals
+  totals?: typeof zeroSummary
 } = {}) {
   realtimeHarness.pendingRegistrationsChanged = null
   realtimeHarness.approvedVotersChanged = null
@@ -72,8 +73,7 @@ function renderAdminPage({
     signIn: async () => {},
     signOut,
   }
-  vi.spyOn(votingAccounts, 'listVotingAccounts').mockResolvedValue([])
-  vi.spyOn(votingAccounts, 'getVotingAccountTotals').mockResolvedValue(totals)
+  vi.spyOn(votingAccounts, 'getVotingAccountSummary').mockResolvedValue(totals)
   vi.spyOn(votingAccounts, 'subscribeToVotingAccountChanges').mockImplementation(
     (onChange) => {
       realtimeHarness.votingAccountsChanged = onChange
@@ -124,7 +124,23 @@ function renderAdminPage({
 }
 
 describe('AdminPage', () => {
-  it('refreshes accounts and activity history when shared data changes in Realtime', async () => {
+  it('shows pending account submissions before approved voter accounts', async () => {
+    renderAdminPage()
+
+    const pendingSubmissions = await screen.findByRole('heading', {
+      name: 'Pending Account Submissions',
+    })
+    const approvedAccounts = screen.getByRole('heading', {
+      name: 'Approved Voter Accounts',
+    })
+
+    expect(
+      pendingSubmissions.compareDocumentPosition(approvedAccounts) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('refreshes database totals and activity history when shared data changes', async () => {
     renderAdminPage()
     await screen.findByText('No completed votes are recorded yet.')
     await screen.findByText('No account submissions are recorded yet.')
@@ -132,16 +148,11 @@ describe('AdminPage', () => {
       screen.queryByRole('heading', { name: 'Voting Accounts' }),
     ).not.toBeInTheDocument()
 
-    const account: VotingAccount = {
-      id: 'account-1',
-      email: 'new-account@example.com',
-      platform: 'line',
-      review_status: 'active',
-      vote_completed: false,
-      notes: '',
-      created_at: '2026-12-24T00:00:00.000Z',
-    }
-    vi.mocked(votingAccounts.listVotingAccounts).mockResolvedValue([account])
+    vi.mocked(votingAccounts.getVotingAccountSummary).mockResolvedValue({
+      ...zeroSummary,
+      line_votes_completed: 1,
+      remaining_votes: 1,
+    })
     vi.mocked(leaderboard.listLeaderboardVotes).mockResolvedValue([
       {
         member_id: 'voter-1',
@@ -171,7 +182,9 @@ describe('AdminPage', () => {
         '1',
       )
     })
-    expect(screen.queryByText('new-account@example.com')).not.toBeInTheDocument()
+    expect(screen.getByText('LINE Votes Completed').nextElementSibling).toHaveTextContent(
+      '1',
+    )
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
     const submissionTable = await screen.findByRole('table', {
       name: 'Account submission history',
@@ -253,6 +266,8 @@ describe('AdminPage', () => {
         tbo_votes_completed: 4,
         tbo_accounts_submitted: 7,
         line_accounts_submitted: 3,
+        line_votes_completed: 2,
+        remaining_votes: 5,
       },
       voteHistory: [
         {
@@ -294,5 +309,9 @@ describe('AdminPage', () => {
     expect(screen.getByText('TBO Votes Completed').nextElementSibling).toHaveTextContent(
       '4',
     )
+    expect(screen.getByText('LINE Votes Completed').nextElementSibling).toHaveTextContent(
+      '2',
+    )
+    expect(screen.getByText('Remaining Votes').nextElementSibling).toHaveTextContent('5')
   })
 })

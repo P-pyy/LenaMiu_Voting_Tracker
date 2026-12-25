@@ -8,20 +8,20 @@ import ApprovedVoterAccounts from '../components/admin/ApprovedVoterAccounts'
 import { listLeaderboardSubmissions, listLeaderboardVotes } from '../services/leaderboard'
 import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
 import {
-  getVotingAccountTotals,
-  listVotingAccounts,
+  getVotingAccountSummary,
   scheduleDailyLineVoteRefresh,
   subscribeToVotingAccountChanges,
 } from '../services/votingAccounts'
-import type { VotingAccount, VotingAccountTotals } from '../types/dashboard'
+import type { VotingAccountSummary } from '../types/dashboard'
 
 export default function AdminPage() {
-  const [accounts, setAccounts] = useState<VotingAccount[]>([])
-  const [accountTotals, setAccountTotals] = useState<VotingAccountTotals>({
+  const [accountSummary, setAccountSummary] = useState<VotingAccountSummary>({
     total_accounts: 0,
     tbo_votes_completed: 0,
     tbo_accounts_submitted: 0,
     line_accounts_submitted: 0,
+    line_votes_completed: 0,
+    remaining_votes: 0,
   })
   const [voteHistory, setVoteHistory] = useState<LeaderboardVote[]>([])
   const [submissionHistory, setSubmissionHistory] = useState<LeaderboardSubmission[]>([])
@@ -33,16 +33,12 @@ export default function AdminPage() {
   const requestIdRef = useRef(0)
   const historyRequestIdRef = useRef(0)
 
-  const refreshAccounts = useCallback(async () => {
+  const refreshSummary = useCallback(async () => {
     const requestId = ++requestIdRef.current
     try {
-      const [result, totals] = await Promise.all([
-        listVotingAccounts(),
-        getVotingAccountTotals(),
-      ])
+      const summary = await getVotingAccountSummary()
       if (mountedRef.current && requestId === requestIdRef.current) {
-        setAccounts(result)
-        setAccountTotals(totals)
+        setAccountSummary(summary)
         setAccountError('')
       }
     } catch (loadFailure: unknown) {
@@ -50,7 +46,7 @@ export default function AdminPage() {
         setAccountError(
           loadFailure instanceof Error
             ? loadFailure.message
-            : 'Unable to load voting account records.',
+            : 'Unable to load voting account totals.',
         )
       }
     }
@@ -86,11 +82,10 @@ export default function AdminPage() {
   useEffect(() => {
     mountedRef.current = true
     const initialRequestId = ++requestIdRef.current
-    void Promise.all([listVotingAccounts(), getVotingAccountTotals()])
-      .then(([result, totals]) => {
+    void getVotingAccountSummary()
+      .then((summary) => {
         if (mountedRef.current && initialRequestId === requestIdRef.current) {
-          setAccounts(result)
-          setAccountTotals(totals)
+          setAccountSummary(summary)
           setAccountError('')
         }
       })
@@ -99,7 +94,7 @@ export default function AdminPage() {
         setAccountError(
           loadFailure instanceof Error
             ? loadFailure.message
-            : 'Unable to load voting account records.',
+            : 'Unable to load voting account totals.',
         )
       })
 
@@ -138,7 +133,7 @@ export default function AdminPage() {
 
     const unsubscribe = subscribeToVotingAccountChanges(
       () => {
-        void refreshAccounts()
+        void refreshSummary()
         void refreshHistory()
       },
       (status, error) => {
@@ -147,13 +142,13 @@ export default function AdminPage() {
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
         if (status === 'connected') {
-          void refreshAccounts()
+          void refreshSummary()
           void refreshHistory()
         }
       },
     )
     const stopDailyRefresh = scheduleDailyLineVoteRefresh(() => {
-      void refreshAccounts()
+      void refreshSummary()
     })
 
     return () => {
@@ -161,19 +156,12 @@ export default function AdminPage() {
       unsubscribe()
       stopDailyRefresh()
     }
-  }, [refreshAccounts, refreshHistory])
+  }, [refreshSummary, refreshHistory])
 
-  const completedTbo = accountTotals.tbo_votes_completed
-  const completedLine = accounts.filter(
-    (account) =>
-      account.platform === 'line' &&
-      account.review_status === 'active' &&
-      account.vote_completed,
-  ).length
-  const totalEmails = accountTotals.total_accounts
-  const remainingVotes = accounts.filter(
-    (account) => account.review_status === 'active' && !account.vote_completed,
-  ).length
+  const completedTbo = accountSummary.tbo_votes_completed
+  const completedLine = accountSummary.line_votes_completed
+  const totalEmails = accountSummary.total_accounts
+  const remainingVotes = accountSummary.remaining_votes
 
   return (
     <main className="dashboard-shell admin-dashboard-shell">
@@ -206,7 +194,7 @@ export default function AdminPage() {
             </span>
             <div>
               <span>TBO Accounts Submitted</span>
-              <strong>{accountTotals.tbo_accounts_submitted}</strong>
+              <strong>{accountSummary.tbo_accounts_submitted}</strong>
             </div>
           </article>
           <article className="summary-card">
@@ -215,7 +203,7 @@ export default function AdminPage() {
             </span>
             <div>
               <span>LINE Accounts Submitted</span>
-              <strong>{accountTotals.line_accounts_submitted}</strong>
+              <strong>{accountSummary.line_accounts_submitted}</strong>
             </div>
           </article>
           <article className="summary-card">
@@ -248,9 +236,8 @@ export default function AdminPage() {
         </section>
 
         <PendingMemberApprovals />
-        <ApprovedVoterAccounts />
-
         <PendingAccountSubmissions />
+        <ApprovedVoterAccounts />
 
         <AccountActivityHistory
           votes={voteHistory}

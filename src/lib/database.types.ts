@@ -358,6 +358,10 @@ export interface Database {
         }
         Returns: undefined
       }
+      delete_pending_voter_registration_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
       submit_voting_account_requests: {
         Args: {
           p_emails: string[]

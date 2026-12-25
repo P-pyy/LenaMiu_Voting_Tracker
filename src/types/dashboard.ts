@@ -21,6 +21,11 @@ export interface VotingAccountTotals {
   line_accounts_submitted: number
 }
 
+export interface VotingAccountSummary extends VotingAccountTotals {
+  line_votes_completed: number
+  remaining_votes: number
+}
+
 export interface AccountSubmissionRequest {
   id: string
   submitted_by: string

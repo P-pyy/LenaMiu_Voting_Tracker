@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getDailyVotingAccountActivity,
+  getVotingAccountSummary,
   listVotingAccounts,
   scheduleDailyVotingActivityRefresh,
   scheduleDailyLineVoteRefresh,
@@ -78,6 +79,62 @@ describe('votingAccounts', () => {
     expect(supabaseMock.rpc).toHaveBeenCalledWith('refresh_daily_line_votes')
     expect(supabaseMock.from).toHaveBeenCalledWith('voting_accounts')
     expect(order).toHaveBeenCalledWith('created_at', { ascending: false })
+  })
+
+  it('gets all dashboard totals from persistent counts and exact database counts', async () => {
+    const totals = {
+      total_accounts: 851,
+      tbo_votes_completed: 132,
+      tbo_accounts_submitted: 841,
+      line_accounts_submitted: 10,
+    }
+    const totalsQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      single: vi.fn().mockResolvedValue({ data: totals, error: null }),
+    }
+    totalsQuery.select.mockReturnValue(totalsQuery)
+    totalsQuery.eq.mockReturnValue(totalsQuery)
+
+    const lineVotesQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+    }
+    lineVotesQuery.select.mockReturnValue(lineVotesQuery)
+    lineVotesQuery.eq
+      .mockReturnValueOnce(lineVotesQuery)
+      .mockReturnValueOnce(lineVotesQuery)
+      .mockResolvedValueOnce({ count: 9, error: null })
+
+    const remainingVotesQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+    }
+    remainingVotesQuery.select.mockReturnValue(remainingVotesQuery)
+    remainingVotesQuery.eq
+      .mockReturnValueOnce(remainingVotesQuery)
+      .mockResolvedValueOnce({ count: 709, error: null })
+
+    supabaseMock.rpc.mockResolvedValue({ error: null })
+    supabaseMock.from
+      .mockReturnValueOnce(totalsQuery)
+      .mockReturnValueOnce(lineVotesQuery)
+      .mockReturnValueOnce(remainingVotesQuery)
+
+    await expect(getVotingAccountSummary()).resolves.toEqual({
+      ...totals,
+      line_votes_completed: 9,
+      remaining_votes: 709,
+    })
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('refresh_daily_line_votes')
+    expect(lineVotesQuery.select).toHaveBeenCalledWith('id', {
+      count: 'exact',
+      head: true,
+    })
+    expect(remainingVotesQuery.select).toHaveBeenCalledWith('id', {
+      count: 'exact',
+      head: true,
+    })
   })
 
   it('counts platform additions and votes for the Manila calendar day', async () => {

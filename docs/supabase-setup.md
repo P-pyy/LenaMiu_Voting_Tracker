@@ -25,6 +25,9 @@ After the project is ready, open **SQL Editor** and run these files in order:
 15. [`supabase/migrations/202612250011_member_account_submissions.sql`](../supabase/migrations/202612250011_member_account_submissions.sql)
 16. [`supabase/migrations/202612250012_shared_account_submission_history.sql`](../supabase/migrations/202612250012_shared_account_submission_history.sql)
 17. [`supabase/migrations/202612250013_unlimited_member_account_submissions.sql`](../supabase/migrations/202612250013_unlimited_member_account_submissions.sql)
+18. [`supabase/migrations/202612250014_review_account_submission_batches.sql`](../supabase/migrations/202612250014_review_account_submission_batches.sql)
+19. [`supabase/migrations/202612250015_admin_account_submissions_auto_approve.sql`](../supabase/migrations/202612250015_admin_account_submissions_auto_approve.sql)
+20. [`supabase/migrations/202612250016_remove_pending_voter_registration.sql`](../supabase/migrations/202612250016_remove_pending_voter_registration.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -43,6 +46,8 @@ The fifteenth lets approved team members submit individual or bulk account reque
 The sixteenth groups requests into submission batches and exposes a shared, email-free history to approved team members and admins. It shows each submitter, date/time, platform, account count, and pending/accepted/rejected counts. Admin review still exposes individual pending email addresses only to admins.
 
 The seventeenth removes the per-submission email-count cap for member account submissions while preserving email validation, duplicate checks, and approval requirements.
+
+The eighteenth adds atomic accept/reject actions for account-submission batches. The nineteenth automatically approves admin-submitted account batches. The twentieth adds an admin-only function to remove a still-pending voter registration request.
 
 After all migrations succeed, run [`supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql`](../supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql) **once** in SQL Editor to clear practice voting accounts, activity history, and pending registration requests; reset dashboard counters; and import the legacy leaderboard totals. It preserves `profiles` and Supabase Auth users. Rerunning it deletes any account/activity data added since the prior run.
 

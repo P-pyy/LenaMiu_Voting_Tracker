@@ -2,6 +2,7 @@ import type {
   AccountPlatform,
   AccountReviewStatus,
   VotingAccount,
+  VotingAccountSummary,
   VotingAccountTotals,
 } from '../types/dashboard'
 import { supabase } from '../lib/supabase'
@@ -38,6 +39,39 @@ export async function getVotingAccountTotals(): Promise<VotingAccountTotals> {
 
   if (error) throw error
   return data
+}
+
+export async function getVotingAccountSummary(): Promise<VotingAccountSummary> {
+  const client = requireSupabase()
+  const { error: refreshError } = await client.rpc('refresh_daily_line_votes')
+  if (refreshError) throw refreshError
+
+  const [totals, lineVotes, remainingVotes] = await Promise.all([
+    getVotingAccountTotals(),
+    client
+      .from('voting_accounts')
+      .select('id', { count: 'exact', head: true })
+      .eq('platform', 'line')
+      .eq('review_status', 'active')
+      .eq('vote_completed', true),
+    client
+      .from('voting_accounts')
+      .select('id', { count: 'exact', head: true })
+      .eq('review_status', 'active')
+      .eq('vote_completed', false),
+  ])
+
+  if (lineVotes.error) throw lineVotes.error
+  if (remainingVotes.error) throw remainingVotes.error
+  if (lineVotes.count === null || remainingVotes.count === null) {
+    throw new Error('Unable to count voting account totals.')
+  }
+
+  return {
+    ...totals,
+    line_votes_completed: lineVotes.count,
+    remaining_votes: remainingVotes.count,
+  }
 }
 
 export interface DailyVotingAccountActivity {

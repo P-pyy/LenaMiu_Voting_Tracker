@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Check, Users } from 'lucide-react'
+import { Eye, EyeOff, Users } from 'lucide-react'
 import {
   listPendingVoterRegistrations,
+  removePendingVoterRegistration,
   subscribeToPendingVoterRegistrationChanges,
   verifyVoterRegistration,
 } from '../../services/voterRegistrations'
@@ -10,9 +11,11 @@ import type { PendingVoterRegistration } from '../../types/dashboard'
 
 export default function PendingMemberApprovals() {
   const [registrations, setRegistrations] = useState<PendingVoterRegistration[]>([])
-  const [securityCodes, setSecurityCodes] = useState<Record<string, string>>({})
+  const [passwords, setPasswords] = useState<Record<string, string>>({})
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [verifyingId, setVerifyingId] = useState<string | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
@@ -62,25 +65,30 @@ export default function PendingMemberApprovals() {
   const verify = async (registration: PendingVoterRegistration) => {
     setError('')
     setStatusMessage('')
-    const securityCode = securityCodes[registration.id] ?? ''
-    if (securityCode.trim().length < 12) {
-      setError('Enter a security code with at least 12 characters.')
+    const password = passwords[registration.id] ?? ''
+    if (password.trim().length < 12) {
+      setError('Enter a password with at least 12 characters.')
       return
     }
 
     setVerifyingId(registration.id)
     try {
-      await verifyVoterRegistration(registration.id, securityCode)
+      await verifyVoterRegistration(registration.id, password)
       setRegistrations((current) =>
         current.filter((entry) => entry.id !== registration.id),
       )
-      setSecurityCodes((current) => {
+      setPasswords((current) => {
+        const next = { ...current }
+        delete next[registration.id]
+        return next
+      })
+      setVisiblePasswords((current) => {
         const next = { ...current }
         delete next[registration.id]
         return next
       })
       setStatusMessage(
-        `@${registration.x_username} is verified. Send the security code privately.`,
+        `@${registration.x_username} is verified. Send the password privately.`,
       )
     } catch (verifyFailure: unknown) {
       setError(
@@ -93,6 +101,45 @@ export default function PendingMemberApprovals() {
     }
   }
 
+  const removeRegistration = async (registration: PendingVoterRegistration) => {
+    if (
+      !window.confirm(
+        `Remove @${registration.x_username}'s pending registration? This cannot be undone.`,
+      )
+    ) {
+      return
+    }
+
+    setError('')
+    setStatusMessage('')
+    setRemovingId(registration.id)
+    try {
+      await removePendingVoterRegistration(registration.id)
+      setRegistrations((current) =>
+        current.filter((entry) => entry.id !== registration.id),
+      )
+      setPasswords((current) => {
+        const next = { ...current }
+        delete next[registration.id]
+        return next
+      })
+      setVisiblePasswords((current) => {
+        const next = { ...current }
+        delete next[registration.id]
+        return next
+      })
+      setStatusMessage(`Removed @${registration.x_username}'s pending registration.`)
+    } catch (removeFailure: unknown) {
+      setError(
+        removeFailure instanceof Error
+          ? removeFailure.message
+          : 'Unable to remove this voter registration.',
+      )
+    } finally {
+      setRemovingId(null)
+    }
+  }
+
   return (
     <section className="pending-members-panel" aria-labelledby="pending-members-title">
       <div className="pending-members-heading">
@@ -102,8 +149,8 @@ export default function PendingMemberApprovals() {
             Voter Registrations
           </h2>
           <p>
-            Review each answer, enter a security code, and verify to create an approved
-            voter account. Send the code privately.
+            Review each answer, set a password, and verify to create an approved voter
+            account. Send the password privately.
           </p>
         </div>
       </div>
@@ -139,34 +186,62 @@ export default function PendingMemberApprovals() {
                   void verify(registration)
                 }}
               >
-                <label className="sr-only" htmlFor={`security-code-${registration.id}`}>
-                  Security code for @{registration.x_username}
+                <label className="sr-only" htmlFor={`voter-password-${registration.id}`}>
+                  Password for @{registration.x_username}
                 </label>
-                <input
-                  id={`security-code-${registration.id}`}
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={12}
-                  maxLength={72}
-                  placeholder="Set voter security code"
-                  value={securityCodes[registration.id] ?? ''}
-                  onChange={(event) =>
-                    setSecurityCodes((current) => ({
-                      ...current,
-                      [registration.id]: event.target.value,
-                    }))
-                  }
-                />
+                <div className="pending-member-password-field">
+                  <input
+                    id={`voter-password-${registration.id}`}
+                    type={visiblePasswords[registration.id] ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={12}
+                    maxLength={72}
+                    placeholder="Set voter password"
+                    value={passwords[registration.id] ?? ''}
+                    onChange={(event) =>
+                      setPasswords((current) => ({
+                        ...current,
+                        [registration.id]: event.target.value,
+                      }))
+                    }
+                  />
+                  <button
+                    className="pending-member-password-toggle"
+                    type="button"
+                    aria-label={`${visiblePasswords[registration.id] ? 'Hide' : 'Show'} password for @${registration.x_username}`}
+                    aria-pressed={Boolean(visiblePasswords[registration.id])}
+                    onClick={() =>
+                      setVisiblePasswords((current) => ({
+                        ...current,
+                        [registration.id]: !current[registration.id],
+                      }))
+                    }
+                  >
+                    {visiblePasswords[registration.id] ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
                 <button
                   className="pending-member-approve"
                   type="submit"
-                  disabled={verifyingId !== null}
+                  disabled={verifyingId !== null || removingId !== null}
                 >
-                  <Check size={15} aria-hidden="true" />
                   {verifyingId === registration.id
-                    ? 'Verifying…'
-                    : 'Verify & create account'}
+                    ? 'Creating account…'
+                    : 'Create account'}
+                </button>
+                <button
+                  className="pending-member-remove"
+                  type="button"
+                  disabled={verifyingId !== null || removingId !== null}
+                  aria-label={`${removingId === registration.id ? 'Removing' : 'Remove'} @${registration.x_username}`}
+                  onClick={() => void removeRegistration(registration)}
+                >
+                  {removingId === registration.id ? 'Removing…' : 'Remove'}
                 </button>
               </form>
             </li>

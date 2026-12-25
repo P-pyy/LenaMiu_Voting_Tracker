@@ -63,14 +63,24 @@ export async function listPendingVoterRegistrations(): Promise<
   PendingVoterRegistration[]
 > {
   const client = requireSupabase()
-  const { data, error } = await client
-    .from('voter_registration_requests')
-    .select('id, x_username, gumberbear_answer, created_at')
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true })
+  const [requestsResult, profilesResult] = await Promise.all([
+    client
+      .from('voter_registration_requests')
+      .select('id, x_username, gumberbear_answer, created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: true }),
+    client.from('profiles').select('x_username'),
+  ])
 
-  if (error) throw error
-  return data
+  if (requestsResult.error) throw requestsResult.error
+  if (profilesResult.error) throw profilesResult.error
+
+  const existingUsernames = new Set(
+    profilesResult.data.map((profile) => profile.x_username),
+  )
+  return requestsResult.data.filter(
+    (request) => !existingUsernames.has(request.x_username),
+  )
 }
 
 export async function listApprovedVoterAccounts(): Promise<ApprovedVoterAccount[]> {
@@ -100,7 +110,7 @@ export function subscribeToPendingVoterRegistrationChanges(
 ): () => void {
   return subscribeToRealtimeChanges(
     'pending-voter-registrations',
-    ['voter_registration_requests'],
+    ['voter_registration_requests', 'profiles'],
     onChange,
     onStatusChange,
   )
@@ -123,6 +133,15 @@ export async function verifyVoterRegistration(
   securityCode: string,
 ): Promise<void> {
   await invokeVoterVerification({ action: 'verify', requestId, securityCode })
+}
+
+export async function removePendingVoterRegistration(requestId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc(
+    'delete_pending_voter_registration_request',
+    { p_request_id: requestId },
+  )
+
+  if (error) throw error
 }
 
 export async function replaceVoterSecurityCode(
