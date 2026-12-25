@@ -73,6 +73,10 @@ describe('AccountSubmissionPage', () => {
     accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([batch])
     renderPage()
 
+    expect(screen.queryByLabelText('Optional Notes')).not.toBeInTheDocument()
+    expect(
+      screen.queryByPlaceholderText('Optional account notes'),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByText(/Only email addresses and account metadata/),
     ).not.toBeInTheDocument()
@@ -83,6 +87,15 @@ describe('AccountSubmissionPage', () => {
         .querySelector('img')
         ?.getAttribute('src'),
     ).toBe('/images/mascots/tbo_logo.jpg')
+
+    expect(
+      screen.getByRole('heading', { name: 'Submission History' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        'See account batches submitted by every team member, including admins.',
+      ),
+    ).not.toBeInTheDocument()
 
     const history = await screen.findByRole('table')
     const row = await within(history).findByRole('row', { name: /team_member/ })

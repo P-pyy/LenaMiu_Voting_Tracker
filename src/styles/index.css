@@ -2257,13 +2257,9 @@ input {
   grid-column: 3 / 5;
   grid-row: 1;
 }
-.account-submission-notes-field {
+.account-submission-feedback {
   grid-column: 1 / 4;
   grid-row: 2;
-}
-.account-submission-feedback {
-  grid-column: 1 / -1;
-  grid-row: 3;
 }
 .admin-account-form.account-submission-form .admin-form-field label,
 .admin-account-form.account-submission-form .admin-form-field legend {
@@ -3481,7 +3477,6 @@ input {
   }
   .account-submission-email-field,
   .account-submission-platform-field,
-  .account-submission-notes-field,
   .account-submission-feedback,
   .account-submission-submit {
     grid-column: 1;
@@ -5117,11 +5112,6 @@ input {
   }
   .account-submission-email-field textarea {
     min-height: 68px;
-  }
-  .account-submission-notes-field .account-submission-input-wrap {
-    border: 1px solid #e8bec9;
-    border-radius: 20px;
-    background: #fff8fa;
   }
   .account-submission-input-wrap input,
   .account-submission-email-field textarea {

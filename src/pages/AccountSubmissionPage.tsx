@@ -26,7 +26,6 @@ export default function AccountSubmissionPage() {
   const [platform, setPlatform] = useState<AccountPlatform>('line')
   const [email, setEmail] = useState('')
   const [bulkEmails, setBulkEmails] = useState('')
-  const [notes, setNotes] = useState('')
   const [batches, setBatches] = useState<AccountSubmissionBatch[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -107,11 +106,10 @@ export default function AccountSubmissionPage() {
 
     setSaving(true)
     try {
-      await submitAccountRequests(normalizedEmails, platform, notes.trim())
+      await submitAccountRequests(normalizedEmails, platform, '')
       await refreshRequests()
       setEmail('')
       setBulkEmails('')
-      setNotes('')
       const accountCount = `${normalizedEmails.length} account${normalizedEmails.length === 1 ? '' : 's'}`
       setMessage(
         isAdmin
@@ -246,19 +244,6 @@ export default function AccountSubmissionPage() {
               </div>
             </fieldset>
 
-            <div className="admin-form-field account-submission-notes-field">
-              <label htmlFor="member-account-notes">Optional Notes</label>
-              <div className="admin-input-wrap account-submission-input-wrap">
-                <input
-                  id="member-account-notes"
-                  type="text"
-                  placeholder="Optional account notes"
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </div>
-            </div>
-
             <div
               className="admin-form-feedback account-submission-feedback"
               aria-live="polite"
@@ -293,18 +278,17 @@ export default function AccountSubmissionPage() {
 
         <section
           className="member-submission-history"
-          aria-labelledby="team-submissions-title"
+          aria-labelledby="submission-history-title"
         >
           <header className="admin-accounts-heading">
             <div>
-              <h2 id="team-submissions-title">Team Submission History</h2>
-              <p>See account batches submitted by every team member, including admins.</p>
+              <h2 id="submission-history-title">Submission History</h2>
             </div>
             <strong>
               {batches.length} submission{batches.length === 1 ? '' : 's'}
             </strong>
           </header>
-          {loading && <p role="status">Loading team submission history…</p>}
+          {loading && <p role="status">Loading submission history…</p>}
           {!loading && historyError && (
             <p className="dashboard-data-error" role="alert">
               {historyError}
