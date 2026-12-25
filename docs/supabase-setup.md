@@ -19,6 +19,9 @@ After the project is ready, open **SQL Editor** and run these files in order:
 9. [`supabase/migrations/202612250005_persistent_activity_counts.sql`](../supabase/migrations/202612250005_persistent_activity_counts.sql)
 10. [`supabase/migrations/202612250006_realtime_application_data.sql`](../supabase/migrations/202612250006_realtime_application_data.sql)
 11. [`supabase/migrations/202612250007_leaderboard_vote_baselines.sql`](../supabase/migrations/202612250007_leaderboard_vote_baselines.sql)
+12. [`supabase/migrations/202612250008_leaderboard_submission_baselines.sql`](../supabase/migrations/202612250008_leaderboard_submission_baselines.sql)
+13. [`supabase/migrations/202612250009_member_presence.sql`](../supabase/migrations/202612250009_member_presence.sql)
+14. [`supabase/migrations/202612250010_admin_vote_history_emails.sql`](../supabase/migrations/202612250010_admin_vote_history_emails.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -29,6 +32,8 @@ The ninth adds persistent TBO and LINE account-submission totals and exposes eac
 The tenth adds profiles, voter registration requests, account totals, and vote/submission history to the Realtime publication. RLS policies still control which authenticated users can receive each table's events.
 
 The eleventh adds read-only, email-free historical vote totals to the leaderboard. These undated totals appear in every leaderboard period and are combined with new dated votes for the same X username. The voter dashboard's TBO and LINE summaries show account submissions and votes for the Asia/Manila calendar day. The TBO total combines the live completed-vote aggregate with imported leaderboard baselines; the LINE total is queried from all active LINE account rows, including those used today.
+
+The twelfth adds persistent submitted-account baselines, and the thirteenth adds profile presence timestamps. The fourteenth stores voted Gmail addresses separately from vote events, with admin-only row-level access. Addresses remain available after TBO account deletion and LINE resets. Existing deleted TBO account emails cannot be backfilled because they were not previously retained; addresses can be backfilled only when the account row still exists.
 
 After all migrations succeed, run [`supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql`](../supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql) **once** in SQL Editor to clear practice voting accounts, activity history, and pending registration requests; reset dashboard counters; and import the legacy leaderboard totals. It preserves `profiles` and Supabase Auth users. Rerunning it deletes any account/activity data added since the prior run.
 

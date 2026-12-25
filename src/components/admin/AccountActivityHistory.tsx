@@ -63,6 +63,7 @@ export default function AccountActivityHistory({
               <thead>
                 <tr>
                   <th scope="col">Voter</th>
+                  <th scope="col">Gmail</th>
                   <th scope="col">Platform</th>
                   <th scope="col">Day and time</th>
                 </tr>
@@ -71,6 +72,7 @@ export default function AccountActivityHistory({
                 {recentVotes.map((vote) => (
                   <tr key={`${vote.account_id}-${vote.completed_at}`}>
                     <td>@{vote.member_name}</td>
+                    <td>{vote.email ?? 'Not retained'}</td>
                     <td>{vote.platform === 'tbo' ? 'TBO' : 'LINE'}</td>
                     <td>
                       <time dateTime={vote.completed_at}>

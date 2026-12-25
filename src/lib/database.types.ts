@@ -46,6 +46,12 @@ type VotingAccountVoteHistoryRow = {
   completed_at: string
 }
 
+type VotingAccountVoteHistoryEmailRow = {
+  account_id: string
+  completed_at: string
+  email: string
+}
+
 type VotingAccountSubmissionHistoryRow = {
   account_id: string
   member_id: string
@@ -165,6 +171,20 @@ export interface Database {
           member_id?: string
           platform?: AccountPlatform
           completed_at?: string
+        }
+        Relationships: []
+      }
+      voting_account_vote_history_emails: {
+        Row: VotingAccountVoteHistoryEmailRow
+        Insert: {
+          account_id: string
+          completed_at: string
+          email: string
+        }
+        Update: {
+          account_id?: string
+          completed_at?: string
+          email?: string
         }
         Relationships: []
       }

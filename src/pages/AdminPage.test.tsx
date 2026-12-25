@@ -250,7 +250,7 @@ describe('AdminPage', () => {
           member_id: 'voter-1',
           member_name: 'team_voter',
           account_id: 'deleted-tbo-account',
-          email: null,
+          email: 'voted-account@gmail.com',
           platform: 'tbo',
           completed_at: '2026-12-23T17:00:00.000Z',
         },
@@ -272,6 +272,7 @@ describe('AdminPage', () => {
     })
 
     expect(within(voteTable).getByText('@team_voter')).toBeInTheDocument()
+    expect(within(voteTable).getByText('voted-account@gmail.com')).toBeInTheDocument()
     expect(within(voteTable).getByText('TBO')).toBeInTheDocument()
     expect(within(voteTable).getByText(/Thu, Dec 24, 2026, 1:00 AM/)).toBeInTheDocument()
     expect(within(submissionTable).getByText('@party_admin')).toBeInTheDocument()
