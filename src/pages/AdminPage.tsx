@@ -1,5 +1,6 @@
 import { BarChart3, Check, Globe, Mail, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import AccountActivityHistory from '../components/admin/AccountActivityHistory'
 import PendingAccountSubmissions from '../components/admin/PendingAccountSubmissions'
@@ -168,6 +169,21 @@ export default function AdminPage() {
       <DashboardSidebar />
 
       <section className="dashboard-main admin-main admin-dashboard-main">
+        <header className="dashboard-mobile-page-heading admin-mobile-page-heading">
+          <div className="admin-mobile-page-copy">
+            <h1>Admin Panel</h1>
+            <p>Voters, accounts &amp; history</p>
+          </div>
+          <Link
+            className="admin-mobile-generator-link"
+            to="/dashboard/admin/bulk-inbox-generator"
+            aria-label="Open Email Generator"
+          >
+            <Mail size={14} aria-hidden="true" />
+            <span>Email Gen</span>
+          </Link>
+        </header>
+
         {accountError && (
           <p className="dashboard-data-error" role="alert">
             {accountError}

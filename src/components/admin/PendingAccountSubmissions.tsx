@@ -156,17 +156,19 @@ export default function PendingAccountSubmissions() {
 
                 return (
                   <tr key={batch.submission_batch_id}>
-                    <td>{submitter}</td>
-                    <td>
+                    <td data-label="Submitted by">{submitter}</td>
+                    <td data-label="Date">
                       <time dateTime={batch.created_at}>
                         {dateTimeFormatter.format(new Date(batch.created_at))}
                       </time>
                     </td>
-                    <td>
+                    <td data-label="Accounts (total / pending)">
                       {batch.total_accounts} submitted ({batch.pending_accounts} pending)
                     </td>
-                    <td>{batch.platform === 'line' ? 'LINE' : 'Thailand Box Office'}</td>
-                    <td>
+                    <td data-label="Platform">
+                      {batch.platform === 'line' ? 'LINE' : 'Thailand Box Office'}
+                    </td>
+                    <td data-label="Review">
                       <div className="account-submission-review-actions">
                         <button
                           className="account-submission-approve"

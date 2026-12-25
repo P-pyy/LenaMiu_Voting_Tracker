@@ -140,6 +140,15 @@ describe('AdminPage', () => {
     ).toBeTruthy()
   })
 
+  it('keeps the existing Email Generator reachable from the mobile dashboard heading', () => {
+    renderAdminPage()
+
+    expect(screen.getByRole('link', { name: 'Open Email Generator' })).toHaveAttribute(
+      'href',
+      '/dashboard/admin/bulk-inbox-generator',
+    )
+  })
+
   it('refreshes database totals and activity history when shared data changes', async () => {
     renderAdminPage()
     await screen.findByText('No completed votes are recorded yet.')
