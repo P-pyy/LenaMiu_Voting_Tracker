@@ -217,12 +217,12 @@ describe('DashboardPage', () => {
     expect(lineTab).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('limits mobile account pages to ten and filters email addresses by search', async () => {
+  it('shows up to twenty accounts per mobile page and filters email addresses by search', async () => {
     const user = userEvent.setup()
     const previousWidth = window.innerWidth
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
     vi.mocked(listVotingAccounts).mockResolvedValue(
-      Array.from({ length: 12 }, (_, index) => ({
+      Array.from({ length: 25 }, (_, index) => ({
         ...tboAccount,
         id: `account-tbo-${index}`,
         email:
@@ -238,8 +238,8 @@ describe('DashboardPage', () => {
         name: 'TBO Gmail account voting',
       })
 
-      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(10)
-      expect(screen.getByText('Showing 1–10 of 12 records')).toBeInTheDocument()
+      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(20)
+      expect(screen.getByText('Showing 1–20 of 25 records')).toBeInTheDocument()
       const emailAddress = tboTable.querySelector('.email-address')
       expect(emailAddress).toHaveTextContent('0123456789012345678…')
       expect(emailAddress?.textContent).toHaveLength(20)
@@ -248,12 +248,16 @@ describe('DashboardPage', () => {
         '012345678901234567890123456789012345@example.com',
       )
 
+      await user.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(5)
+      expect(screen.getByText('Showing 21–25 of 25 records')).toBeInTheDocument()
+
       const search = screen.getByRole('searchbox', {
         name: 'Search TBO email addresses',
       })
-      await user.type(search, 'voter11')
+      await user.type(search, 'voter24')
 
-      expect(await within(tboTable).findByText('voter11@example.com')).toBeInTheDocument()
+      expect(await within(tboTable).findByText('voter24@example.com')).toBeInTheDocument()
       expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(1)
       expect(screen.getByText('Showing 1–1 of 1 records')).toBeInTheDocument()
     } finally {

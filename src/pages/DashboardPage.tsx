@@ -297,7 +297,7 @@ export default function DashboardPage() {
       ? 0
       : mobilePageRows.length
     : maxPlatformRows
-  const pageSize = isMobileViewport ? 10 : rowsPerPage
+  const pageSize = isMobileViewport ? 20 : rowsPerPage
   const totalPages = Math.max(1, Math.ceil(paginationCount / pageSize))
   const safePage = Math.min(page, totalPages)
   const pageStart = (safePage - 1) * pageSize
