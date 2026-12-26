@@ -61,6 +61,7 @@ interface ActiveMembersPanelContentProps {
   onlineMemberIds: Set<string>
   activeMemberCount: number
   presenceNow: number
+  heading: string
 }
 
 function ActiveMembersPanelContent({
@@ -68,6 +69,7 @@ function ActiveMembersPanelContent({
   onlineMemberIds,
   activeMemberCount,
   presenceNow,
+  heading,
 }: ActiveMembersPanelContentProps) {
   const orderedMembers = [...activeMembers].sort((left, right) => {
     const leftOnline =
@@ -95,7 +97,7 @@ function ActiveMembersPanelContent({
   return (
     <>
       <div className="active-members-heading">
-        <h2>Active</h2>
+        <h2>{heading}</h2>
         <span>{activeMemberCount} online</span>
       </div>
       <div className="active-members-list">
@@ -174,7 +176,7 @@ export default function DashboardPage() {
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 640,
   )
-  const [rowsPerPage, setRowsPerPage] = useState(11)
+  const [rowsPerPage, setRowsPerPage] = useState(13)
   const [page, setPage] = useState(1)
   const [accounts, setAccounts] = useState<VotingAccount[]>([])
   const [dailyActivity, setDailyActivity] =
@@ -619,6 +621,7 @@ export default function DashboardPage() {
                     onlineMemberIds={onlineMemberIds}
                     activeMemberCount={activeMemberCount}
                     presenceNow={presenceNow}
+                    heading="Active"
                   />
                 </section>
               )}
@@ -702,7 +705,7 @@ export default function DashboardPage() {
                       setPage(1)
                     }}
                   >
-                    <option value={11}>11</option>
+                    <option value={13}>13</option>
                     <option value={10}>10</option>
                     <option value={20}>20</option>
                     <option value={35}>35</option>
@@ -747,6 +750,7 @@ export default function DashboardPage() {
               onlineMemberIds={onlineMemberIds}
               activeMemberCount={activeMemberCount}
               presenceNow={presenceNow}
+              heading={`Members (${activeMembers.length})`}
             />
           </aside>
         </div>

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -8,7 +8,7 @@ import * as leaderboard from '../services/leaderboard'
 import * as accountSubmissions from '../services/accountSubmissions'
 import * as votingAccounts from '../services/votingAccounts'
 import * as voterRegistrations from '../services/voterRegistrations'
-import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
+import type { LeaderboardVote } from '../services/leaderboard'
 import AdminLoginPage from './AdminLoginPage'
 import AdminPage from './AdminPage'
 
@@ -44,12 +44,10 @@ const zeroSummary = {
 
 function renderAdminPage({
   voteHistory = [],
-  submissionHistory = [],
   removalHistory = [],
   totals = zeroSummary,
 }: {
   voteHistory?: LeaderboardVote[]
-  submissionHistory?: LeaderboardSubmission[]
   removalHistory?: Awaited<ReturnType<typeof votingAccounts.listRemovedVotingAccounts>>
   totals?: typeof zeroSummary
 } = {}) {
@@ -84,7 +82,6 @@ function renderAdminPage({
     },
   )
   vi.spyOn(leaderboard, 'listLeaderboardVotes').mockResolvedValue(voteHistory)
-  vi.spyOn(leaderboard, 'listLeaderboardSubmissions').mockResolvedValue(submissionHistory)
   vi.spyOn(voterRegistrations, 'listPendingVoterRegistrations').mockResolvedValue([])
   vi.spyOn(voterRegistrations, 'listApprovedVoterAccounts').mockResolvedValue([])
   vi.spyOn(accountSubmissions, 'listAccountSubmissionBatches').mockResolvedValue([])
@@ -152,12 +149,14 @@ describe('AdminPage', () => {
     )
   })
 
-  it('refreshes database totals and activity history when shared data changes', async () => {
+  it('refreshes database totals and vote history when shared data changes', async () => {
     renderAdminPage()
     await screen.findByText('No completed votes are recorded yet.')
-    await screen.findByText('No account submissions are recorded yet.')
     expect(
       screen.queryByRole('heading', { name: 'Voting Accounts' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Account Submission History' }),
     ).not.toBeInTheDocument()
 
     vi.mocked(votingAccounts.getVotingAccountSummary).mockResolvedValue({
@@ -175,16 +174,6 @@ describe('AdminPage', () => {
         completed_at: '2026-12-24T00:00:00.000Z',
       },
     ])
-    vi.mocked(leaderboard.listLeaderboardSubmissions).mockResolvedValue([
-      {
-        account_id: 'account-1',
-        member_id: 'admin-1',
-        member_name: 'party_admin',
-        platform: 'line',
-        submitted_at: '2026-12-24T00:00:00.000Z',
-      },
-    ])
-
     await act(async () => {
       realtimeHarness.votingAccountsChanged?.()
     })
@@ -198,11 +187,10 @@ describe('AdminPage', () => {
       '1',
     )
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
-    const submissionTable = await screen.findByRole('table', {
-      name: 'Account submission history',
-    })
-    expect(within(voteTable).getByText('@team_voter')).toBeInTheDocument()
-    expect(within(submissionTable).getByText('@party_admin')).toBeInTheDocument()
+    expect(within(voteTable).getByText(/@team_voter/)).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Account Submission History' }),
+    ).not.toBeInTheDocument()
   })
 
   it('refreshes pending registrations when a request changes in Realtime', async () => {
@@ -271,7 +259,7 @@ describe('AdminPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows persistent vote and admin submission history with Manila day and time', async () => {
+  it('shows persistent vote history with Manila day and time', async () => {
     renderAdminPage({
       totals: {
         total_accounts: 10,
@@ -289,32 +277,21 @@ describe('AdminPage', () => {
           email: 'voted-account@gmail.com',
           platform: 'tbo',
           completed_at: '2026-12-23T17:00:00.000Z',
-        },
-      ],
-      submissionHistory: [
-        {
-          account_id: 'submitted-tbo-account',
-          member_id: 'admin-1',
-          member_name: 'party_admin',
-          platform: 'tbo',
-          submitted_at: '2026-12-23T01:30:00.000Z',
+          member_role: 'admin',
         },
       ],
     })
 
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
-    const submissionTable = await screen.findByRole('table', {
-      name: 'Account submission history',
-    })
 
     expect(within(voteTable).getByText('@team_voter')).toBeInTheDocument()
     expect(within(voteTable).getByText('voted-account@gmail.com')).toBeInTheDocument()
     expect(within(voteTable).getByText('TBO')).toBeInTheDocument()
+    expect(within(voteTable).getByText('Admin')).toBeInTheDocument()
     expect(within(voteTable).getByText(/Thu, Dec 24, 2026, 1:00 AM/)).toBeInTheDocument()
-    expect(within(submissionTable).getByText('@party_admin')).toBeInTheDocument()
     expect(
-      within(submissionTable).getByText(/Wed, Dec 23, 2026, 9:30 AM/),
-    ).toBeInTheDocument()
+      screen.queryByRole('heading', { name: 'Account Submission History' }),
+    ).not.toBeInTheDocument()
     expect(
       screen.getByText('TBO Accounts Submitted').nextElementSibling,
     ).toHaveTextContent('7')
@@ -325,6 +302,54 @@ describe('AdminPage', () => {
       '2',
     )
     expect(screen.getByText('Remaining Votes').nextElementSibling).toHaveTextContent('5')
+  })
+
+  it('filters vote history by member, Manila date, and platform', async () => {
+    renderAdminPage({
+      voteHistory: [
+        {
+          member_id: 'voter-1',
+          member_name: 'team_voter',
+          account_id: 'tbo-account',
+          email: 'tbo@example.com',
+          platform: 'tbo',
+          completed_at: '2026-12-23T17:00:00.000Z',
+        },
+        {
+          member_id: 'voter-1',
+          member_name: 'team_voter',
+          account_id: 'line-account',
+          email: 'line@example.com',
+          platform: 'line',
+          completed_at: '2026-12-24T00:00:00.000Z',
+        },
+        {
+          member_id: 'voter-2',
+          member_name: 'another_voter',
+          account_id: 'other-account',
+          email: 'other@example.com',
+          platform: 'tbo',
+          completed_at: '2026-12-22T16:00:00.000Z',
+        },
+      ],
+    })
+
+    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter votes by member' }), {
+      target: { value: 'voter-1' },
+    })
+    fireEvent.change(screen.getByLabelText('Filter votes by date'), {
+      target: { value: '2026-12-24' },
+    })
+
+    expect(within(voteTable).getByText('tbo@example.com')).toBeInTheDocument()
+    expect(within(voteTable).getByText('line@example.com')).toBeInTheDocument()
+    expect(within(voteTable).queryByText('other@example.com')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'TBO' }))
+
+    expect(within(voteTable).getByText('tbo@example.com')).toBeInTheDocument()
+    expect(within(voteTable).queryByText('line@example.com')).not.toBeInTheDocument()
   })
 
   it('shows removed account, remover, reason, and Manila timestamp in admin history', async () => {

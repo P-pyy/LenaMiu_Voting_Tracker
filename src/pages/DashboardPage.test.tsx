@@ -115,14 +115,24 @@ describe('DashboardPage', () => {
         created_at: '2026-12-24T00:00:00.000Z',
         last_seen_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
       },
+      {
+        id: 'admin-1',
+        x_username: 'siteadmin',
+        display_name: 'Site Admin',
+        created_at: '2026-12-24T00:00:00.000Z',
+        last_seen_at: null,
+      },
     ])
 
     render(<DashboardPage />)
 
     expect(await screen.findByText('@dcislwys7')).toBeInTheDocument()
+    const activeMembers = screen.getByRole('complementary', { name: 'Active members' })
+    expect(activeMembers).toBeInTheDocument()
     expect(
-      screen.getByRole('complementary', { name: 'Active members' }),
+      within(activeMembers).getByRole('heading', { name: 'Members (2)' }),
     ).toBeInTheDocument()
+    expect(within(activeMembers).getByText('@siteadmin')).toBeInTheDocument()
   })
 
   it('orders online members first, then offline members by most recent activity', async () => {
@@ -270,6 +280,44 @@ describe('DashboardPage', () => {
     expect(
       activeTab.closest('.account-panel')?.querySelector('.mobile-active-members-panel'),
     ).not.toBeNull()
+  })
+
+  it('shows thirteen full-email accounts per desktop page by default', async () => {
+    const user = userEvent.setup()
+    const previousWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
+    vi.mocked(listVotingAccounts).mockResolvedValue(
+      Array.from({ length: 25 }, (_, index) => ({
+        ...tboAccount,
+        id: `account-tbo-${index}`,
+        email:
+          index === 0
+            ? '012345678901234567890123456789012345@example.com'
+            : tboAccount.email,
+      })),
+    )
+
+    try {
+      render(<DashboardPage />)
+      const tboTable = await screen.findByRole('table', {
+        name: 'TBO Gmail account voting',
+      })
+
+      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(13)
+      expect(screen.getByText('Showing 1–13 of 25 records')).toBeInTheDocument()
+      expect(
+        within(tboTable).getByText('012345678901234567890123456789012345@example.com'),
+      ).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(12)
+      expect(screen.getByText('Showing 14–25 of 25 records')).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        value: previousWidth,
+      })
+    }
   })
 
   it('shows up to twenty accounts per mobile page and filters email addresses by search', async () => {
@@ -496,27 +544,27 @@ describe('DashboardPage', () => {
   it('removes an account from the dashboard after submitting its reason', async () => {
     const user = userEvent.setup()
     vi.mocked(listVotingAccounts)
-      .mockResolvedValueOnce([tboAccount])
+      .mockResolvedValueOnce([lineAccount])
       .mockResolvedValue([])
 
     render(<DashboardPage />)
-    const tboTable = await screen.findByRole('table', {
-      name: 'TBO Gmail account voting',
+    const lineTable = await screen.findByRole('table', {
+      name: 'LINE Gmail account voting',
     })
     await user.click(
-      within(tboTable).getByRole('button', {
-        name: 'Remove TBO Gmail account tbo@example.com',
+      within(lineTable).getByRole('button', {
+        name: 'Remove LINE Gmail account line@example.com',
       }),
     )
-    const dialog = screen.getByRole('dialog', { name: 'Remove TBO account?' })
+    const dialog = screen.getByRole('dialog', { name: 'Remove LINE account?' })
     await user.click(within(dialog).getByRole('option', { name: 'Wrong password' }))
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() => {
-      expect(removeVotingAccount).toHaveBeenCalledWith('account-tbo', 'wrong_password')
+      expect(removeVotingAccount).toHaveBeenCalledWith('account-line', 'wrong_password')
     })
     expect(
-      await within(tboTable).findByText('No active accounts for this platform.'),
+      await within(lineTable).findByText('No active accounts for this platform.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

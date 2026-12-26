@@ -6,8 +6,8 @@ import AccountActivityHistory from '../components/admin/AccountActivityHistory'
 import PendingAccountSubmissions from '../components/admin/PendingAccountSubmissions'
 import PendingMemberApprovals from '../components/admin/PendingMemberApprovals'
 import ApprovedVoterAccounts from '../components/admin/ApprovedVoterAccounts'
-import { listLeaderboardSubmissions, listLeaderboardVotes } from '../services/leaderboard'
-import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
+import { listLeaderboardVotes } from '../services/leaderboard'
+import type { LeaderboardVote } from '../services/leaderboard'
 import {
   getVotingAccountSummary,
   listRemovedVotingAccounts,
@@ -26,7 +26,6 @@ export default function AdminPage() {
     remaining_votes: 0,
   })
   const [voteHistory, setVoteHistory] = useState<LeaderboardVote[]>([])
-  const [submissionHistory, setSubmissionHistory] = useState<LeaderboardSubmission[]>([])
   const [removalHistory, setRemovalHistory] = useState<RemovedVotingAccount[]>([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState('')
@@ -58,14 +57,12 @@ export default function AdminPage() {
   const refreshHistory = useCallback(async () => {
     const requestId = ++historyRequestIdRef.current
     try {
-      const [votes, submissions, removals] = await Promise.all([
+      const [votes, removals] = await Promise.all([
         listLeaderboardVotes(),
-        listLeaderboardSubmissions(),
         listRemovedVotingAccounts(),
       ])
       if (mountedRef.current && requestId === historyRequestIdRef.current) {
         setVoteHistory(votes)
-        setSubmissionHistory(submissions)
         setRemovalHistory(removals)
         setHistoryError('')
       }
@@ -104,19 +101,14 @@ export default function AdminPage() {
       })
 
     const initialHistoryRequestId = ++historyRequestIdRef.current
-    void Promise.all([
-      listLeaderboardVotes(),
-      listLeaderboardSubmissions(),
-      listRemovedVotingAccounts(),
-    ])
-      .then(([votes, submissions, removals]) => {
+    void Promise.all([listLeaderboardVotes(), listRemovedVotingAccounts()])
+      .then(([votes, removals]) => {
         if (
           !mountedRef.current ||
           initialHistoryRequestId !== historyRequestIdRef.current
         )
           return
         setVoteHistory(votes)
-        setSubmissionHistory(submissions)
         setRemovalHistory(removals)
         setHistoryError('')
       })
@@ -266,7 +258,6 @@ export default function AdminPage() {
 
         <AccountActivityHistory
           votes={voteHistory}
-          submissions={submissionHistory}
           removals={removalHistory}
           loading={historyLoading}
           error={historyError}

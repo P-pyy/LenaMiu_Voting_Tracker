@@ -40,6 +40,11 @@ describe('AccountVoteList', () => {
     expect(
       screen.queryByRole('columnheader', { name: 'Password' }),
     ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', {
+        name: 'Remove TBO Gmail account team@example.com',
+      }),
+    ).not.toBeInTheDocument()
     await user.click(
       screen.getByRole('button', {
         name: 'Mark TBO Gmail vote complete for team@example.com',
@@ -76,6 +81,23 @@ describe('AccountVoteList', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Copied')
   })
 
+  it('shows the full email address when no character limit is configured', () => {
+    const email = 'abcdefghijklmnopqrstuvwxyz@gmail.com'
+    render(
+      <AccountVoteList
+        title="TBO Gmail"
+        totalCount={1}
+        platform="tbo"
+        accounts={[{ ...account, email }]}
+        onCopyEmail={vi.fn().mockResolvedValue(true)}
+        onMarkVoted={vi.fn()}
+        onRemoveAccount={vi.fn().mockResolvedValue(true)}
+      />,
+    )
+
+    expect(screen.getByText(email)).toBeInTheDocument()
+  })
+
   it('removes the inline copy confirmation after one second', async () => {
     vi.useFakeTimers()
     render(
@@ -104,47 +126,7 @@ describe('AccountVoteList', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  it('requires a valid TBO removal reason and submits it with the account id', async () => {
-    const user = userEvent.setup()
-    const onRemoveAccount = vi.fn().mockResolvedValue(true)
-    render(
-      <AccountVoteList
-        title="TBO Gmail"
-        totalCount={1}
-        platform="tbo"
-        accounts={[account]}
-        onCopyEmail={vi.fn().mockResolvedValue(true)}
-        onMarkVoted={vi.fn()}
-        onRemoveAccount={onRemoveAccount}
-      />,
-    )
-
-    await user.click(
-      screen.getByRole('button', { name: 'Remove TBO Gmail account team@example.com' }),
-    )
-    const dialog = screen.getByRole('dialog', { name: 'Remove TBO account?' })
-    expect(dialog.querySelector('.account-removal-platform-icon')).toHaveAttribute(
-      'src',
-      '/images/mascots/tbo_logo.jpg',
-    )
-    expect(
-      within(dialog).getByRole('option', { name: 'Wrong password' }),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByRole('option', { name: 'Already voted' }),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).queryByRole('option', { name: 'Error account' }),
-    ).not.toBeInTheDocument()
-
-    await user.click(within(dialog).getByRole('option', { name: 'Already voted' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
-
-    expect(onRemoveAccount).toHaveBeenCalledWith('account-1', 'already_voted')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('offers LINE-specific reasons and keeps the dialog open when cancelled', async () => {
+  it('offers LINE-specific reasons and submits the selected reason', async () => {
     const user = userEvent.setup()
     const onRemoveAccount = vi.fn().mockResolvedValue(true)
     render(
@@ -177,9 +159,11 @@ describe('AccountVoteList', () => {
       within(dialog).getByRole('option', { name: 'Need a verification code' }),
     ).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await user.click(within(dialog).getByRole('option', { name: 'Wrong password' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+
+    expect(onRemoveAccount).toHaveBeenCalledWith('account-1', 'wrong_password')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(onRemoveAccount).not.toHaveBeenCalled()
   })
 
   it('lets the dialog close control cancel account removal', async () => {
@@ -187,10 +171,10 @@ describe('AccountVoteList', () => {
     const onRemoveAccount = vi.fn().mockResolvedValue(true)
     render(
       <AccountVoteList
-        title="TBO Gmail"
+        title="LINE Gmail"
         totalCount={1}
-        platform="tbo"
-        accounts={[account]}
+        platform="line"
+        accounts={[{ ...account, platform: 'line' }]}
         onCopyEmail={vi.fn().mockResolvedValue(true)}
         onMarkVoted={vi.fn()}
         onRemoveAccount={onRemoveAccount}
@@ -198,7 +182,7 @@ describe('AccountVoteList', () => {
     )
 
     await user.click(
-      screen.getByRole('button', { name: 'Remove TBO Gmail account team@example.com' }),
+      screen.getByRole('button', { name: 'Remove LINE Gmail account team@example.com' }),
     )
     await user.click(screen.getByRole('button', { name: 'Close removal dialog' }))
 
@@ -210,10 +194,10 @@ describe('AccountVoteList', () => {
     const user = userEvent.setup()
     render(
       <AccountVoteList
-        title="TBO Gmail"
+        title="LINE Gmail"
         totalCount={1}
-        platform="tbo"
-        accounts={[account]}
+        platform="line"
+        accounts={[{ ...account, platform: 'line' }]}
         onCopyEmail={vi.fn().mockResolvedValue(true)}
         onMarkVoted={vi.fn()}
         onRemoveAccount={vi.fn().mockResolvedValue(true)}
@@ -221,7 +205,7 @@ describe('AccountVoteList', () => {
     )
 
     await user.click(
-      screen.getByRole('button', { name: 'Remove TBO Gmail account team@example.com' }),
+      screen.getByRole('button', { name: 'Remove LINE Gmail account team@example.com' }),
     )
     const reasonTrigger = screen.getByRole('button', { name: 'Select a reason' })
     reasonTrigger.focus()
@@ -229,10 +213,10 @@ describe('AccountVoteList', () => {
     expect(screen.getByRole('option', { name: 'Wrong password' })).toHaveFocus()
 
     await user.keyboard('{ArrowDown}')
-    expect(screen.getByRole('option', { name: 'Already voted' })).toHaveFocus()
+    expect(screen.getByRole('option', { name: 'Error account' })).toHaveFocus()
     await user.keyboard('{Enter}')
 
-    expect(screen.getByRole('button', { name: 'Already voted' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Error account' })).toBeInTheDocument()
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 })

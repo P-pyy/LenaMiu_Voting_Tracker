@@ -279,7 +279,7 @@ export default function AccountVoteList({
                         >
                           Not Voted
                         </button>
-                        {account.review_status === 'active' && (
+                        {platform === 'line' && account.review_status === 'active' && (
                           <button
                             className="account-remove-button"
                             type="button"

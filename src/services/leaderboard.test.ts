@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getAllTimeLeaderboardVoteTotals,
+  listLeaderboardVotes,
   listLeaderboardSubmissions,
   listLeaderboardVoteBaselines,
 } from './leaderboard'
@@ -55,6 +56,49 @@ describe('listLeaderboardSubmissions', () => {
     expect(supabaseMock.select).toHaveBeenCalledWith(
       'member_id, member_name, submitted_at, platform, account_id',
     )
+  })
+})
+
+describe('listLeaderboardVotes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('attaches voter roles from profiles for the admin history labels', async () => {
+    const votes = [
+      {
+        member_id: 'member-1',
+        member_name: 'first_member',
+        account_id: 'account-1',
+        email: 'first@example.com',
+        platform: 'tbo',
+        completed_at: '2026-06-12T10:00:00.000Z',
+      },
+    ]
+    const historyRange = vi.fn().mockResolvedValue({ data: votes, error: null })
+    const historyOrder = vi.fn()
+    const historySelect = vi.fn()
+    const historyQuery = {
+      select: historySelect,
+      order: historyOrder,
+      range: historyRange,
+    }
+    historySelect.mockReturnValue(historyQuery)
+    historyOrder.mockReturnValue(historyQuery)
+
+    const profileRows = [{ id: 'member-1', role: 'admin' }]
+    const profilesSelect = vi.fn().mockResolvedValue({ data: profileRows, error: null })
+    const profilesQuery = { select: profilesSelect }
+    supabaseMock.from.mockImplementation((table: string) =>
+      table === 'admin_leaderboard_votes' ? historyQuery : profilesQuery,
+    )
+
+    await expect(listLeaderboardVotes()).resolves.toEqual([
+      { ...votes[0], member_role: 'admin' },
+    ])
+    expect(supabaseMock.from).toHaveBeenCalledWith('admin_leaderboard_votes')
+    expect(supabaseMock.from).toHaveBeenCalledWith('profiles')
+    expect(profilesSelect).toHaveBeenCalledWith('id, role')
   })
 })
 

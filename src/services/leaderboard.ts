@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { AccountPlatform } from '../types/dashboard'
+import type { AccountPlatform, MemberRole } from '../types/dashboard'
 import {
   getLeaderboardVoteBaselineTotals,
   type LeaderboardVoteTotals,
@@ -15,6 +15,7 @@ export interface LeaderboardVote {
   email: string | null
   platform: AccountPlatform
   completed_at: string
+  member_role?: MemberRole | null
 }
 
 export interface LeaderboardVoteActivity {
@@ -139,7 +140,21 @@ export async function listLeaderboardVotes(): Promise<LeaderboardVote[]> {
           vote.completed_at !== null,
       ),
     )
-    if (data.length < HISTORY_PAGE_SIZE) return votes
+    if (data.length < HISTORY_PAGE_SIZE) {
+      if (votes.length === 0) return votes
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, role')
+
+      if (profilesError) throw profilesError
+
+      const memberRoles = new Map(profiles.map((profile) => [profile.id, profile.role]))
+      return votes.map((vote) => ({
+        ...vote,
+        member_role: memberRoles.get(vote.member_id) ?? null,
+      }))
+    }
   }
 }
 

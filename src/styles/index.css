@@ -1307,12 +1307,23 @@ input {
   background: rgba(255, 255, 255, 0.58);
 }
 @media (min-width: 641px) {
+  html:has(.dashboard-page),
+  body:has(.dashboard-page) {
+    scrollbar-width: none;
+  }
+  html:has(.dashboard-page)::-webkit-scrollbar,
+  body:has(.dashboard-page)::-webkit-scrollbar,
+  .dashboard-page .account-table-wrap::-webkit-scrollbar {
+    display: none;
+  }
   .dashboard-page .account-table-wrap {
+    scrollbar-width: none;
     border: 1px solid #f1d8e4;
     border-radius: 12px;
     background: #fff;
   }
   .dashboard-page .account-table {
+    min-width: 0;
     border-spacing: 0;
   }
   .dashboard-page .account-table td {
@@ -1322,18 +1333,33 @@ input {
   .dashboard-page .account-table tbody tr + tr td {
     border-top: 1px solid #f1d8e4;
   }
+  .dashboard-page .active-members-list {
+    scrollbar-color: #e8bec9 transparent;
+    scrollbar-width: thin;
+  }
+  .dashboard-page .active-members-list::-webkit-scrollbar {
+    width: 3px;
+  }
+  .dashboard-page .active-members-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .dashboard-page .active-members-list::-webkit-scrollbar-thumb {
+    min-height: 8px;
+    max-height: 16px;
+    border-radius: 999px;
+    background: #e8bec9;
+  }
 }
 .email-cell {
   display: grid;
-  grid-template-columns: 20px 131px 100px;
+  grid-template-columns: 20px minmax(0, 1fr) 150px;
   align-items: center;
   gap: 7px;
 }
 .email-address {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .copy-control {
   display: flex;
@@ -1809,6 +1835,13 @@ input {
 .admin-history-panel[aria-labelledby='removed-account-history-title'] {
   grid-column: 1 / -1;
 }
+.admin-vote-history-panel {
+  grid-column: 1 / -1;
+  min-height: 0;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: none;
+}
 .admin-history-heading {
   display: flex;
   align-items: flex-start;
@@ -1835,6 +1868,111 @@ input {
   color: #8f4380;
   background: #f8e7eb;
   font-size: 11px;
+}
+.admin-vote-history-heading {
+  align-items: center;
+  margin-bottom: 9px;
+}
+.admin-vote-history-title,
+.admin-vote-history-title h2 {
+  display: flex;
+  align-items: center;
+}
+.admin-vote-history-title {
+  min-width: 0;
+  gap: 6px;
+}
+.admin-vote-history-title h2 {
+  gap: 5px;
+  color: #56333f;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.admin-vote-history-title h2 svg {
+  color: #b04779;
+}
+.admin-vote-history-count {
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: #a34072;
+  background: #fde7f0;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.admin-vote-history-filters {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.admin-vote-history-filter {
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #f1d8e2;
+  border-radius: 999px;
+  padding: 0 6px;
+  color: #8a4267;
+  background: #fffafd;
+}
+.admin-vote-history-filter select,
+.admin-vote-history-filter input {
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #704755;
+  background: transparent;
+  font: inherit;
+  font-size: 8px;
+}
+.admin-vote-history-filter select {
+  width: 48px;
+  appearance: none;
+  cursor: pointer;
+}
+.admin-vote-date-filter input {
+  width: 73px;
+  color-scheme: light;
+  cursor: pointer;
+}
+.admin-vote-date-filter input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  cursor: pointer;
+}
+.admin-vote-platform-filters {
+  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid #f1d8e2;
+  border-radius: 999px;
+  padding: 2px;
+  background: #fffafd;
+}
+.admin-vote-platform-filters button {
+  min-height: 16px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 7px;
+  color: #704755;
+  background: transparent;
+  font: inherit;
+  font-size: 7px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-vote-platform-filters button.is-selected {
+  color: #fff;
+  background: #a70d5e;
+}
+.admin-vote-history-filter:focus-within,
+.admin-vote-platform-filters button:focus-visible {
+  outline: 2px solid rgba(176, 71, 121, 0.42);
+  outline-offset: 2px;
 }
 .admin-history-table-wrap {
   max-height: 330px;
@@ -1878,6 +2016,72 @@ input {
 .admin-history-table td:last-child {
   color: #76666c;
   white-space: nowrap;
+}
+.admin-vote-history-table-wrap {
+  max-height: 220px;
+  border-radius: 8px;
+}
+.admin-vote-history-table {
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: 8px;
+}
+.admin-vote-history-table th {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 7px;
+}
+.admin-vote-history-table td {
+  height: 25px;
+  padding: 4px 8px;
+  background: #fff;
+}
+.admin-vote-history-table th:nth-child(1),
+.admin-vote-history-table td:nth-child(1) {
+  width: 23%;
+}
+.admin-vote-voter-cell {
+  white-space: nowrap;
+}
+.admin-vote-member-badge {
+  margin-left: 5px;
+  border-radius: 999px;
+  padding: 2px 5px;
+  color: #a34072;
+  background: #fde7f0;
+  font-size: 6px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.admin-vote-history-table th:nth-child(2),
+.admin-vote-history-table td:nth-child(2) {
+  width: 39%;
+  overflow-wrap: anywhere;
+}
+.admin-vote-history-table th:nth-child(3),
+.admin-vote-history-table td:nth-child(3) {
+  width: 10%;
+}
+.admin-vote-history-table th:nth-child(4),
+.admin-vote-history-table td:nth-child(4) {
+  width: 28%;
+}
+.admin-vote-platform-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 6px;
+  color: #a34072;
+  background: #fde7f0;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+}
+.admin-vote-platform-tag[data-platform='line'] {
+  color: #367c51;
+  background: #e4f4e7;
 }
 .admin-history-empty {
   margin: 16px 0 4px;
@@ -5694,6 +5898,15 @@ input {
   .admin-dashboard-main .admin-history-table-wrap {
     max-height: 170px;
   }
+  .admin-dashboard-main .admin-vote-history-panel {
+    min-height: 0;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: none;
+  }
+  .admin-dashboard-main .admin-vote-history-table-wrap {
+    max-height: 220px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -6062,53 +6275,55 @@ input {
     white-space: normal;
   }
 
-  .admin-dashboard-main
-    .admin-history-panel[aria-labelledby='vote-history-title']
-    .admin-history-table
-    tbody
-    td:first-child,
-  .admin-dashboard-main
-    .admin-history-panel[aria-labelledby='vote-history-title']
-    .admin-history-table
-    tbody
-    td:nth-child(2) {
-    grid-column: 1 / -1;
+  .admin-dashboard-main .admin-vote-history-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
-  .admin-dashboard-main
-    .admin-history-panel[aria-labelledby='submission-history-title']
-    .admin-history-table
-    tbody
-    td:first-child {
-    grid-column: 1;
-    grid-row: 1;
-    font-weight: 700;
+  .admin-dashboard-main .admin-vote-history-filters {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
   }
 
-  .admin-dashboard-main
-    .admin-history-panel[aria-labelledby='submission-history-title']
-    .admin-history-table
-    tbody
-    td:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    justify-self: end;
-    border-radius: 999px;
-    padding: 3px 10px;
-    color: #a10b5f;
-    background: #fde8f2;
-    font-size: 10px;
-    font-weight: 700;
+  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table-wrap {
+    max-height: 330px;
   }
 
-  .admin-dashboard-main
-    .admin-history-panel[aria-labelledby='submission-history-title']
-    .admin-history-table
-    tbody
-    td:last-child {
-    grid-column: 1;
-    grid-row: 2;
+  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table {
+    min-width: 480px;
+    display: table;
+  }
+
+  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table tbody {
+    display: table-row-group;
+  }
+
+  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table tbody tr {
+    display: table-row;
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table tbody td {
+    height: 25px;
+    border: 0;
+    border-bottom: 1px solid rgba(232, 139, 184, 0.2);
+    padding: 4px 8px;
+    background: #fff;
+    white-space: normal;
   }
 }
 
