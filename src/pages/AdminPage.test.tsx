@@ -45,10 +45,12 @@ const zeroSummary = {
 function renderAdminPage({
   voteHistory = [],
   submissionHistory = [],
+  removalHistory = [],
   totals = zeroSummary,
 }: {
   voteHistory?: LeaderboardVote[]
   submissionHistory?: LeaderboardSubmission[]
+  removalHistory?: Awaited<ReturnType<typeof votingAccounts.listRemovedVotingAccounts>>
   totals?: typeof zeroSummary
 } = {}) {
   realtimeHarness.pendingRegistrationsChanged = null
@@ -74,6 +76,7 @@ function renderAdminPage({
     signOut,
   }
   vi.spyOn(votingAccounts, 'getVotingAccountSummary').mockResolvedValue(totals)
+  vi.spyOn(votingAccounts, 'listRemovedVotingAccounts').mockResolvedValue(removalHistory)
   vi.spyOn(votingAccounts, 'subscribeToVotingAccountChanges').mockImplementation(
     (onChange) => {
       realtimeHarness.votingAccountsChanged = onChange
@@ -322,5 +325,30 @@ describe('AdminPage', () => {
       '2',
     )
     expect(screen.getByText('Remaining Votes').nextElementSibling).toHaveTextContent('5')
+  })
+
+  it('shows removed account, remover, reason, and Manila timestamp in admin history', async () => {
+    renderAdminPage({
+      removalHistory: [
+        {
+          id: 'removal-1',
+          account_id: 'removed-account',
+          email: 'removed@example.com',
+          platform: 'line',
+          removed_by_username: 'party_admin',
+          reason: 'verification_code_required',
+          removed_at: '2026-12-23T17:00:00.000Z',
+        },
+      ],
+    })
+
+    const table = await screen.findByRole('table', {
+      name: 'Removed account history',
+    })
+    expect(within(table).getByText('@party_admin')).toBeInTheDocument()
+    expect(within(table).getByText('removed@example.com')).toBeInTheDocument()
+    expect(within(table).getByText('LINE')).toBeInTheDocument()
+    expect(within(table).getByText('Need a verification code')).toBeInTheDocument()
+    expect(within(table).getByText(/Thu, Dec 24, 2026, 1:00 AM/)).toBeInTheDocument()
   })
 })

@@ -87,6 +87,18 @@ type VotingAccountSubmissionHistoryRow = {
   submitted_at: string
 }
 
+type VotingAccountRemovalHistoryRow = {
+  id: string
+  account_id: string
+  email: string
+  platform: AccountPlatform
+  removed_by: string | null
+  removed_by_username: string
+  reason:
+    'wrong_password' | 'already_voted' | 'error_account' | 'verification_code_required'
+  removed_at: string
+}
+
 type LeaderboardVoteBaselineRow = {
   x_username: string
   tbo_votes: number
@@ -261,6 +273,30 @@ export interface Database {
         }
         Relationships: []
       }
+      voting_account_removal_history: {
+        Row: VotingAccountRemovalHistoryRow
+        Insert: {
+          id?: string
+          account_id: string
+          email: string
+          platform: AccountPlatform
+          removed_by?: string | null
+          removed_by_username: string
+          reason: VotingAccountRemovalHistoryRow['reason']
+          removed_at?: string
+        }
+        Update: {
+          id?: string
+          account_id?: string
+          email?: string
+          platform?: AccountPlatform
+          removed_by?: string | null
+          removed_by_username?: string
+          reason?: VotingAccountRemovalHistoryRow['reason']
+          removed_at?: string
+        }
+        Relationships: []
+      }
       leaderboard_vote_baselines: {
         Row: LeaderboardVoteBaselineRow
         Insert: {
@@ -346,6 +382,13 @@ export interface Database {
       }
       mark_vote_completed: {
         Args: { p_account_id: string }
+        Returns: undefined
+      }
+      remove_voting_account: {
+        Args: {
+          p_account_id: string
+          p_reason: VotingAccountRemovalHistoryRow['reason']
+        }
         Returns: undefined
       }
       refresh_daily_line_votes: {

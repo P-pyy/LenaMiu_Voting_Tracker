@@ -28,6 +28,8 @@ After the project is ready, open **SQL Editor** and run these files in order:
 18. [`supabase/migrations/202612250014_review_account_submission_batches.sql`](../supabase/migrations/202612250014_review_account_submission_batches.sql)
 19. [`supabase/migrations/202612250015_admin_account_submissions_auto_approve.sql`](../supabase/migrations/202612250015_admin_account_submissions_auto_approve.sql)
 20. [`supabase/migrations/202612250016_remove_pending_voter_registration.sql`](../supabase/migrations/202612250016_remove_pending_voter_registration.sql)
+21. [`supabase/migrations/202612260001_submission_batch_reviewer_usernames.sql`](../supabase/migrations/202612260001_submission_batch_reviewer_usernames.sql)
+22. [`supabase/migrations/202612260002_voting_account_removal_history.sql`](../supabase/migrations/202612260002_voting_account_removal_history.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -48,6 +50,8 @@ The sixteenth groups requests into submission batches and exposes a shared, emai
 The seventeenth removes the per-submission email-count cap for member account submissions while preserving email validation, duplicate checks, and approval requirements.
 
 The eighteenth adds atomic accept/reject actions for account-submission batches. The nineteenth automatically approves admin-submitted account batches. The twentieth adds an admin-only function to remove a still-pending voter registration request.
+
+The twenty-first stores the admin usernames who reviewed each account-submission batch. The twenty-second lets approved members remove an available TBO or LINE account with a platform-specific reason. It permanently removes the active account row and records its Gmail address, remover, reason, and timestamp in an admin-only history. The history timestamp is shown in Asia/Manila time.
 
 After all migrations succeed, run [`supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql`](../supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql) **once** in SQL Editor to clear practice voting accounts, activity history, and pending registration requests; reset dashboard counters; and import the legacy leaderboard totals. It preserves `profiles` and Supabase Auth users. Rerunning it deletes any account/activity data added since the prior run.
 

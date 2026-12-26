@@ -1,12 +1,16 @@
 import type {
   AccountPlatform,
+  AccountRemovalReason,
   AccountReviewStatus,
+  RemovedVotingAccount,
   VotingAccount,
   VotingAccountSummary,
   VotingAccountTotals,
 } from '../types/dashboard'
 import { supabase } from '../lib/supabase'
 import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './realtime'
+
+const REMOVAL_HISTORY_PAGE_SIZE = 500
 
 function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured for this application.')
@@ -238,6 +242,7 @@ export function subscribeToVotingAccountChanges(
       'voting_account_totals',
       'voting_account_vote_history',
       'voting_account_submission_history',
+      'voting_account_removal_history',
       'leaderboard_vote_baselines',
     ],
     onChange,
@@ -265,4 +270,35 @@ export async function markVoteCompleted(id: string): Promise<void> {
   })
 
   if (error) throw error
+}
+
+export async function removeVotingAccount(
+  id: string,
+  reason: AccountRemovalReason,
+): Promise<void> {
+  const client = requireSupabase()
+  const { error } = await client.rpc('remove_voting_account', {
+    p_account_id: id,
+    p_reason: reason,
+  })
+
+  if (error) throw error
+}
+
+export async function listRemovedVotingAccounts(): Promise<RemovedVotingAccount[]> {
+  const client = requireSupabase()
+  const removals: RemovedVotingAccount[] = []
+
+  for (let offset = 0; ; offset += REMOVAL_HISTORY_PAGE_SIZE) {
+    const { data, error } = await client
+      .from('voting_account_removal_history')
+      .select('id, account_id, email, platform, removed_by_username, reason, removed_at')
+      .order('removed_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + REMOVAL_HISTORY_PAGE_SIZE - 1)
+
+    if (error) throw error
+    removals.push(...data)
+    if (data.length < REMOVAL_HISTORY_PAGE_SIZE) return removals
+  }
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AccountVoteList from './AccountVoteList'
@@ -29,6 +29,7 @@ describe('AccountVoteList', () => {
         accounts={[account]}
         onCopyEmail={vi.fn().mockResolvedValue(true)}
         onMarkVoted={onMarkVoted}
+        onRemoveAccount={vi.fn().mockResolvedValue(true)}
       />,
     )
 
@@ -61,6 +62,7 @@ describe('AccountVoteList', () => {
         accounts={[{ ...account, platform }]}
         onCopyEmail={onCopyEmail}
         onMarkVoted={vi.fn()}
+        onRemoveAccount={vi.fn().mockResolvedValue(true)}
       />,
     )
 
@@ -84,6 +86,7 @@ describe('AccountVoteList', () => {
         accounts={[account]}
         onCopyEmail={vi.fn().mockResolvedValue(true)}
         onMarkVoted={vi.fn()}
+        onRemoveAccount={vi.fn().mockResolvedValue(true)}
       />,
     )
 
@@ -99,5 +102,75 @@ describe('AccountVoteList', () => {
 
     act(() => vi.advanceTimersByTime(1000))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('requires a valid TBO removal reason and submits it with the account id', async () => {
+    const user = userEvent.setup()
+    const onRemoveAccount = vi.fn().mockResolvedValue(true)
+    render(
+      <AccountVoteList
+        title="TBO Gmail"
+        totalCount={1}
+        platform="tbo"
+        accounts={[account]}
+        onCopyEmail={vi.fn().mockResolvedValue(true)}
+        onMarkVoted={vi.fn()}
+        onRemoveAccount={onRemoveAccount}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove TBO Gmail account team@example.com' }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Remove TBO Gmail account?' })
+    expect(
+      within(dialog).getByRole('option', { name: 'Wrong password' }),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('option', { name: 'Already voted' }),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('option', { name: 'Error account' }),
+    ).not.toBeInTheDocument()
+
+    await user.selectOptions(within(dialog).getByLabelText('Reason'), 'already_voted')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove account' }))
+
+    expect(onRemoveAccount).toHaveBeenCalledWith('account-1', 'already_voted')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers LINE-specific reasons and keeps the dialog open when cancelled', async () => {
+    const user = userEvent.setup()
+    const onRemoveAccount = vi.fn().mockResolvedValue(true)
+    render(
+      <AccountVoteList
+        title="LINE Gmail"
+        totalCount={1}
+        platform="line"
+        accounts={[{ ...account, platform: 'line' }]}
+        onCopyEmail={vi.fn().mockResolvedValue(true)}
+        onMarkVoted={vi.fn()}
+        onRemoveAccount={onRemoveAccount}
+      />,
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove LINE Gmail account team@example.com' }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Remove LINE Gmail account?' })
+    expect(
+      within(dialog).getByRole('option', { name: 'Wrong password' }),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('option', { name: 'Error account' }),
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('option', { name: 'Need a verification code' }),
+    ).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onRemoveAccount).not.toHaveBeenCalled()
   })
 })

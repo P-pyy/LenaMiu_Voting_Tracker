@@ -1,8 +1,32 @@
 export type AccountPlatform = 'tbo' | 'line'
 export type AccountReviewStatus = 'pending' | 'active' | 'rejected'
+export type AccountRemovalReason =
+  'wrong_password' | 'already_voted' | 'error_account' | 'verification_code_required'
 export type AccountSubmissionStatus = 'pending' | 'approved' | 'rejected'
 export type MemberRole = 'member' | 'admin'
 export type VoterRegistrationStatus = 'pending' | 'verified'
+
+export const accountRemovalReasons: Record<
+  AccountPlatform,
+  readonly { value: AccountRemovalReason; label: string }[]
+> = {
+  tbo: [
+    { value: 'wrong_password', label: 'Wrong password' },
+    { value: 'already_voted', label: 'Already voted' },
+  ],
+  line: [
+    { value: 'wrong_password', label: 'Wrong password' },
+    { value: 'error_account', label: 'Error account' },
+    { value: 'verification_code_required', label: 'Need a verification code' },
+  ],
+}
+
+export const accountRemovalReasonLabels: Record<AccountRemovalReason, string> = {
+  wrong_password: 'Wrong password',
+  already_voted: 'Already voted',
+  error_account: 'Error account',
+  verification_code_required: 'Need a verification code',
+}
 
 export interface VotingAccount {
   id: string
@@ -12,6 +36,16 @@ export interface VotingAccount {
   vote_completed: boolean
   notes: string
   created_at: string
+}
+
+export interface RemovedVotingAccount {
+  id: string
+  account_id: string
+  email: string
+  platform: AccountPlatform
+  removed_by_username: string
+  reason: AccountRemovalReason
+  removed_at: string
 }
 
 export interface VotingAccountTotals {

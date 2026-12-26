@@ -1,8 +1,11 @@
 import type { LeaderboardSubmission, LeaderboardVote } from '../../services/leaderboard'
+import type { RemovedVotingAccount } from '../../types/dashboard'
+import { accountRemovalReasonLabels } from '../../types/dashboard'
 
 interface AccountActivityHistoryProps {
   votes: LeaderboardVote[]
   submissions: LeaderboardSubmission[]
+  removals: RemovedVotingAccount[]
   loading: boolean
   error: string
 }
@@ -25,6 +28,7 @@ const newestFirst = (left: string, right: string) =>
 export default function AccountActivityHistory({
   votes,
   submissions,
+  removals,
   loading,
   error,
 }: AccountActivityHistoryProps) {
@@ -33,6 +37,9 @@ export default function AccountActivityHistory({
   )
   const recentSubmissions = [...submissions].sort((left, right) =>
     newestFirst(left.submitted_at, right.submitted_at),
+  )
+  const recentRemovals = [...removals].sort((left, right) =>
+    newestFirst(left.removed_at, right.removed_at),
   )
 
   return (
@@ -125,6 +132,61 @@ export default function AccountActivityHistory({
                     <td>
                       <time dateTime={submission.submitted_at}>
                         {formatDateTime(submission.submitted_at)}
+                      </time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section
+        className="admin-history-panel"
+        aria-labelledby="removed-account-history-title"
+      >
+        <header className="admin-history-heading">
+          <div>
+            <h2 id="removed-account-history-title">Removed Account History</h2>
+            <p>
+              Removed Gmail addresses, reasons, and who removed them. Times are shown in
+              Asia/Manila.
+            </p>
+          </div>
+          <strong>{recentRemovals.length}</strong>
+        </header>
+        {loading && <p role="status">Loading removed account history…</p>}
+        {error && (
+          <p className="dashboard-data-error" role="alert">
+            {error}
+          </p>
+        )}
+        {!loading && !error && recentRemovals.length === 0 && (
+          <p className="admin-history-empty">No accounts have been removed.</p>
+        )}
+        {!loading && !error && recentRemovals.length > 0 && (
+          <div className="admin-history-table-wrap">
+            <table className="admin-history-table" aria-label="Removed account history">
+              <thead>
+                <tr>
+                  <th scope="col">Removed by</th>
+                  <th scope="col">Gmail</th>
+                  <th scope="col">Platform</th>
+                  <th scope="col">Reason</th>
+                  <th scope="col">Day and time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentRemovals.map((removal) => (
+                  <tr key={removal.id}>
+                    <td>@{removal.removed_by_username}</td>
+                    <td>{removal.email}</td>
+                    <td>{removal.platform === 'tbo' ? 'TBO' : 'LINE'}</td>
+                    <td>{accountRemovalReasonLabels[removal.reason]}</td>
+                    <td>
+                      <time dateTime={removal.removed_at}>
+                        {formatDateTime(removal.removed_at)}
                       </time>
                     </td>
                   </tr>

@@ -9,12 +9,13 @@ import {
   getDailyVotingAccountActivity,
   listVotingAccounts,
   markVoteCompleted,
+  removeVotingAccount,
   scheduleDailyLineVoteRefresh,
   scheduleDailyVotingActivityRefresh,
   subscribeToVotingAccountChanges,
 } from '../services/votingAccounts'
 import type { DailyVotingAccountActivity } from '../services/votingAccounts'
-import type { VotingAccount } from '../types/dashboard'
+import type { AccountRemovalReason, VotingAccount } from '../types/dashboard'
 import type { ApprovedVoterAccount } from '../types/dashboard'
 import {
   listApprovedVoterAccounts,
@@ -348,6 +349,30 @@ export default function DashboardPage() {
     }
   }
 
+  const removeAccount = async (
+    id: string,
+    reason: AccountRemovalReason,
+  ): Promise<boolean> => {
+    const account = accounts.find((entry) => entry.id === id)
+    if (!account || account.vote_completed) return false
+
+    setActionError('')
+    try {
+      await removeVotingAccount(id, reason)
+      setAccounts((current) => current.filter((entry) => entry.id !== id))
+      await refreshAccounts()
+      return true
+    } catch (removeFailure: unknown) {
+      await refreshAccounts()
+      setActionError(
+        removeFailure instanceof Error
+          ? removeFailure.message
+          : 'Unable to remove the voting account.',
+      )
+      return false
+    }
+  }
+
   const copyEmail = async (email: string): Promise<boolean> => {
     setActionError('')
     try {
@@ -517,6 +542,7 @@ export default function DashboardPage() {
                       }
                       onCopyEmail={copyEmail}
                       onMarkVoted={(id) => void markVoted(id)}
+                      onRemoveAccount={removeAccount}
                     />
                     <AccountVoteList
                       title="LINE Gmail"
@@ -531,6 +557,7 @@ export default function DashboardPage() {
                       }
                       onCopyEmail={copyEmail}
                       onMarkVoted={(id) => void markVoted(id)}
+                      onRemoveAccount={removeAccount}
                     />
                   </div>
                 )}

@@ -8,6 +8,7 @@ import {
   getDailyVotingAccountActivity,
   listVotingAccounts,
   markVoteCompleted,
+  removeVotingAccount,
 } from '../services/votingAccounts'
 import { listApprovedVoterAccounts } from '../services/voterRegistrations'
 
@@ -39,6 +40,7 @@ vi.mock('../services/votingAccounts', () => ({
   getDailyVotingAccountActivity: vi.fn(),
   listVotingAccounts: vi.fn(),
   markVoteCompleted: vi.fn(),
+  removeVotingAccount: vi.fn(),
   scheduleDailyLineVoteRefresh: vi.fn(() => vi.fn()),
   scheduleDailyVotingActivityRefresh: vi.fn(() => vi.fn()),
   subscribeToVotingAccountChanges: vi.fn((onChange: () => void) => {
@@ -80,6 +82,7 @@ describe('DashboardPage', () => {
       line: 0,
     })
     vi.mocked(markVoteCompleted).mockResolvedValue()
+    vi.mocked(removeVotingAccount).mockResolvedValue()
     vi.mocked(listApprovedVoterAccounts).mockResolvedValue([])
   })
 
@@ -436,5 +439,33 @@ describe('DashboardPage', () => {
       finishVote?.()
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
+  })
+
+  it('removes an account from the dashboard after submitting its reason', async () => {
+    const user = userEvent.setup()
+    vi.mocked(listVotingAccounts)
+      .mockResolvedValueOnce([tboAccount])
+      .mockResolvedValue([])
+
+    render(<DashboardPage />)
+    const tboTable = await screen.findByRole('table', {
+      name: 'TBO Gmail account voting',
+    })
+    await user.click(
+      within(tboTable).getByRole('button', {
+        name: 'Remove TBO Gmail account tbo@example.com',
+      }),
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Remove TBO Gmail account?' })
+    await user.selectOptions(within(dialog).getByLabelText('Reason'), 'wrong_password')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove account' }))
+
+    await waitFor(() => {
+      expect(removeVotingAccount).toHaveBeenCalledWith('account-tbo', 'wrong_password')
+    })
+    expect(
+      await within(tboTable).findByText('No active accounts for this platform.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

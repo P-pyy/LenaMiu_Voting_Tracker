@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getDailyVotingAccountActivity,
   getVotingAccountSummary,
+  listRemovedVotingAccounts,
   listVotingAccounts,
   scheduleDailyVotingActivityRefresh,
   scheduleDailyLineVoteRefresh,
   subscribeToVotingAccountChanges,
   submitVotingAccounts,
+  removeVotingAccount,
 } from './votingAccounts'
 import { subscribeToRealtimeChanges } from './realtime'
 
@@ -202,11 +204,58 @@ describe('votingAccounts', () => {
         'voting_account_totals',
         'voting_account_vote_history',
         'voting_account_submission_history',
+        'voting_account_removal_history',
         'leaderboard_vote_baselines',
       ],
       onChange,
       onStatusChange,
     )
+  })
+
+  it('removes accounts through the audited database function', async () => {
+    await removeVotingAccount('account-1', 'wrong_password')
+
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('remove_voting_account', {
+      p_account_id: 'account-1',
+      p_reason: 'wrong_password',
+    })
+  })
+
+  it('loads all removed account history newest-first in pages', async () => {
+    const removal = {
+      id: 'removal-1',
+      account_id: 'account-1',
+      email: 'account@example.com',
+      platform: 'line' as const,
+      removed_by_username: 'member',
+      reason: 'wrong_password' as const,
+      removed_at: '2026-12-24T00:00:00.000Z',
+    }
+    const query = {
+      select: vi.fn(),
+      order: vi.fn(),
+      range: vi.fn(),
+    }
+    query.select.mockReturnValue(query)
+    query.order.mockReturnValue(query)
+    query.range
+      .mockResolvedValueOnce({
+        data: Array.from({ length: 500 }, (_, index) => ({
+          ...removal,
+          id: `removal-${index}`,
+        })),
+        error: null,
+      })
+      .mockResolvedValueOnce({ data: [removal], error: null })
+    supabaseMock.from.mockReturnValue(query)
+
+    const result = await listRemovedVotingAccounts()
+    expect(result).toHaveLength(501)
+    expect(supabaseMock.from).toHaveBeenCalledWith('voting_account_removal_history')
+    expect(query.order).toHaveBeenCalledWith('removed_at', { ascending: false })
+    expect(query.order).toHaveBeenCalledWith('id', { ascending: false })
+    expect(query.range).toHaveBeenNthCalledWith(1, 0, 499)
+    expect(query.range).toHaveBeenNthCalledWith(2, 500, 999)
   })
 
   it('schedules the LINE vote reset at 1 a.m. Manila time', () => {

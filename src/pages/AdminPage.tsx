@@ -10,10 +10,11 @@ import { listLeaderboardSubmissions, listLeaderboardVotes } from '../services/le
 import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
 import {
   getVotingAccountSummary,
+  listRemovedVotingAccounts,
   scheduleDailyLineVoteRefresh,
   subscribeToVotingAccountChanges,
 } from '../services/votingAccounts'
-import type { VotingAccountSummary } from '../types/dashboard'
+import type { RemovedVotingAccount, VotingAccountSummary } from '../types/dashboard'
 
 export default function AdminPage() {
   const [accountSummary, setAccountSummary] = useState<VotingAccountSummary>({
@@ -26,6 +27,7 @@ export default function AdminPage() {
   })
   const [voteHistory, setVoteHistory] = useState<LeaderboardVote[]>([])
   const [submissionHistory, setSubmissionHistory] = useState<LeaderboardSubmission[]>([])
+  const [removalHistory, setRemovalHistory] = useState<RemovedVotingAccount[]>([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState('')
   const [accountError, setAccountError] = useState('')
@@ -56,13 +58,15 @@ export default function AdminPage() {
   const refreshHistory = useCallback(async () => {
     const requestId = ++historyRequestIdRef.current
     try {
-      const [votes, submissions] = await Promise.all([
+      const [votes, submissions, removals] = await Promise.all([
         listLeaderboardVotes(),
         listLeaderboardSubmissions(),
+        listRemovedVotingAccounts(),
       ])
       if (mountedRef.current && requestId === historyRequestIdRef.current) {
         setVoteHistory(votes)
         setSubmissionHistory(submissions)
+        setRemovalHistory(removals)
         setHistoryError('')
       }
     } catch (loadFailure: unknown) {
@@ -100,8 +104,12 @@ export default function AdminPage() {
       })
 
     const initialHistoryRequestId = ++historyRequestIdRef.current
-    void Promise.all([listLeaderboardVotes(), listLeaderboardSubmissions()])
-      .then(([votes, submissions]) => {
+    void Promise.all([
+      listLeaderboardVotes(),
+      listLeaderboardSubmissions(),
+      listRemovedVotingAccounts(),
+    ])
+      .then(([votes, submissions, removals]) => {
         if (
           !mountedRef.current ||
           initialHistoryRequestId !== historyRequestIdRef.current
@@ -109,6 +117,7 @@ export default function AdminPage() {
           return
         setVoteHistory(votes)
         setSubmissionHistory(submissions)
+        setRemovalHistory(removals)
         setHistoryError('')
       })
       .catch((loadFailure: unknown) => {
@@ -258,6 +267,7 @@ export default function AdminPage() {
         <AccountActivityHistory
           votes={voteHistory}
           submissions={submissionHistory}
+          removals={removalHistory}
           loading={historyLoading}
           error={historyError}
         />

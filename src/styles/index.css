@@ -1278,7 +1278,7 @@ input {
 }
 .account-table {
   width: 100%;
-  min-width: 400px;
+  min-width: 430px;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0 5px;
@@ -1422,6 +1422,118 @@ input {
   border-color: #e88bb8;
   color: #a84f7a;
   background: #fceaf4;
+}
+.vote-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.account-remove-button {
+  min-height: 30px;
+  border: 1px solid rgba(168, 79, 122, 0.18);
+  border-radius: 9px;
+  padding: 0 8px;
+  color: #a84f7a;
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+.account-remove-button:hover {
+  border-color: #e88bb8;
+  background: #fceaf4;
+}
+.account-remove-button:focus-visible,
+.vote-status-button:focus-visible {
+  outline: 3px solid rgba(168, 79, 122, 0.35);
+  outline-offset: 2px;
+}
+.account-removal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(73, 58, 64, 0.38);
+}
+.account-removal-dialog {
+  width: min(100%, 440px);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 22px;
+  color: var(--color-primary-text);
+  background: var(--color-white);
+  box-shadow: 0 18px 48px rgba(73, 58, 64, 0.2);
+}
+.account-removal-dialog h2 {
+  margin: 0;
+  color: var(--color-primary-text);
+  font-size: 18px;
+}
+.account-removal-dialog p {
+  margin: 10px 0 18px;
+  color: var(--color-secondary-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.account-removal-dialog form {
+  display: grid;
+  gap: 8px;
+}
+.account-removal-dialog label {
+  color: var(--color-primary-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.account-removal-dialog select {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  padding: 0 10px;
+  color: var(--color-primary-text);
+  background: var(--color-white);
+}
+.account-removal-dialog select:focus-visible {
+  outline: 3px solid rgba(168, 79, 122, 0.3);
+  outline-offset: 2px;
+}
+.account-removal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.account-removal-actions button {
+  min-height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.account-removal-cancel {
+  color: var(--color-secondary-text);
+  background: var(--color-white);
+}
+.account-removal-submit {
+  border-color: var(--color-primary-button) !important;
+  color: var(--color-white);
+  background: var(--color-primary-button);
+}
+.account-removal-submit:hover:not(:disabled) {
+  background: var(--color-primary-button-hover);
+}
+.account-removal-actions button:focus-visible {
+  outline: 3px solid rgba(168, 79, 122, 0.35);
+  outline-offset: 2px;
+}
+.account-removal-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .vote-status.is-completed {
   color: #4e9b78;
@@ -1579,6 +1691,9 @@ input {
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 12px 30px rgba(168, 79, 122, 0.06);
 }
+.admin-history-panel[aria-labelledby='removed-account-history-title'] {
+  grid-column: 1 / -1;
+}
 .admin-history-heading {
   display: flex;
   align-items: flex-start;
@@ -1618,6 +1733,10 @@ input {
   color: #493a40;
   font-size: 11px;
   text-align: left;
+}
+.admin-history-panel[aria-labelledby='removed-account-history-title']
+  .admin-history-table {
+  min-width: 640px;
 }
 .admin-history-table th {
   position: sticky;
@@ -2867,6 +2986,10 @@ input {
   }
   .vote-status-button {
     white-space: nowrap;
+  }
+  .account-remove-button {
+    min-height: 32px;
+    padding-inline: 7px;
   }
 }
 .podium-member {
@@ -5756,6 +5879,11 @@ input {
     min-width: 0;
     display: block;
     border-spacing: 0;
+  }
+  .admin-dashboard-main
+    .admin-history-panel[aria-labelledby='removed-account-history-title']
+    .admin-history-table {
+    min-width: 0;
   }
 
   .admin-dashboard-main .admin-history-table tbody {
