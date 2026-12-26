@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -33,23 +33,12 @@ const adminSession: Session = {
   },
 }
 
-const zeroSummary = {
-  total_accounts: 0,
-  tbo_votes_completed: 0,
-  tbo_accounts_submitted: 0,
-  line_accounts_submitted: 0,
-  line_votes_completed: 0,
-  remaining_votes: 0,
-}
-
 function renderAdminPage({
   voteHistory = [],
   removalHistory = [],
-  totals = zeroSummary,
 }: {
   voteHistory?: LeaderboardVote[]
   removalHistory?: Awaited<ReturnType<typeof votingAccounts.listRemovedVotingAccounts>>
-  totals?: typeof zeroSummary
 } = {}) {
   realtimeHarness.pendingRegistrationsChanged = null
   realtimeHarness.approvedVotersChanged = null
@@ -73,7 +62,6 @@ function renderAdminPage({
     signIn: async () => {},
     signOut,
   }
-  vi.spyOn(votingAccounts, 'getVotingAccountSummary').mockResolvedValue(totals)
   vi.spyOn(votingAccounts, 'listRemovedVotingAccounts').mockResolvedValue(removalHistory)
   vi.spyOn(votingAccounts, 'subscribeToVotingAccountChanges').mockImplementation(
     (onChange) => {
@@ -149,9 +137,12 @@ describe('AdminPage', () => {
     )
   })
 
-  it('refreshes database totals and vote history when shared data changes', async () => {
+  it('refreshes vote history when shared account data changes', async () => {
     renderAdminPage()
     await screen.findByText('No completed votes are recorded yet.')
+    expect(
+      screen.queryByRole('region', { name: 'Voting summary' }),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Voting Accounts' }),
     ).not.toBeInTheDocument()
@@ -159,11 +150,6 @@ describe('AdminPage', () => {
       screen.queryByRole('heading', { name: 'Account Submission History' }),
     ).not.toBeInTheDocument()
 
-    vi.mocked(votingAccounts.getVotingAccountSummary).mockResolvedValue({
-      ...zeroSummary,
-      line_votes_completed: 1,
-      remaining_votes: 1,
-    })
     vi.mocked(leaderboard.listLeaderboardVotes).mockResolvedValue([
       {
         member_id: 'voter-1',
@@ -178,14 +164,6 @@ describe('AdminPage', () => {
       realtimeHarness.votingAccountsChanged?.()
     })
 
-    await waitFor(() => {
-      expect(screen.getByText('Remaining Votes').nextElementSibling).toHaveTextContent(
-        '1',
-      )
-    })
-    expect(screen.getByText('LINE Votes Completed').nextElementSibling).toHaveTextContent(
-      '1',
-    )
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
     expect(within(voteTable).getByText(/@team_voter/)).toBeInTheDocument()
     expect(
@@ -261,14 +239,6 @@ describe('AdminPage', () => {
 
   it('shows persistent vote history with Manila day and time', async () => {
     renderAdminPage({
-      totals: {
-        total_accounts: 10,
-        tbo_votes_completed: 4,
-        tbo_accounts_submitted: 7,
-        line_accounts_submitted: 3,
-        line_votes_completed: 2,
-        remaining_votes: 5,
-      },
       voteHistory: [
         {
           member_id: 'voter-1',
@@ -292,16 +262,6 @@ describe('AdminPage', () => {
     expect(
       screen.queryByRole('heading', { name: 'Account Submission History' }),
     ).not.toBeInTheDocument()
-    expect(
-      screen.getByText('TBO Accounts Submitted').nextElementSibling,
-    ).toHaveTextContent('7')
-    expect(screen.getByText('TBO Votes Completed').nextElementSibling).toHaveTextContent(
-      '4',
-    )
-    expect(screen.getByText('LINE Votes Completed').nextElementSibling).toHaveTextContent(
-      '2',
-    )
-    expect(screen.getByText('Remaining Votes').nextElementSibling).toHaveTextContent('5')
   })
 
   it('filters vote history by member, Manila date, and platform', async () => {
