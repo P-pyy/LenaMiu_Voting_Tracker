@@ -456,9 +456,9 @@ describe('DashboardPage', () => {
         name: 'Remove TBO Gmail account tbo@example.com',
       }),
     )
-    const dialog = screen.getByRole('dialog', { name: 'Remove TBO Gmail account?' })
-    await user.selectOptions(within(dialog).getByLabelText('Reason'), 'wrong_password')
-    await user.click(within(dialog).getByRole('button', { name: 'Remove account' }))
+    const dialog = screen.getByRole('dialog', { name: 'Remove TBO account?' })
+    await user.click(within(dialog).getByRole('option', { name: 'Wrong password' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
 
     await waitFor(() => {
       expect(removeVotingAccount).toHaveBeenCalledWith('account-tbo', 'wrong_password')

@@ -1454,78 +1454,190 @@ input {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: 16px;
   background: rgba(73, 58, 64, 0.38);
 }
 .account-removal-dialog {
-  width: min(100%, 440px);
-  border: 1px solid var(--color-border);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 358px);
+  height: 345px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  border: 1px solid #ddbfc8;
   border-radius: 16px;
-  padding: 22px;
+  padding: 20px;
   color: var(--color-primary-text);
   background: var(--color-white);
   box-shadow: 0 18px 48px rgba(73, 58, 64, 0.2);
 }
+.account-removal-dialog--line {
+  height: 385px;
+}
+.account-removal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+.account-removal-platform-icon {
+  display: block;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+.account-removal-platform-icon--tbo {
+  border-radius: 50%;
+}
+@media (max-width: 360px) {
+  .account-removal-header {
+    gap: 8px;
+  }
+  .account-removal-platform-icon {
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
+  }
+}
 .account-removal-dialog h2 {
+  flex: 1;
   margin: 0;
-  color: var(--color-primary-text);
-  font-size: 18px;
+  color: #340a2a;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.account-removal-close {
+  display: grid;
+  flex: 0 0 24px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  color: #59434c;
+  background: transparent;
+  cursor: pointer;
+}
+.account-removal-close:hover:not(:disabled) {
+  background: #fff3f7;
+}
+.account-removal-close:focus-visible,
+.account-removal-reason-trigger:focus-visible,
+.account-removal-reason-option:focus-visible {
+  outline: 3px solid rgba(168, 79, 122, 0.35);
+  outline-offset: 2px;
 }
 .account-removal-dialog p {
-  margin: 10px 0 18px;
-  color: var(--color-secondary-text);
+  margin: 0;
+  color: #340a2a;
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.account-removal-dialog p strong {
+  color: #c9005d;
+  font-weight: 600;
+}
 .account-removal-dialog form {
-  display: grid;
-  gap: 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
 }
-.account-removal-dialog label {
-  color: var(--color-primary-text);
-  font-size: 13px;
-  font-weight: 700;
-}
-.account-removal-dialog select {
+.account-removal-reason-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
-  min-height: 42px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  padding: 0 10px;
-  color: var(--color-primary-text);
-  background: var(--color-white);
+  min-height: 44px;
+  border: 2px solid #c9005d;
+  border-radius: 9999px;
+  padding: 0 12px;
+  color: #340a2a;
+  background: #fff3f7;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
 }
-.account-removal-dialog select:focus-visible {
-  outline: 3px solid rgba(168, 79, 122, 0.3);
-  outline-offset: 2px;
+.account-removal-reason-trigger svg {
+  flex: 0 0 auto;
+  color: #c9005d;
+}
+.account-removal-reason-options {
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid #ddbfc8;
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: 0 2px 6px rgba(52, 10, 42, 0.12);
+}
+.account-removal-reason-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  padding: 0 12px;
+  color: #340a2a;
+  background: var(--color-white);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.account-removal-reason-option + .account-removal-reason-option {
+  border-top: 1px solid #ead4dc;
+}
+.account-removal-reason-option:hover:not(:disabled) {
+  background: #fff3f7;
+}
+.account-removal-reason-icon {
+  flex: 0 0 auto;
+  color: #c9005d;
 }
 .account-removal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: auto;
 }
 .account-removal-actions button {
-  min-height: 40px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  padding: 0 13px;
-  font-size: 13px;
-  font-weight: 700;
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  border: 1px solid #ddbfc8;
+  border-radius: 9999px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.1px;
   cursor: pointer;
 }
 .account-removal-cancel {
-  color: var(--color-secondary-text);
+  color: #340a2a;
   background: var(--color-white);
 }
 .account-removal-submit {
-  border-color: var(--color-primary-button) !important;
+  border-color: #ba1a1a;
   color: var(--color-white);
-  background: var(--color-primary-button);
+  background: #ba1a1a;
 }
 .account-removal-submit:hover:not(:disabled) {
-  background: var(--color-primary-button-hover);
+  filter: brightness(0.92);
 }
 .account-removal-actions button:focus-visible {
   outline: 3px solid rgba(168, 79, 122, 0.35);
@@ -1533,7 +1645,7 @@ input {
 }
 .account-removal-actions button:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.5;
 }
 .vote-status.is-completed {
   color: #4e9b78;
