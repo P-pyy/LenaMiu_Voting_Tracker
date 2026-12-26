@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PendingVoterRegistration } from '../../types/dashboard'
@@ -53,6 +53,37 @@ describe('PendingMemberApprovals', () => {
     expect(
       await screen.findByText('No voter registrations need approval.'),
     ).toBeInTheDocument()
+  })
+
+  it('shows newest registrations first with relative registration ages', async () => {
+    const newerRegistration: PendingVoterRegistration = {
+      ...pendingVoter,
+      id: 'request-new',
+      x_username: 'newest_voter',
+      created_at: new Date(Date.now() - 15 * 60_000).toISOString(),
+    }
+    const olderRegistration: PendingVoterRegistration = {
+      ...pendingVoter,
+      id: 'request-old',
+      x_username: 'older_voter',
+      created_at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+    }
+    vi.mocked(listPendingVoterRegistrations).mockResolvedValue([
+      newerRegistration,
+      olderRegistration,
+    ])
+    render(<PendingMemberApprovals />)
+
+    const registrationList = await screen.findByRole('region', {
+      name: 'Pending voter registrations',
+    })
+    const usernames = within(registrationList)
+      .getAllByText(/^@/)
+      .map((username) => username.textContent)
+
+    expect(usernames.slice(0, 2)).toEqual(['@newest_voter', '@older_voter'])
+    expect(within(registrationList).getByText('15 mins ago')).toBeInTheDocument()
+    expect(within(registrationList).getByText('2 hours ago')).toBeInTheDocument()
   })
 
   it('requires a password before calling the verification function', async () => {

@@ -67,6 +67,9 @@ describe('listPendingVoterRegistrations', () => {
     await expect(listPendingVoterRegistrations()).resolves.toEqual([pendingRequests[1]])
     expect(supabaseMock.from).toHaveBeenCalledWith('voter_registration_requests')
     expect(supabaseMock.from).toHaveBeenCalledWith('profiles')
+    expect(supabaseMock.requestsOrder).toHaveBeenCalledWith('created_at', {
+      ascending: false,
+    })
     expect(supabaseMock.profilesSelect).toHaveBeenCalledWith('x_username')
   })
 })

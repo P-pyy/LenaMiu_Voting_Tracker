@@ -1919,7 +1919,6 @@ input {
   color: #8a4267;
   background: #fffafd;
 }
-.admin-vote-history-filter select,
 .admin-vote-history-filter input {
   min-width: 0;
   border: 0;
@@ -1929,10 +1928,12 @@ input {
   font: inherit;
   font-size: 8px;
 }
-.admin-vote-history-filter select {
-  width: 48px;
-  appearance: none;
-  cursor: pointer;
+.admin-vote-member-filter input {
+  width: 94px;
+}
+.admin-vote-member-filter input::placeholder {
+  color: #94758a;
+  opacity: 1;
 }
 .admin-vote-date-filter input {
   width: 73px;
@@ -2114,10 +2115,32 @@ input {
   color: #76666c;
   font-size: 13px;
 }
+.pending-members-scroll {
+  max-height: 330px;
+  margin-top: 12px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-color: #e8bec9 transparent;
+  scrollbar-width: thin;
+}
+.pending-members-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.pending-members-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pending-members-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #e8bec9;
+}
+.pending-members-scroll:focus-visible {
+  outline: 2px solid rgba(176, 71, 121, 0.42);
+  outline-offset: 2px;
+}
 .pending-members-list {
   display: grid;
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -2134,9 +2157,20 @@ input {
   min-width: 0;
   gap: 3px;
 }
+.pending-member-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .pending-members-list strong {
   color: #493a40;
   font-size: 13px;
+}
+.pending-member-registration-age {
+  color: #94758a;
+  font-size: 10px;
+  white-space: nowrap;
 }
 .pending-members-list span {
   color: #76666c;
@@ -3862,6 +3896,9 @@ input {
   .pending-members-list li {
     align-items: flex-start;
     flex-direction: column;
+  }
+  .pending-members-scroll {
+    max-height: 980px;
   }
   .pending-member-verify-form {
     width: 100%;
@@ -6049,6 +6086,10 @@ input {
 
   .admin-dashboard-main .pending-members-list {
     gap: 10px;
+  }
+
+  .admin-dashboard-main .pending-members-scroll {
+    max-height: 770px;
   }
 
   .admin-dashboard-main .pending-members-list li {

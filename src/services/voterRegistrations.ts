@@ -68,7 +68,7 @@ export async function listPendingVoterRegistrations(): Promise<
       .from('voter_registration_requests')
       .select('id, x_username, gumberbear_answer, created_at')
       .eq('status', 'pending')
-      .order('created_at', { ascending: true }),
+      .order('created_at', { ascending: false }),
     client.from('profiles').select('x_username'),
   ])
 

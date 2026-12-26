@@ -11,6 +11,7 @@ import type { PendingVoterRegistration } from '../../types/dashboard'
 
 export default function PendingMemberApprovals() {
   const [registrations, setRegistrations] = useState<PendingVoterRegistration[]>([])
+  const [registrationNow, setRegistrationNow] = useState(() => Date.now())
   const [passwords, setPasswords] = useState<Record<string, string>>({})
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
@@ -19,6 +20,11 @@ export default function PendingMemberApprovals() {
   const [error, setError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setRegistrationNow(Date.now()), 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -171,82 +177,121 @@ export default function PendingMemberApprovals() {
         <p className="pending-members-empty">No voter registrations need approval.</p>
       )}
       {!loading && registrations.length > 0 && (
-        <ul className="pending-members-list">
-          {registrations.map((registration) => (
-            <li key={registration.id}>
-              <div>
-                <strong>@{registration.x_username}</strong>
-                <span>Gumberbear: {registration.gumberbear_answer}</span>
-              </div>
-              <form
-                className="pending-member-verify-form"
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  void verify(registration)
-                }}
-              >
-                <label className="sr-only" htmlFor={`voter-password-${registration.id}`}>
-                  Password for @{registration.x_username}
-                </label>
-                <div className="pending-member-password-field">
-                  <input
-                    id={`voter-password-${registration.id}`}
-                    type={visiblePasswords[registration.id] ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    required
-                    minLength={12}
-                    maxLength={72}
-                    placeholder="Set voter password"
-                    value={passwords[registration.id] ?? ''}
-                    onChange={(event) =>
-                      setPasswords((current) => ({
-                        ...current,
-                        [registration.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  <button
-                    className="pending-member-password-toggle"
-                    type="button"
-                    aria-label={`${visiblePasswords[registration.id] ? 'Hide' : 'Show'} password for @${registration.x_username}`}
-                    aria-pressed={Boolean(visiblePasswords[registration.id])}
-                    onClick={() =>
-                      setVisiblePasswords((current) => ({
-                        ...current,
-                        [registration.id]: !current[registration.id],
-                      }))
-                    }
+        <div
+          className="pending-members-scroll"
+          role="region"
+          aria-label="Pending voter registrations"
+          tabIndex={0}
+        >
+          <ul className="pending-members-list">
+            {registrations.map((registration) => {
+              const elapsedMinutes = Math.max(
+                0,
+                Math.floor(
+                  (registrationNow - new Date(registration.created_at).getTime()) /
+                    60_000,
+                ),
+              )
+              const elapsedHours = Math.floor(elapsedMinutes / 60)
+              const elapsedDays = Math.floor(elapsedHours / 24)
+              const registrationAge =
+                elapsedMinutes < 1
+                  ? 'just now'
+                  : elapsedMinutes < 60
+                    ? `${elapsedMinutes} min${elapsedMinutes === 1 ? '' : 's'} ago`
+                    : elapsedHours < 24
+                      ? `${elapsedHours} hour${elapsedHours === 1 ? '' : 's'} ago`
+                      : `${elapsedDays} day${elapsedDays === 1 ? '' : 's'} ago`
+
+              return (
+                <li key={registration.id}>
+                  <div className="pending-member-identity">
+                    <div className="pending-member-name">
+                      <strong>@{registration.x_username}</strong>
+                      <time
+                        className="pending-member-registration-age"
+                        dateTime={registration.created_at}
+                        title={new Date(registration.created_at).toLocaleString()}
+                      >
+                        {registrationAge}
+                      </time>
+                    </div>
+                    <span>Gumberbear: {registration.gumberbear_answer}</span>
+                  </div>
+                  <form
+                    className="pending-member-verify-form"
+                    noValidate
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      void verify(registration)
+                    }}
                   >
-                    {visiblePasswords[registration.id] ? (
-                      <EyeOff size={16} aria-hidden="true" />
-                    ) : (
-                      <Eye size={16} aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-                <button
-                  className="pending-member-approve"
-                  type="submit"
-                  disabled={verifyingId !== null || removingId !== null}
-                >
-                  {verifyingId === registration.id
-                    ? 'Creating account…'
-                    : 'Create account'}
-                </button>
-                <button
-                  className="pending-member-remove"
-                  type="button"
-                  disabled={verifyingId !== null || removingId !== null}
-                  aria-label={`${removingId === registration.id ? 'Removing' : 'Remove'} @${registration.x_username}`}
-                  onClick={() => void removeRegistration(registration)}
-                >
-                  {removingId === registration.id ? 'Removing…' : 'Remove'}
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
+                    <label
+                      className="sr-only"
+                      htmlFor={`voter-password-${registration.id}`}
+                    >
+                      Password for @{registration.x_username}
+                    </label>
+                    <div className="pending-member-password-field">
+                      <input
+                        id={`voter-password-${registration.id}`}
+                        type={visiblePasswords[registration.id] ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        required
+                        minLength={12}
+                        maxLength={72}
+                        placeholder="Set voter password"
+                        value={passwords[registration.id] ?? ''}
+                        onChange={(event) =>
+                          setPasswords((current) => ({
+                            ...current,
+                            [registration.id]: event.target.value,
+                          }))
+                        }
+                      />
+                      <button
+                        className="pending-member-password-toggle"
+                        type="button"
+                        aria-label={`${visiblePasswords[registration.id] ? 'Hide' : 'Show'} password for @${registration.x_username}`}
+                        aria-pressed={Boolean(visiblePasswords[registration.id])}
+                        onClick={() =>
+                          setVisiblePasswords((current) => ({
+                            ...current,
+                            [registration.id]: !current[registration.id],
+                          }))
+                        }
+                      >
+                        {visiblePasswords[registration.id] ? (
+                          <EyeOff size={16} aria-hidden="true" />
+                        ) : (
+                          <Eye size={16} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      className="pending-member-approve"
+                      type="submit"
+                      disabled={verifyingId !== null || removingId !== null}
+                    >
+                      {verifyingId === registration.id
+                        ? 'Creating account…'
+                        : 'Create account'}
+                    </button>
+                    <button
+                      className="pending-member-remove"
+                      type="button"
+                      disabled={verifyingId !== null || removingId !== null}
+                      aria-label={`${removingId === registration.id ? 'Removing' : 'Remove'} @${registration.x_username}`}
+                      onClick={() => void removeRegistration(registration)}
+                    >
+                      {removingId === registration.id ? 'Removing…' : 'Remove'}
+                    </button>
+                  </form>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       )}
     </section>
   )

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, History, Users } from 'lucide-react'
+import { CalendarDays, History, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { LeaderboardVote } from '../../services/leaderboard'
 import type { AccountPlatform, RemovedVotingAccount } from '../../types/dashboard'
@@ -54,15 +54,14 @@ export default function AccountActivityHistory({
   const recentRemovals = [...removals].sort((left, right) =>
     newestFirst(left.removed_at, right.removed_at),
   )
-  const [memberFilter, setMemberFilter] = useState('')
+  const [memberSearch, setMemberSearch] = useState('')
   const [dateFilter, setDateFilter] = useState('')
   const [platformFilter, setPlatformFilter] = useState<AccountPlatform | 'all'>('all')
-  const members = Array.from(
-    new Map(recentVotes.map((vote) => [vote.member_id, vote.member_name])),
-  ).sort((left, right) => left[1].localeCompare(right[1]))
+  const normalizedMemberSearch = memberSearch.trim().replace(/^@/, '').toLowerCase()
   const filteredVotes = recentVotes.filter(
     (vote) =>
-      (!memberFilter || vote.member_id === memberFilter) &&
+      (!normalizedMemberSearch ||
+        vote.member_name.toLowerCase().includes(normalizedMemberSearch)) &&
       (!dateFilter || manilaDateKey(vote.completed_at) === dateFilter) &&
       (platformFilter === 'all' || vote.platform === platformFilter),
   )
@@ -89,21 +88,14 @@ export default function AccountActivityHistory({
             aria-label="Vote history filters"
           >
             <label className="admin-vote-history-filter admin-vote-member-filter">
-              <Users size={12} aria-hidden="true" />
-              <span className="sr-only">Filter votes by member</span>
-              <select
-                aria-label="Filter votes by member"
-                value={memberFilter}
-                onChange={(event) => setMemberFilter(event.target.value)}
-              >
-                <option value="">Members</option>
-                {members.map(([memberId, memberName]) => (
-                  <option key={memberId} value={memberId}>
-                    @{memberName}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={11} aria-hidden="true" />
+              <Search size={12} aria-hidden="true" />
+              <input
+                aria-label="Search vote history by member"
+                type="search"
+                placeholder="Search members"
+                value={memberSearch}
+                onChange={(event) => setMemberSearch(event.target.value)}
+              />
             </label>
             <label className="admin-vote-history-filter admin-vote-date-filter">
               <CalendarDays size={12} aria-hidden="true" />

@@ -335,9 +335,12 @@ describe('AdminPage', () => {
     })
 
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Filter votes by member' }), {
-      target: { value: 'voter-1' },
-    })
+    fireEvent.change(
+      screen.getByRole('searchbox', { name: 'Search vote history by member' }),
+      {
+        target: { value: '@TEAM_VOT' },
+      },
+    )
     fireEvent.change(screen.getByLabelText('Filter votes by date'), {
       target: { value: '2026-12-24' },
     })
