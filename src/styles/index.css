@@ -6635,6 +6635,12 @@ input {
   cursor: pointer;
 }
 
+@media (max-width: 640px) {
+  .voting-history-list {
+    max-height: 420px;
+  }
+}
+
 @media (min-width: 641px) {
   .voting-history-overlay {
     align-items: center;
