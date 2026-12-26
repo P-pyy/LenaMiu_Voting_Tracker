@@ -5029,6 +5029,7 @@ input {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    max-height: none;
     border: 0;
     border-radius: 0;
     padding: 0;
@@ -5042,6 +5043,29 @@ input {
     min-height: 0;
     flex: 1;
     max-height: none;
+    scrollbar-color: #e8bec9 transparent;
+    scrollbar-width: thin;
+  }
+  .dashboard-page
+    .dashboard-workspace[data-mobile-tab='active']
+    .mobile-active-members-panel
+    .active-members-list::-webkit-scrollbar {
+    width: 4px;
+  }
+  .dashboard-page
+    .dashboard-workspace[data-mobile-tab='active']
+    .mobile-active-members-panel
+    .active-members-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .dashboard-page
+    .dashboard-workspace[data-mobile-tab='active']
+    .mobile-active-members-panel
+    .active-members-list::-webkit-scrollbar-thumb {
+    min-height: 12px;
+    max-height: 20px;
+    border-radius: 999px;
+    background: #e8bec9;
   }
   .dashboard-page .table-footer label {
     display: none;
