@@ -64,4 +64,14 @@ describe('App authentication', () => {
     expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
     expect(screen.queryByText('Total Email Accounts')).not.toBeInTheDocument()
   })
+
+  it('requires authentication before opening personal voting history', () => {
+    window.history.pushState({}, '', '/dashboard/history')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'Voting History' }),
+    ).not.toBeInTheDocument()
+  })
 })

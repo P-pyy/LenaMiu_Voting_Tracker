@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { LeaderboardSubmission, LeaderboardVote } from '../services/leaderboard'
+import type {
+  LeaderboardSubmission,
+  LeaderboardVoteActivity,
+} from '../services/leaderboard'
 import { aggregateLeaderboard, getLeaderboardMetricValue } from './leaderboard'
 
-const vote: LeaderboardVote = {
+const vote: LeaderboardVoteActivity = {
   member_id: 'member-1',
   member_name: 'first_member',
-  account_id: 'account-1',
-  email: null,
   platform: 'tbo',
   completed_at: '2026-06-12T10:00:00.000Z',
+  vote_count: 1,
 }
 
 describe('aggregateLeaderboard', () => {

@@ -109,56 +109,18 @@ function getManilaDayRange(now: Date): { start: string; end: string } {
   }
 }
 
-export async function getDailyVotingAccountActivity(
-  now = new Date(),
-): Promise<DailyVotingAccountActivity> {
+export async function getDailyVotingAccountActivity(): Promise<DailyVotingAccountActivity> {
   const client = requireSupabase()
-  const { start, end } = getManilaDayRange(now)
-  const [tboAdded, lineAdded, tboUsed, lineUsed] = await Promise.all([
-    client
-      .from('voting_account_submission_history')
-      .select('account_id', { count: 'exact', head: true })
-      .eq('platform', 'tbo')
-      .gte('submitted_at', start)
-      .lt('submitted_at', end),
-    client
-      .from('voting_account_submission_history')
-      .select('account_id', { count: 'exact', head: true })
-      .eq('platform', 'line')
-      .gte('submitted_at', start)
-      .lt('submitted_at', end),
-    client
-      .from('voting_account_vote_history')
-      .select('id', { count: 'exact', head: true })
-      .eq('platform', 'tbo')
-      .gte('completed_at', start)
-      .lt('completed_at', end),
-    client
-      .from('voting_account_vote_history')
-      .select('id', { count: 'exact', head: true })
-      .eq('platform', 'line')
-      .gte('completed_at', start)
-      .lt('completed_at', end),
-  ])
+  const { data, error } = await client.rpc('get_daily_voting_account_activity')
 
-  if (tboAdded.error) throw tboAdded.error
-  if (lineAdded.error) throw lineAdded.error
-  if (tboUsed.error) throw tboUsed.error
-  if (lineUsed.error) throw lineUsed.error
-  if (
-    tboAdded.count === null ||
-    lineAdded.count === null ||
-    tboUsed.count === null ||
-    lineUsed.count === null
-  ) {
-    throw new Error("Unable to count today's voting activity.")
-  }
-
+  if (error) throw error
+  const activity = data[0]
+  if (!activity) throw new Error("Unable to load today's voting activity.")
   return {
-    tboAddedToday: tboAdded.count,
-    lineAddedToday: lineAdded.count,
-    tboUsedToday: tboUsed.count,
-    lineUsedToday: lineUsed.count,
+    tboAddedToday: activity.tbo_added_today,
+    tboUsedToday: activity.tbo_used_today,
+    lineAddedToday: activity.line_added_today,
+    lineUsedToday: activity.line_used_today,
   }
 }
 

@@ -16,14 +16,14 @@ import {
   listLeaderboardSubmissionBaselines,
   listLeaderboardVoteBaselines,
   listLeaderboardSubmissions,
-  listLeaderboardVotes,
+  listLeaderboardVoteActivity,
   subscribeToLeaderboardChanges,
 } from '../services/leaderboard'
 import type {
   LeaderboardRealtimeStatus,
   LeaderboardSubmission,
   LeaderboardSubmissionBaseline,
-  LeaderboardVote,
+  LeaderboardVoteActivity,
   LeaderboardVoteBaseline,
 } from '../services/leaderboard'
 import {
@@ -84,7 +84,7 @@ const formatMetricUnit = (metric: LeaderboardMetric, value: number) => {
 export default function LeaderboardPage() {
   const [activeMetric, setActiveMetric] = useState<LeaderboardMetric>('total')
   const [period, setPeriod] = useState<LeaderboardPeriod>('This Month')
-  const [votes, setVotes] = useState<LeaderboardVote[]>([])
+  const [votes, setVotes] = useState<LeaderboardVoteActivity[]>([])
   const [submissions, setSubmissions] = useState<LeaderboardSubmission[]>([])
   const [voteBaselines, setVoteBaselines] = useState<LeaderboardVoteBaseline[]>([])
   const [submissionBaselines, setSubmissionBaselines] = useState<
@@ -101,7 +101,7 @@ export default function LeaderboardPage() {
     try {
       const [voteResult, submissionResult, baselineResult, submissionBaselineResult] =
         await Promise.all([
-          listLeaderboardVotes(),
+          listLeaderboardVoteActivity(),
           listLeaderboardSubmissions(),
           listLeaderboardVoteBaselines(),
           listLeaderboardSubmissionBaselines(),
@@ -130,7 +130,10 @@ export default function LeaderboardPage() {
 
   useEffect(() => {
     mountedRef.current = true
-    void refreshLeaderboard()
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) void refreshLeaderboard()
+    })
     const unsubscribe = subscribeToLeaderboardChanges(
       () => void refreshLeaderboard(),
       (status: LeaderboardRealtimeStatus, connectionError) => {
@@ -144,6 +147,7 @@ export default function LeaderboardPage() {
       },
     )
     return () => {
+      active = false
       mountedRef.current = false
       requestIdRef.current += 1
       unsubscribe()

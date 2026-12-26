@@ -91,17 +91,34 @@ describe('getAllTimeLeaderboardVoteTotals', () => {
     })
     const totalsEq = vi.fn().mockReturnValue({ single: totalsSingle })
     const totalsSelect = vi.fn().mockReturnValue({ eq: totalsEq })
-    const lineEq = vi.fn().mockResolvedValue({ count: 5, error: null })
-    const lineSelect = vi.fn().mockReturnValue({ eq: lineEq })
     const baselines = [
       { x_username: 'legacy_member', tbo_votes: 4105, line_votes: 64 },
       { x_username: 'another_member', tbo_votes: 3, line_votes: 1 },
     ]
     const baselineOrder = vi.fn().mockResolvedValue({ data: baselines, error: null })
     const baselineSelect = vi.fn().mockReturnValue({ order: baselineOrder })
+    const activityRows = [
+      {
+        member_id: 'member-1',
+        member_name: 'first_member',
+        platform: 'line',
+        completed_at: '2026-06-12T00:00:00.000Z',
+        vote_count: 5,
+      },
+    ]
+    const activityRange = vi.fn().mockResolvedValue({ data: activityRows, error: null })
+    const activityOrder = vi.fn()
+    const activitySelect = vi.fn()
+    const activityQuery = {
+      select: activitySelect,
+      order: activityOrder,
+      range: activityRange,
+    }
+    activitySelect.mockReturnValue(activityQuery)
+    activityOrder.mockReturnValue(activityQuery)
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'voting_account_totals') return { select: totalsSelect }
-      if (table === 'leaderboard_votes') return { select: lineSelect }
+      if (table === 'leaderboard_votes') return activityQuery
       return { select: baselineSelect }
     })
 
@@ -111,11 +128,9 @@ describe('getAllTimeLeaderboardVoteTotals', () => {
     })
     expect(totalsSelect).toHaveBeenCalledWith('tbo_votes_completed')
     expect(totalsEq).toHaveBeenCalledWith('singleton', true)
-    expect(lineSelect).toHaveBeenCalledWith('account_id', {
-      count: 'exact',
-      head: true,
-    })
-    expect(lineEq).toHaveBeenCalledWith('platform', 'line')
+    expect(activitySelect).toHaveBeenCalledWith(
+      'member_id, member_name, platform, completed_at, vote_count',
+    )
     expect(supabaseMock.from).toHaveBeenCalledWith('leaderboard_vote_baselines')
   })
 })

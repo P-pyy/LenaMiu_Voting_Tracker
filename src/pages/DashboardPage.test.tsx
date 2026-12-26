@@ -16,6 +16,16 @@ const realtimeHarness = vi.hoisted(() => ({
   onChange: null as null | (() => void),
 }))
 
+const navigationHarness = vi.hoisted(() => ({
+  location: { pathname: '/dashboard' },
+  navigate: vi.fn(),
+}))
+
+vi.mock('react-router-dom', () => ({
+  useLocation: () => navigationHarness.location,
+  useNavigate: () => navigationHarness.navigate,
+}))
+
 vi.mock('../components/dashboard/DashboardSidebar', () => ({
   default: () => <aside aria-label="Dashboard sidebar" />,
 }))
@@ -69,6 +79,7 @@ const lineAccount: VotingAccount = {
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    navigationHarness.location.pathname = '/dashboard'
     realtimeHarness.onChange = null
     vi.mocked(listVotingAccounts).mockResolvedValue([])
     vi.mocked(getDailyVotingAccountActivity).mockResolvedValue({
@@ -84,6 +95,15 @@ describe('DashboardPage', () => {
     vi.mocked(markVoteCompleted).mockResolvedValue()
     vi.mocked(removeVotingAccount).mockResolvedValue()
     vi.mocked(listApprovedVoterAccounts).mockResolvedValue([])
+  })
+
+  it('opens the personal voting history from the dashboard header', async () => {
+    const user = userEvent.setup()
+    render(<DashboardPage />)
+
+    await user.click(screen.getByRole('button', { name: 'History' }))
+
+    expect(navigationHarness.navigate).toHaveBeenCalledWith('/dashboard/history')
   })
 
   it('shows registered usernames in the active-members panel', async () => {
@@ -199,6 +219,34 @@ describe('DashboardPage', () => {
     ).toHaveTextContent('193')
   })
 
+  it('keeps account rows visible when the leaderboard view cannot load', async () => {
+    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount])
+    vi.mocked(getAllTimeLeaderboardVoteTotals).mockRejectedValue(
+      new Error('column leaderboard_votes.vote_count does not exist'),
+    )
+
+    render(<DashboardPage />)
+
+    expect(await screen.findByText('tbo@example.com')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Vote totals: column leaderboard_votes.vote_count does not exist',
+    )
+    expect(screen.getAllByText('Unavailable')).toHaveLength(2)
+  })
+
+  it('shows the migration required when the daily activity function is missing', async () => {
+    const error =
+      'Could not find the function public.get_daily_voting_account_activity without parameters in the schema cache'
+    vi.mocked(getDailyVotingAccountActivity).mockRejectedValue(new Error(error))
+
+    render(<DashboardPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Apply the Supabase migration 202612260005_shared_daily_voting_activity.sql, then reload.',
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(error)
+  })
+
   it('switches the mobile dashboard selector between TBO, LINE, and active members', async () => {
     const user = userEvent.setup()
     vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount, lineAccount])
@@ -210,6 +258,7 @@ describe('DashboardPage', () => {
     const lineTab = screen.getByRole('button', { name: 'LINE (1)' })
     const activeTab = screen.getByRole('button', { name: 'Active (0)' })
     expect(tboTab).toHaveAttribute('aria-pressed', 'true')
+    expect(activeTab.firstElementChild).toHaveClass('dashboard-online-dot')
 
     await user.click(lineTab)
     expect(lineTab).toHaveAttribute('aria-pressed', 'true')
@@ -218,6 +267,9 @@ describe('DashboardPage', () => {
     await user.click(activeTab)
     expect(activeTab).toHaveAttribute('aria-pressed', 'true')
     expect(lineTab).toHaveAttribute('aria-pressed', 'false')
+    expect(
+      activeTab.closest('.account-panel')?.querySelector('.mobile-active-members-panel'),
+    ).not.toBeNull()
   })
 
   it('shows up to twenty accounts per mobile page and filters email addresses by search', async () => {

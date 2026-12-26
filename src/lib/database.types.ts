@@ -353,6 +353,16 @@ export interface Database {
         Row: {
           member_id: string | null
           member_name: string | null
+          platform: AccountPlatform | null
+          completed_at: string | null
+          vote_count: number | null
+        }
+        Relationships: []
+      }
+      admin_leaderboard_votes: {
+        Row: {
+          member_id: string | null
+          member_name: string | null
           account_id: string | null
           email: string | null
           platform: AccountPlatform | null
@@ -372,6 +382,16 @@ export interface Database {
       }
       voting_account_submission_review: {
         Row: AccountSubmissionRequestRow & { submitter_name: string }
+        Relationships: []
+      }
+      personal_voting_history: {
+        Row: {
+          id: string | null
+          platform: AccountPlatform | null
+          occurred_at: string | null
+          status: string | null
+          email: string | null
+        }
         Relationships: []
       }
     }
@@ -394,6 +414,15 @@ export interface Database {
       refresh_daily_line_votes: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      get_daily_voting_account_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          tbo_added_today: number
+          tbo_used_today: number
+          line_added_today: number
+          line_used_today: number
+        }[]
       }
       complete_voter_registration_request: {
         Args: {

@@ -30,6 +30,9 @@ After the project is ready, open **SQL Editor** and run these files in order:
 20. [`supabase/migrations/202612250016_remove_pending_voter_registration.sql`](../supabase/migrations/202612250016_remove_pending_voter_registration.sql)
 21. [`supabase/migrations/202612260001_submission_batch_reviewer_usernames.sql`](../supabase/migrations/202612260001_submission_batch_reviewer_usernames.sql)
 22. [`supabase/migrations/202612260002_voting_account_removal_history.sql`](../supabase/migrations/202612260002_voting_account_removal_history.sql)
+23. [`supabase/migrations/202612260003_personal_vote_history.sql`](../supabase/migrations/202612260003_personal_vote_history.sql)
+24. [`supabase/migrations/202612260004_personal_voting_history_details.sql`](../supabase/migrations/202612260004_personal_voting_history_details.sql)
+25. [`supabase/migrations/202612260005_shared_daily_voting_activity.sql`](../supabase/migrations/202612260005_shared_daily_voting_activity.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -51,7 +54,13 @@ The seventeenth removes the per-submission email-count cap for member account su
 
 The eighteenth adds atomic accept/reject actions for account-submission batches. The nineteenth automatically approves admin-submitted account batches. The twentieth adds an admin-only function to remove a still-pending voter registration request.
 
-The twenty-first stores the admin usernames who reviewed each account-submission batch. The twenty-second lets approved members remove an available TBO or LINE account with a platform-specific reason. It permanently removes the active account row and records its Gmail address, remover, reason, and timestamp in an admin-only history. The history timestamp is shown in Asia/Manila time.
+The twenty-first stores the admin usernames who reviewed each account-submission batch. The twenty-second lets approved members remove an available TBO or LINE account with a platform-specific reason. It permanently removes the active account row and records its Gmail address, remover, reason, and timestamp in an admin audit history. A later migration also lets each remover read their own email-free event in personal history. The history timestamp is shown in Asia/Manila time.
+
+The twenty-third restricts vote-history rows to the authenticated member who cast them, including admins, and lets each member read only account removals they performed. It retains a daily, email-free leaderboard summary for member rankings and a separate admin-only event view for the existing audit panel.
+
+The twenty-fourth adds a personal history view scoped in the database to `auth.uid()`. It returns only that user's voting and removal events with the associated account email. Previously deleted TBO addresses that were never retained are unavailable; the UI labels those entries accordingly.
+
+The twenty-fifth exposes only aggregate daily account submissions and completed votes to approved members and admins. The database calculates the current Asia/Manila day and never returns individual account or voter records.
 
 After all migrations succeed, run [`supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql`](../supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql) **once** in SQL Editor to clear practice voting accounts, activity history, and pending registration requests; reset dashboard counters; and import the legacy leaderboard totals. It preserves `profiles` and Supabase Auth users. Rerunning it deletes any account/activity data added since the prior run.
 

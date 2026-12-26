@@ -150,7 +150,6 @@ export default function VoteResultsPage() {
           <div>
             <p>Live Voting Results</p>
             <h1>Vote Results</h1>
-            <span>Track your voting performance in real-time</span>
           </div>
           <button type="button" onClick={() => void loadResults()} disabled={loading}>
             <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />

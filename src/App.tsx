@@ -21,6 +21,7 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard/history" element={<DashboardPage />} />
             <Route path="/dashboard/leaderboard" element={<LeaderboardPage />} />
             <Route path="/dashboard/results" element={<VoteResultsPage />} />
             <Route

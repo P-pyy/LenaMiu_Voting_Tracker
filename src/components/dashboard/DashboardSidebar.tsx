@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  History,
   LayoutDashboard,
   LogOut,
   MailPlus,
@@ -24,6 +25,7 @@ export default function DashboardSidebar() {
   const isBulkInboxGenerator =
     location.pathname === '/dashboard/admin/bulk-inbox-generator'
   const isResults = location.pathname === '/dashboard/results'
+  const isHistory = location.pathname === '/dashboard/history'
   const isAccountSubmission = location.pathname === '/dashboard/submit-accounts'
   const isAdminPanel = location.pathname === '/dashboard/admin'
   const isAdminArea =
@@ -37,6 +39,11 @@ export default function DashboardSidebar() {
   const goResults = () => {
     setOpen(false)
     navigate('/dashboard/results')
+  }
+
+  const goHistory = () => {
+    setOpen(false)
+    navigate('/dashboard/history')
   }
 
   const goAccountSubmission = () => {
@@ -152,13 +159,24 @@ export default function DashboardSidebar() {
 
         <nav className="sidebar-nav" aria-label="Dashboard navigation">
           <button
-            className={isAdminArea ? 'sidebar-link' : 'sidebar-link is-active'}
+            className={
+              isAdminArea || isHistory ? 'sidebar-link' : 'sidebar-link is-active'
+            }
             type="button"
-            aria-current={isAdminArea ? undefined : 'page'}
+            aria-current={isAdminArea || isHistory ? undefined : 'page'}
             onClick={goDashboard}
           >
             <LayoutDashboard size={18} aria-hidden="true" />
             <span>Dashboard</span>
+          </button>
+          <button
+            className={isHistory ? 'sidebar-link is-active' : 'sidebar-link'}
+            type="button"
+            aria-current={isHistory ? 'page' : undefined}
+            onClick={goHistory}
+          >
+            <History size={18} aria-hidden="true" />
+            <span>Voting History</span>
           </button>
           <button
             className={isResults ? 'sidebar-link is-active' : 'sidebar-link'}

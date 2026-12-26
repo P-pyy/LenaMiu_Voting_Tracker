@@ -139,56 +139,44 @@ describe('votingAccounts', () => {
     })
   })
 
-  it('counts platform additions and votes for the Manila calendar day', async () => {
-    const counts = [221, 0, 53, 9]
-    const queryCalls: Array<{
-      table: string
-      query: {
-        select: ReturnType<typeof vi.fn>
-        eq: ReturnType<typeof vi.fn>
-        gte: ReturnType<typeof vi.fn>
-        lt: ReturnType<typeof vi.fn>
-      }
-    }> = []
-    supabaseMock.from.mockImplementation((table: string) => {
-      const index = queryCalls.length
-      const query = {
-        select: vi.fn(),
-        eq: vi.fn(),
-        gte: vi.fn(),
-        lt: vi.fn(),
-      }
-      query.select.mockReturnValue(query)
-      query.eq.mockReturnValue(query)
-      query.gte.mockReturnValue(query)
-      query.lt.mockResolvedValue({ count: counts[index], error: null })
-      queryCalls.push({ table, query })
-      return query
+  it('loads overall daily account activity from the aggregate database function', async () => {
+    supabaseMock.rpc.mockResolvedValue({
+      data: [
+        {
+          tbo_added_today: 221,
+          tbo_used_today: 53,
+          line_added_today: 0,
+          line_used_today: 9,
+        },
+      ],
+      error: null,
     })
 
-    const activity = await getDailyVotingAccountActivity(
-      new Date('2026-12-23T16:00:00.000Z'),
-    )
+    const activity = await getDailyVotingAccountActivity()
 
     expect(activity).toEqual({
       tboAddedToday: 221,
-      lineAddedToday: 0,
       tboUsedToday: 53,
+      lineAddedToday: 0,
       lineUsedToday: 9,
     })
-    expect(queryCalls.map(({ table }) => table)).toEqual([
-      'voting_account_submission_history',
-      'voting_account_submission_history',
-      'voting_account_vote_history',
-      'voting_account_vote_history',
-    ])
-    for (const [index, { query }] of queryCalls.entries()) {
-      const timestampColumn = index < 2 ? 'submitted_at' : 'completed_at'
-      const platform = index === 0 || index === 2 ? 'tbo' : 'line'
-      expect(query.eq).toHaveBeenCalledWith('platform', platform)
-      expect(query.gte).toHaveBeenCalledWith(timestampColumn, '2026-12-23T16:00:00.000Z')
-      expect(query.lt).toHaveBeenCalledWith(timestampColumn, '2026-12-24T16:00:00.000Z')
-    }
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_daily_voting_account_activity')
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+  })
+
+  it('surfaces daily activity database errors instead of returning misleading counts', async () => {
+    const error = new Error('Daily activity unavailable')
+    supabaseMock.rpc.mockResolvedValue({ data: null, error })
+
+    await expect(getDailyVotingAccountActivity()).rejects.toBe(error)
+  })
+
+  it('does not return zero activity when the aggregate function has no result', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: [], error: null })
+
+    await expect(getDailyVotingAccountActivity()).rejects.toThrow(
+      "Unable to load today's voting activity.",
+    )
   })
 
   it('subscribes to account, totals, activity, and leaderboard baseline changes', () => {

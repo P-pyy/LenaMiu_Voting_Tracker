@@ -17,6 +17,14 @@ export interface LeaderboardVote {
   completed_at: string
 }
 
+export interface LeaderboardVoteActivity {
+  member_id: string
+  member_name: string
+  platform: AccountPlatform
+  completed_at: string
+  vote_count: number
+}
+
 export interface LeaderboardSubmission {
   account_id: string
   member_id: string
@@ -84,29 +92,27 @@ export async function listLeaderboardSubmissionBaselines(): Promise<
 export async function getAllTimeLeaderboardVoteTotals(): Promise<LeaderboardVoteTotals> {
   if (!supabase) throw new Error('Supabase is not configured for this application.')
 
-  const [tboTotals, lineVotes, baselines] = await Promise.all([
+  const [tboTotals, voteActivity, baselines] = await Promise.all([
     supabase
       .from('voting_account_totals')
       .select('tbo_votes_completed')
       .eq('singleton', true)
       .single(),
-    supabase
-      .from('leaderboard_votes')
-      .select('account_id', { count: 'exact', head: true })
-      .eq('platform', 'line'),
+    listLeaderboardVoteActivity(),
     listLeaderboardVoteBaselines(),
   ])
 
   if (tboTotals.error) throw tboTotals.error
-  if (lineVotes.error) throw lineVotes.error
-  if (lineVotes.count === null) {
-    throw new Error('Unable to count live LINE leaderboard votes.')
-  }
 
   const baselineTotals = getLeaderboardVoteBaselineTotals(baselines)
   return {
     tbo: tboTotals.data.tbo_votes_completed + baselineTotals.tbo,
-    line: lineVotes.count + baselineTotals.line,
+    line:
+      voteActivity.reduce(
+        (total, activity) =>
+          activity.platform === 'line' ? total + activity.vote_count : total,
+        0,
+      ) + baselineTotals.line,
   }
 }
 
@@ -116,7 +122,7 @@ export async function listLeaderboardVotes(): Promise<LeaderboardVote[]> {
   const votes: LeaderboardVote[] = []
   for (let offset = 0; ; offset += HISTORY_PAGE_SIZE) {
     const { data, error } = await supabase
-      .from('leaderboard_votes')
+      .from('admin_leaderboard_votes')
       .select('member_id, member_name, account_id, email, platform, completed_at')
       .order('completed_at', { ascending: true })
       .order('account_id', { ascending: true })
@@ -134,6 +140,33 @@ export async function listLeaderboardVotes(): Promise<LeaderboardVote[]> {
       ),
     )
     if (data.length < HISTORY_PAGE_SIZE) return votes
+  }
+}
+
+export async function listLeaderboardVoteActivity(): Promise<LeaderboardVoteActivity[]> {
+  if (!supabase) throw new Error('Supabase is not configured for this application.')
+
+  const activity: LeaderboardVoteActivity[] = []
+  for (let offset = 0; ; offset += HISTORY_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('leaderboard_votes')
+      .select('member_id, member_name, platform, completed_at, vote_count')
+      .order('completed_at', { ascending: true })
+      .order('member_id', { ascending: true })
+      .range(offset, offset + HISTORY_PAGE_SIZE - 1)
+
+    if (error) throw error
+    activity.push(
+      ...data.filter(
+        (vote): vote is LeaderboardVoteActivity =>
+          vote.member_id !== null &&
+          vote.member_name !== null &&
+          vote.platform !== null &&
+          vote.completed_at !== null &&
+          vote.vote_count !== null,
+      ),
+    )
+    if (data.length < HISTORY_PAGE_SIZE) return activity
   }
 }
 

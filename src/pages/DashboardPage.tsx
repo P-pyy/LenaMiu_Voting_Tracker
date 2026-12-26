@@ -1,7 +1,9 @@
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, History, Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AccountVoteList from '../components/dashboard/AccountVoteList'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import VotingHistorySheet from '../components/dashboard/VotingHistorySheet'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/useAuth'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
@@ -54,6 +56,79 @@ function isMemberRecentlySeen(member: ApprovedVoterAccount, now: number): boolea
   return Number.isFinite(elapsed) && elapsed >= -60_000 && elapsed < 5 * 60_000
 }
 
+interface ActiveMembersPanelContentProps {
+  activeMembers: ApprovedVoterAccount[]
+  onlineMemberIds: Set<string>
+  activeMemberCount: number
+  presenceNow: number
+}
+
+function ActiveMembersPanelContent({
+  activeMembers,
+  onlineMemberIds,
+  activeMemberCount,
+  presenceNow,
+}: ActiveMembersPanelContentProps) {
+  const orderedMembers = [...activeMembers].sort((left, right) => {
+    const leftOnline =
+      onlineMemberIds.has(left.id) || isMemberRecentlySeen(left, presenceNow)
+    const rightOnline =
+      onlineMemberIds.has(right.id) || isMemberRecentlySeen(right, presenceNow)
+    if (leftOnline !== rightOnline) return leftOnline ? -1 : 1
+    if (leftOnline) return left.x_username.localeCompare(right.x_username)
+    const leftLastSeen = left.last_seen_at
+      ? Date.parse(left.last_seen_at)
+      : Number.NEGATIVE_INFINITY
+    const rightLastSeen = right.last_seen_at
+      ? Date.parse(right.last_seen_at)
+      : Number.NEGATIVE_INFINITY
+    const leftActivity = Number.isFinite(leftLastSeen)
+      ? leftLastSeen
+      : Number.NEGATIVE_INFINITY
+    const rightActivity = Number.isFinite(rightLastSeen)
+      ? rightLastSeen
+      : Number.NEGATIVE_INFINITY
+    if (leftActivity !== rightActivity) return rightActivity - leftActivity
+    return left.x_username.localeCompare(right.x_username)
+  })
+
+  return (
+    <>
+      <div className="active-members-heading">
+        <h2>Active</h2>
+        <span>{activeMemberCount} online</span>
+      </div>
+      <div className="active-members-list">
+        {orderedMembers.map((member) => {
+          const online =
+            onlineMemberIds.has(member.id) || isMemberRecentlySeen(member, presenceNow)
+          const offlineDuration = formatOfflineDuration(member.last_seen_at ?? null)
+          return (
+            <div
+              className={`active-member-row${online ? ' is-online' : ''}`}
+              key={member.id}
+            >
+              <span
+                className={online ? 'active-member-dot is-online' : 'active-member-dot'}
+                aria-label={online ? 'Online' : 'Offline'}
+              />
+              <span className="active-member-name">@{member.x_username}</span>
+              {!online && (
+                <span className="active-member-offline">
+                  {offlineDuration === 'Offline'
+                    ? 'Offline'
+                    : `Offline · ${offlineDuration}`}
+                </span>
+              )}
+            </div>
+          )
+        })}
+        {activeMembers.length === 0 && <p className="active-members-empty">No members</p>}
+      </div>
+    </>
+  )
+}
+
 function filterAccountsByEmail(
   accounts: VotingAccount[],
   searchTerm: string,
@@ -65,7 +140,34 @@ function filterAccountsByEmail(
   )
 }
 
+function getFailureMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message
+  }
+  return fallback
+}
+
+function getDailyActivityFailureMessage(error: unknown): string {
+  const message = getFailureMessage(error, "Unable to load today's activity.")
+  if (
+    message.toLowerCase().includes('get_daily_voting_account_activity') &&
+    message.toLowerCase().includes('schema cache')
+  ) {
+    return `Apply the Supabase migration 202612260005_shared_daily_voting_activity.sql, then reload. (${message})`
+  }
+  return message
+}
+
 export default function DashboardPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const isHistoryOpen = location.pathname === '/dashboard/history'
   const { profile } = useAuth()
   const [mobileDashboardTab, setMobileDashboardTab] = useState<MobileDashboardTab>('tbo')
   const [mobileSearchTerm, setMobileSearchTerm] = useState('')
@@ -83,6 +185,8 @@ export default function DashboardPage() {
   })
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [activityLoadError, setActivityLoadError] = useState('')
+  const [voteTotalsLoadError, setVoteTotalsLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const [activeMembers, setActiveMembers] = useState<ApprovedVoterAccount[]>([])
@@ -110,61 +214,44 @@ export default function DashboardPage() {
 
   const refreshAccounts = useCallback(async () => {
     const requestId = ++requestIdRef.current
-    setLoadError('')
-    try {
-      const [result, activity, voteTotals] = await Promise.all([
-        listVotingAccounts(),
-        getDailyVotingAccountActivity(),
-        getAllTimeLeaderboardVoteTotals(),
-      ])
-      if (mountedRef.current && requestId === requestIdRef.current) {
-        setAccounts(result)
-        setDailyActivity(activity)
-        setLeaderboardVoteTotals(voteTotals)
-      }
-    } catch (loadFailure: unknown) {
-      if (mountedRef.current && requestId === requestIdRef.current) {
-        setLoadError(
-          loadFailure instanceof Error
-            ? loadFailure.message
-            : 'Unable to load voting accounts.',
-        )
-      }
-    } finally {
-      if (mountedRef.current && requestId === requestIdRef.current) {
-        setLoading(false)
-      }
-    }
-  }, [])
-
-  useEffect(() => {
-    mountedRef.current = true
-    const initialRequestId = ++requestIdRef.current
-    void Promise.all([
+    const [accountsResult, activityResult, voteTotalsResult] = await Promise.allSettled([
       listVotingAccounts(),
       getDailyVotingAccountActivity(),
       getAllTimeLeaderboardVoteTotals(),
     ])
-      .then(([result, activity, voteTotals]) => {
-        if (mountedRef.current && initialRequestId === requestIdRef.current) {
-          setAccounts(result)
-          setDailyActivity(activity)
-          setLeaderboardVoteTotals(voteTotals)
-        }
-      })
-      .catch((loadFailure: unknown) => {
-        if (!mountedRef.current || initialRequestId !== requestIdRef.current) return
-        setLoadError(
-          loadFailure instanceof Error
-            ? loadFailure.message
-            : 'Unable to load voting accounts.',
-        )
-      })
-      .finally(() => {
-        if (mountedRef.current && initialRequestId === requestIdRef.current) {
-          setLoading(false)
-        }
-      })
+
+    if (!mountedRef.current || requestId !== requestIdRef.current) return
+
+    if (accountsResult.status === 'fulfilled') {
+      setAccounts(accountsResult.value)
+      setLoadError('')
+    } else {
+      setLoadError(
+        getFailureMessage(accountsResult.reason, 'Unable to load voting accounts.'),
+      )
+    }
+
+    if (activityResult.status === 'fulfilled') {
+      setDailyActivity(activityResult.value)
+      setActivityLoadError('')
+    } else {
+      setActivityLoadError(getDailyActivityFailureMessage(activityResult.reason))
+    }
+
+    if (voteTotalsResult.status === 'fulfilled') {
+      setLeaderboardVoteTotals(voteTotalsResult.value)
+      setVoteTotalsLoadError('')
+    } else {
+      setVoteTotalsLoadError(
+        getFailureMessage(voteTotalsResult.reason, 'Unable to load vote totals.'),
+      )
+    }
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    mountedRef.current = true
+    void Promise.resolve().then(refreshAccounts)
 
     const unsubscribe = subscribeToVotingAccountChanges(
       () => void refreshAccounts(),
@@ -395,10 +482,16 @@ export default function DashboardPage() {
       <section className="dashboard-main">
         <header className="dashboard-mobile-page-heading">
           <h1>Dashboard</h1>
-          <span>
-            <i aria-hidden="true" />
-            {activeMemberCount} online
-          </span>
+          <div className="dashboard-page-heading-actions">
+            <button
+              className="dashboard-history-link"
+              onClick={() => navigate('/dashboard/history')}
+              type="button"
+            >
+              <History size={14} aria-hidden="true" />
+              History
+            </button>
+          </div>
         </header>
 
         <div className="dashboard-workspace" data-mobile-tab={mobileDashboardTab}>
@@ -407,6 +500,16 @@ export default function DashboardPage() {
               className="platform-summary-grid"
               aria-label="Platform account availability and activity"
             >
+              {(activityLoadError || voteTotalsLoadError) && (
+                <p className="dashboard-data-error" role="alert">
+                  {[
+                    activityLoadError && `Today's activity: ${activityLoadError}`,
+                    voteTotalsLoadError && `Vote totals: ${voteTotalsLoadError}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                </p>
+              )}
               <article
                 className="platform-summary platform-summary--tbo"
                 aria-labelledby="tbo-summary-title"
@@ -424,11 +527,15 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <dt>Used Today</dt>
-                    <dd>{dailyActivity.tboUsedToday}</dd>
+                    <dd>
+                      {activityLoadError ? 'Unavailable' : dailyActivity.tboUsedToday}
+                    </dd>
                   </div>
                   <div>
                     <dt>Total Votes</dt>
-                    <dd>{leaderboardVoteTotals.tbo}</dd>
+                    <dd>
+                      {voteTotalsLoadError ? 'Unavailable' : leaderboardVoteTotals.tbo}
+                    </dd>
                   </div>
                 </dl>
               </article>
@@ -450,11 +557,15 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <dt>Used Today</dt>
-                    <dd>{dailyActivity.lineUsedToday}</dd>
+                    <dd>
+                      {activityLoadError ? 'Unavailable' : dailyActivity.lineUsedToday}
+                    </dd>
                   </div>
                   <div>
                     <dt>Total Votes</dt>
-                    <dd>{leaderboardVoteTotals.line}</dd>
+                    <dd>
+                      {voteTotalsLoadError ? 'Unavailable' : leaderboardVoteTotals.line}
+                    </dd>
                   </div>
                 </dl>
               </article>
@@ -493,9 +604,24 @@ export default function DashboardPage() {
                     setPage(1)
                   }}
                 >
-                  Active ({activeMemberCount})
+                  <i className="dashboard-online-dot" aria-hidden="true" />
+                  <span>Active ({activeMemberCount})</span>
                 </button>
               </nav>
+
+              {mobileDashboardTab === 'active' && (
+                <section
+                  className="active-members-panel mobile-active-members-panel"
+                  aria-label="Active members"
+                >
+                  <ActiveMembersPanelContent
+                    activeMembers={activeMembers}
+                    onlineMemberIds={onlineMemberIds}
+                    activeMemberCount={activeMemberCount}
+                    presenceNow={presenceNow}
+                  />
+                </section>
+              )}
 
               {mobileDashboardTab !== 'active' && (
                 <label className="dashboard-mobile-search">
@@ -616,74 +742,18 @@ export default function DashboardPage() {
           </div>
 
           <aside className="active-members-panel" aria-label="Active members">
-            <div className="active-members-heading">
-              <h2>Active</h2>
-              <span>{activeMemberCount} online</span>
-            </div>
-            <div className="active-members-list">
-              {[...activeMembers]
-                .sort((left, right) => {
-                  const leftOnline =
-                    onlineMemberIds.has(left.id) ||
-                    isMemberRecentlySeen(left, presenceNow)
-                  const rightOnline =
-                    onlineMemberIds.has(right.id) ||
-                    isMemberRecentlySeen(right, presenceNow)
-                  if (leftOnline !== rightOnline) return leftOnline ? -1 : 1
-                  if (leftOnline) return left.x_username.localeCompare(right.x_username)
-                  const leftLastSeen = left.last_seen_at
-                    ? Date.parse(left.last_seen_at)
-                    : Number.NEGATIVE_INFINITY
-                  const rightLastSeen = right.last_seen_at
-                    ? Date.parse(right.last_seen_at)
-                    : Number.NEGATIVE_INFINITY
-                  const leftActivity = Number.isFinite(leftLastSeen)
-                    ? leftLastSeen
-                    : Number.NEGATIVE_INFINITY
-                  const rightActivity = Number.isFinite(rightLastSeen)
-                    ? rightLastSeen
-                    : Number.NEGATIVE_INFINITY
-                  if (leftActivity !== rightActivity) {
-                    return rightActivity - leftActivity
-                  }
-                  return left.x_username.localeCompare(right.x_username)
-                })
-                .map((member) => {
-                  const online =
-                    onlineMemberIds.has(member.id) ||
-                    isMemberRecentlySeen(member, presenceNow)
-                  const offlineDuration = formatOfflineDuration(
-                    member.last_seen_at ?? null,
-                  )
-                  return (
-                    <div
-                      className={`active-member-row${online ? ' is-online' : ''}`}
-                      key={member.id}
-                    >
-                      <span
-                        className={
-                          online ? 'active-member-dot is-online' : 'active-member-dot'
-                        }
-                        aria-label={online ? 'Online' : 'Offline'}
-                      />
-                      <span className="active-member-name">@{member.x_username}</span>
-                      {!online && (
-                        <span className="active-member-offline">
-                          {offlineDuration === 'Offline'
-                            ? 'Offline'
-                            : `Offline · ${offlineDuration}`}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
-              {activeMembers.length === 0 && (
-                <p className="active-members-empty">No members</p>
-              )}
-            </div>
+            <ActiveMembersPanelContent
+              activeMembers={activeMembers}
+              onlineMemberIds={onlineMemberIds}
+              activeMemberCount={activeMemberCount}
+              presenceNow={presenceNow}
+            />
           </aside>
         </div>
       </section>
+      {isHistoryOpen && (
+        <VotingHistorySheet onClose={() => navigate('/dashboard', { replace: true })} />
+      )}
     </main>
   )
 }

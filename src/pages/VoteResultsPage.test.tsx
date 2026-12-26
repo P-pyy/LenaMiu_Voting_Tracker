@@ -51,6 +51,9 @@ describe('VoteResultsPage', () => {
 
     render(<VoteResultsPage />)
 
+    expect(
+      screen.queryByText('Track your voting performance in real-time'),
+    ).not.toBeInTheDocument()
     expect(await screen.findByText('Popular Series Actress')).toBeInTheDocument()
     expect(screen.getByText('2.34% needed')).toBeInTheDocument()
   })

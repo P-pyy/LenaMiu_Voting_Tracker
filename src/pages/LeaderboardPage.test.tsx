@@ -5,8 +5,8 @@ import {
   listLeaderboardSubmissionBaselines,
   listLeaderboardVoteBaselines,
   listLeaderboardSubmissions,
-  listLeaderboardVotes,
-  type LeaderboardVote,
+  listLeaderboardVoteActivity,
+  type LeaderboardVoteActivity,
 } from '../services/leaderboard'
 import LeaderboardPage from './LeaderboardPage'
 
@@ -24,7 +24,7 @@ vi.mock('../services/leaderboard', () => ({
   listLeaderboardSubmissionBaselines: vi.fn(),
   listLeaderboardVoteBaselines: vi.fn(),
   listLeaderboardSubmissions: vi.fn(),
-  listLeaderboardVotes: vi.fn(),
+  listLeaderboardVoteActivity: vi.fn(),
   subscribeToLeaderboardChanges: vi.fn(
     (
       onChange: () => void,
@@ -45,7 +45,7 @@ describe('LeaderboardPage', () => {
     const submittedAt = new Date().toISOString()
     vi.mocked(listLeaderboardVoteBaselines).mockResolvedValue([])
     vi.mocked(listLeaderboardSubmissionBaselines).mockResolvedValue([])
-    vi.mocked(listLeaderboardVotes).mockResolvedValue([])
+    vi.mocked(listLeaderboardVoteActivity).mockResolvedValue([])
     vi.mocked(listLeaderboardSubmissions).mockResolvedValue([
       {
         account_id: 'submission-1',
@@ -83,18 +83,16 @@ describe('LeaderboardPage', () => {
   it('orders web metric columns by selection and preserves the overall layout', async () => {
     const user = userEvent.setup()
     const submittedAt = new Date().toISOString()
-    const tboVote: LeaderboardVote = {
+    const tboVote: LeaderboardVoteActivity = {
       member_id: 'member-1',
       member_name: 'first_member',
-      account_id: 'account-1',
-      email: null,
       platform: 'tbo',
       completed_at: submittedAt,
+      vote_count: 2,
     }
-    vi.mocked(listLeaderboardVotes).mockResolvedValue([
+    vi.mocked(listLeaderboardVoteActivity).mockResolvedValue([
       tboVote,
-      { ...tboVote, account_id: 'account-2' },
-      { ...tboVote, account_id: 'account-3', platform: 'line' },
+      { ...tboVote, platform: 'line', vote_count: 1 },
     ])
     render(<LeaderboardPage />)
 
@@ -174,18 +172,16 @@ describe('LeaderboardPage', () => {
   it('updates mobile row totals when a different leaderboard metric is selected', async () => {
     const user = userEvent.setup()
     const submittedAt = new Date().toISOString()
-    const vote: LeaderboardVote = {
+    const vote: LeaderboardVoteActivity = {
       member_id: 'member-1',
       member_name: 'first_member',
-      account_id: 'account-1',
-      email: null,
       platform: 'tbo',
       completed_at: submittedAt,
+      vote_count: 2,
     }
-    vi.mocked(listLeaderboardVotes).mockResolvedValue([
+    vi.mocked(listLeaderboardVoteActivity).mockResolvedValue([
       vote,
-      { ...vote, account_id: 'account-2' },
-      { ...vote, account_id: 'account-3', platform: 'line' },
+      { ...vote, platform: 'line', vote_count: 1 },
     ])
     render(<LeaderboardPage />)
 
@@ -219,15 +215,16 @@ describe('LeaderboardPage', () => {
   })
 
   it('refreshes the rankings when a vote changes in Realtime', async () => {
-    const newVote: LeaderboardVote = {
+    const newVote: LeaderboardVoteActivity = {
       member_id: 'member-1',
       member_name: 'first_member',
-      account_id: 'account-1',
-      email: null,
       platform: 'tbo',
       completed_at: new Date().toISOString(),
+      vote_count: 1,
     }
-    vi.mocked(listLeaderboardVotes).mockResolvedValueOnce([]).mockResolvedValue([newVote])
+    vi.mocked(listLeaderboardVoteActivity)
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([newVote])
 
     render(<LeaderboardPage />)
     await screen.findByRole('table')

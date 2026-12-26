@@ -1,6 +1,6 @@
 import type {
   LeaderboardSubmission,
-  LeaderboardVote,
+  LeaderboardVoteActivity,
   LeaderboardVoteBaseline,
   LeaderboardSubmissionBaseline,
 } from '../services/leaderboard'
@@ -60,7 +60,7 @@ export function getLeaderboardMetricValue(
 }
 
 export function aggregateLeaderboard(
-  votes: LeaderboardVote[],
+  votes: LeaderboardVoteActivity[],
   submissions: LeaderboardSubmission[],
   period: LeaderboardPeriod,
   voteBaselines: LeaderboardVoteBaseline[] = [],
@@ -87,8 +87,8 @@ export function aggregateLeaderboard(
     if (!isWithinPeriod(vote.completed_at, period, now)) continue
 
     const member = getMember(vote.member_id, vote.member_name)
-    if (vote.platform === 'tbo') member.tbo += 1
-    else member.line += 1
+    if (vote.platform === 'tbo') member.tbo += vote.vote_count
+    else member.line += vote.vote_count
   }
 
   for (const submission of submissions) {
