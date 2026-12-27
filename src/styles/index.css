@@ -1925,6 +1925,170 @@ input {
   font-size: 12px;
 }
 .admin-mobile-vote-history {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.admin-mobile-vote-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+.admin-mobile-vote-history-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #56333f;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.admin-mobile-vote-history-heading h2 svg {
+  color: #b04779;
+}
+.admin-mobile-vote-history-count {
+  border-radius: 999px;
+  padding: 4px 9px;
+  color: #a34072;
+  background: #fde7f0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.admin-mobile-vote-history-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-mobile-vote-filter {
+  min-width: 0;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #f1d8e2;
+  border-radius: 999px;
+  padding: 0 10px;
+  color: #8a4267;
+  background: #fffafd;
+}
+.admin-mobile-vote-search-filter {
+  flex: 0 1 360px;
+  max-width: 360px;
+}
+.admin-mobile-vote-date-filter {
+  flex: 0 0 auto;
+}
+.admin-mobile-vote-filter input {
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #704755;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+.admin-mobile-vote-filter:focus-within,
+.admin-mobile-vote-platform-filters button:focus-visible {
+  outline: 2px solid rgba(176, 71, 121, 0.42);
+  outline-offset: 2px;
+}
+.admin-mobile-vote-platform-filters {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid #f1d8e2;
+  border-radius: 999px;
+  padding: 2px;
+  background: #fffafd;
+}
+.admin-mobile-vote-platform-filters button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 12px;
+  color: #704755;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-mobile-vote-platform-filters button.is-selected {
+  color: #fff;
+  background: #a70d5e;
+}
+.admin-vote-history-table-wrap {
+  max-height: 430px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.admin-vote-history-table {
+  min-width: 720px;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.admin-vote-history-table th {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.admin-vote-history-table td {
+  height: 36px;
+  padding: 6px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.admin-vote-history-table th:nth-child(1),
+.admin-vote-history-table td:nth-child(1) {
+  width: 22%;
+}
+.admin-vote-history-table th:nth-child(2),
+.admin-vote-history-table td:nth-child(2) {
+  width: 40%;
+}
+.admin-vote-history-table th:nth-child(3),
+.admin-vote-history-table td:nth-child(3) {
+  width: 12%;
+}
+.admin-vote-history-table th:nth-child(4),
+.admin-vote-history-table td:nth-child(4) {
+  width: 26%;
+}
+.admin-vote-voter-cell {
+  white-space: nowrap;
+}
+.admin-mobile-vote-admin-tag {
+  display: inline-block;
+  margin-left: 6px;
+  border-radius: 999px;
+  padding: 2px 6px;
+  color: #a34072;
+  background: #fde7f0;
+  font-size: 10px;
+  font-weight: 700;
+}
+.admin-mobile-vote-platform-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: #a34072;
+  background: #fde7f0;
+  font-size: 11px;
+  font-weight: 700;
+}
+.admin-mobile-vote-platform-tag[data-platform='line'] {
+  color: #367c51;
+  background: #e4f4e7;
+}
+.admin-mobile-vote-list {
   display: none;
 }
 .pending-members-panel {
@@ -5794,6 +5958,9 @@ body:has(.admin-dashboard-shell.is-scrolling)::-webkit-scrollbar-thumb {
   .admin-dashboard-main .admin-history-table-wrap {
     max-height: 170px;
   }
+  .admin-dashboard-main .admin-vote-history-table-wrap {
+    max-height: 430px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -6127,6 +6294,14 @@ body:has(.admin-dashboard-shell.is-scrolling)::-webkit-scrollbar-thumb {
     padding: 14px;
     background: rgba(255, 255, 255, 0.94);
     box-shadow: 0 3px 8px rgba(168, 79, 122, 0.04);
+  }
+
+  .admin-dashboard-main .admin-vote-history-table-wrap {
+    display: none;
+  }
+
+  .admin-dashboard-main .admin-mobile-vote-list {
+    display: block;
   }
 
   .admin-mobile-vote-history-heading {

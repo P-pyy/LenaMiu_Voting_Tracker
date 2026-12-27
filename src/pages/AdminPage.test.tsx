@@ -300,7 +300,7 @@ describe('AdminPage', () => {
     expect(screen.queryByRole('button', { name: 'Submit Accounts' })).toBeNull()
   })
 
-  it('shows compact mobile vote cards and filters them by member', async () => {
+  it('shows searchable all-member vote history in desktop and mobile layouts', async () => {
     renderAdminPage({
       voteHistory: [
         {
@@ -322,18 +322,40 @@ describe('AdminPage', () => {
       ],
     })
 
+    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
+    expect(within(voteTable).getByText('@team_voter')).toBeInTheDocument()
+    expect(within(voteTable).getByText('tbo@example.com')).toBeInTheDocument()
+
     const voteList = await screen.findByRole('list', { name: 'Recent votes' })
     expect(within(voteList).getByText('@team_voter')).toBeInTheDocument()
     expect(within(voteList).getByText('tbo@example.com')).toBeInTheDocument()
     expect(within(voteList).getByText('TBO')).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: 'Vote history' })).not.toBeInTheDocument()
-
     fireEvent.change(
-      screen.getByRole('searchbox', { name: 'Search vote history by member' }),
+      screen.getByRole('textbox', { name: 'Search vote history by member' }),
       { target: { value: 'another' } },
     )
+    expect(within(voteTable).getByText('@another_voter')).toBeInTheDocument()
+    expect(within(voteTable).queryByText('@team_voter')).not.toBeInTheDocument()
     expect(within(voteList).getByText('line@example.com')).toBeInTheDocument()
     expect(within(voteList).queryByText('tbo@example.com')).not.toBeInTheDocument()
+  })
+
+  it('keeps the full admin vote history available in the scrollable list', async () => {
+    const voteHistory = Array.from({ length: 12 }, (_, index) => ({
+      member_id: `voter-${index + 1}`,
+      member_name: `voter_${index + 1}`,
+      account_id: `account-${index + 1}`,
+      email: `voter${index + 1}@example.com`,
+      platform: index % 2 === 0 ? ('tbo' as const) : ('line' as const),
+      completed_at: new Date(Date.UTC(2026, 11, 20, 0, index)).toISOString(),
+    }))
+    renderAdminPage({ voteHistory })
+
+    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
+    expect(within(voteTable).getAllByRole('row')).toHaveLength(13)
+    expect(within(voteTable).getByText('@voter_12')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
+    expect(voteTable.parentElement).toHaveClass('admin-vote-history-table-wrap')
   })
 
   it('shows removed account, remover, reason, and Manila timestamp in admin history', async () => {

@@ -63,7 +63,7 @@ export default function AdminVoteHistory({
 
   return (
     <section
-      className="admin-mobile-vote-history"
+      className="admin-history-panel admin-vote-history-panel admin-mobile-vote-history"
       aria-labelledby="admin-mobile-vote-history-title"
     >
       <header className="admin-mobile-vote-history-heading">
@@ -85,7 +85,8 @@ export default function AdminVoteHistory({
           <Search size={14} aria-hidden="true" />
           <input
             aria-label={t('Search vote history by member')}
-            type="search"
+            type="text"
+            inputMode="search"
             placeholder={t('Search members')}
             value={memberSearch}
             onChange={(event) => setMemberSearch(event.target.value)}
@@ -139,27 +140,75 @@ export default function AdminVoteHistory({
         <p className="admin-history-empty">{t('No votes match these filters.')}</p>
       )}
       {!loading && !error && filteredVotes.length > 0 && (
-        <ul className="admin-mobile-vote-list" aria-label={t('Recent votes')}>
-          {filteredVotes.map((vote) => (
-            <li key={`${vote.account_id}-${vote.completed_at}`}>
-              <div className="admin-mobile-vote-member-line">
-                <span className="admin-mobile-vote-member">
-                  @{vote.member_name}
-                  {vote.member_role === 'admin' && (
-                    <span className="admin-mobile-vote-admin-tag">{t('Admin')}</span>
-                  )}
-                </span>
-                <span className="admin-mobile-vote-platform-tag">
-                  {vote.platform === 'tbo' ? 'TBO' : 'LINE'}
-                </span>
-              </div>
-              <p className="admin-mobile-vote-email">{vote.email ?? t('Not retained')}</p>
-              <time className="admin-mobile-vote-time" dateTime={vote.completed_at}>
-                {formatDateTime(vote.completed_at)}
-              </time>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="admin-history-table-wrap admin-vote-history-table-wrap">
+            <table
+              className="admin-history-table admin-vote-history-table"
+              aria-label={t('Vote history')}
+            >
+              <thead>
+                <tr>
+                  <th scope="col">{t('Voter')}</th>
+                  <th scope="col">{t('Gmail')}</th>
+                  <th scope="col">{t('Platform')}</th>
+                  <th scope="col">{t('Day and time')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredVotes.map((vote) => (
+                  <tr key={`${vote.account_id}-${vote.completed_at}`}>
+                    <td className="admin-vote-voter-cell">
+                      @{vote.member_name}
+                      {vote.member_role === 'admin' && (
+                        <span className="admin-mobile-vote-admin-tag">{t('Admin')}</span>
+                      )}
+                    </td>
+                    <td>{vote.email ?? t('Not retained')}</td>
+                    <td>
+                      <span
+                        className="admin-mobile-vote-platform-tag"
+                        data-platform={vote.platform}
+                      >
+                        {vote.platform === 'tbo' ? 'TBO' : 'LINE'}
+                      </span>
+                    </td>
+                    <td>
+                      <time dateTime={vote.completed_at}>
+                        {formatDateTime(vote.completed_at)}
+                      </time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="admin-mobile-vote-list" aria-label={t('Recent votes')}>
+            {filteredVotes.map((vote) => (
+              <li key={`${vote.account_id}-${vote.completed_at}`}>
+                <div className="admin-mobile-vote-member-line">
+                  <span className="admin-mobile-vote-member">
+                    @{vote.member_name}
+                    {vote.member_role === 'admin' && (
+                      <span className="admin-mobile-vote-admin-tag">{t('Admin')}</span>
+                    )}
+                  </span>
+                  <span
+                    className="admin-mobile-vote-platform-tag"
+                    data-platform={vote.platform}
+                  >
+                    {vote.platform === 'tbo' ? 'TBO' : 'LINE'}
+                  </span>
+                </div>
+                <p className="admin-mobile-vote-email">
+                  {vote.email ?? t('Not retained')}
+                </p>
+                <time className="admin-mobile-vote-time" dateTime={vote.completed_at}>
+                  {formatDateTime(vote.completed_at)}
+                </time>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )
