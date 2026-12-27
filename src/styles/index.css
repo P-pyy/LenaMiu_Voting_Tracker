@@ -1281,12 +1281,49 @@ input {
   flex-direction: column;
   gap: 4px;
 }
+.account-list-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .account-list h2 {
   margin: 0;
   padding: 2px 4px 6px;
   color: #633b52;
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
+}
+.account-list-search {
+  width: min(100%, 250px);
+  min-width: 0;
+  min-height: 34px;
+  flex: 0 1 250px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  border: 1px solid #efd6e2;
+  border-radius: 999px;
+  padding: 0 10px;
+  color: #6b5260;
+  background: #fff8fc;
+}
+.account-list-search:focus-within {
+  border-color: #e88bb8;
+  outline: 2px solid rgba(168, 79, 122, 0.18);
+}
+.account-list-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
 }
 .account-table-wrap {
   min-width: 0;
@@ -5157,6 +5194,9 @@ input {
     outline-offset: 2px;
   }
   .dashboard-page .account-list h2 {
+    display: none;
+  }
+  .dashboard-page .account-list-search {
     display: none;
   }
   .dashboard-page .account-table-wrap {

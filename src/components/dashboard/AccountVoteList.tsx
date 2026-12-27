@@ -7,6 +7,7 @@ import {
   ChevronUp,
   CircleAlert,
   KeyRound,
+  Search,
   ShieldQuestion,
   X,
 } from 'lucide-react'
@@ -25,6 +26,8 @@ interface AccountVoteListProps {
   accounts: VotingAccount[]
   emptyMessage?: string
   emailCharacterLimit?: number
+  searchTerm?: string
+  onSearchChange?: (searchTerm: string) => void
   onCopyEmail: (email: string) => Promise<boolean>
   onMarkVoted: (id: string) => void
   onRemoveAccount: (id: string, reason: AccountRemovalReason) => Promise<boolean>
@@ -37,6 +40,8 @@ export default function AccountVoteList({
   accounts,
   emptyMessage,
   emailCharacterLimit,
+  searchTerm = '',
+  onSearchChange,
   onCopyEmail,
   onMarkVoted,
   onRemoveAccount,
@@ -210,9 +215,28 @@ export default function AccountVoteList({
         className={`account-list account-list--${platform}`}
         aria-labelledby={`${platform}-heading`}
       >
-        <h2 id={`${platform}-heading`}>
-          {t(title)} ({totalCount})
-        </h2>
+        <div className="account-list-heading">
+          <h2 id={`${platform}-heading`}>
+            {t(title)} ({totalCount})
+          </h2>
+          {onSearchChange && (
+            <label className="account-list-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                inputMode="search"
+                aria-label={t('Search {platform} email addresses', {
+                  platform: platform.toUpperCase(),
+                })}
+                placeholder={t('Search {platform} email...', {
+                  platform: platform.toUpperCase(),
+                })}
+                value={searchTerm}
+                onChange={(event) => onSearchChange(event.currentTarget.value)}
+              />
+            </label>
+          )}
+        </div>
         <div className={`account-table-wrap${accounts.length === 0 ? ' is-empty' : ''}`}>
           <table className="account-table">
             <caption className="sr-only">

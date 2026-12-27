@@ -189,6 +189,8 @@ export default function DashboardPage() {
   const { profile } = useAuth()
   const [mobileDashboardTab, setMobileDashboardTab] = useState<MobileDashboardTab>('tbo')
   const [mobileSearchTerm, setMobileSearchTerm] = useState('')
+  const [tboEmailSearch, setTboEmailSearch] = useState('')
+  const [lineEmailSearch, setLineEmailSearch] = useState('')
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 640,
   )
@@ -389,13 +391,14 @@ export default function DashboardPage() {
   const availableLineAccountCount = lineAccounts.filter(
     (account) => account.review_status === 'active',
   ).length
-  const filteredTboAccounts = isMobileViewport
-    ? filterAccountsByEmail(tboAccounts, mobileSearchTerm)
-    : tboAccounts
-  const filteredLineAccounts = isMobileViewport
-    ? filterAccountsByEmail(lineAccounts, mobileSearchTerm)
-    : lineAccounts
-  const maxPlatformRows = Math.max(tboAccounts.length, lineAccounts.length)
+  const tboSearchTerm = isMobileViewport ? mobileSearchTerm : tboEmailSearch
+  const lineSearchTerm = isMobileViewport ? mobileSearchTerm : lineEmailSearch
+  const filteredTboAccounts = filterAccountsByEmail(tboAccounts, tboSearchTerm)
+  const filteredLineAccounts = filterAccountsByEmail(lineAccounts, lineSearchTerm)
+  const maxPlatformRows = Math.max(
+    filteredTboAccounts.length,
+    filteredLineAccounts.length,
+  )
   const mobilePageRows =
     mobileDashboardTab === 'line' ? filteredLineAccounts : filteredTboAccounts
   const paginationCount = isMobileViewport
@@ -694,8 +697,17 @@ export default function DashboardPage() {
                       platform="tbo"
                       accounts={tboVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
+                      searchTerm={tboSearchTerm}
+                      onSearchChange={
+                        isMobileViewport
+                          ? undefined
+                          : (value) => {
+                              setTboEmailSearch(value)
+                              setPage(1)
+                            }
+                      }
                       emptyMessage={
-                        mobileSearchTerm.trim()
+                        tboSearchTerm.trim()
                           ? t('No email addresses match your search.')
                           : undefined
                       }
@@ -709,8 +721,17 @@ export default function DashboardPage() {
                       platform="line"
                       accounts={lineVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
+                      searchTerm={lineSearchTerm}
+                      onSearchChange={
+                        isMobileViewport
+                          ? undefined
+                          : (value) => {
+                              setLineEmailSearch(value)
+                              setPage(1)
+                            }
+                      }
                       emptyMessage={
-                        mobileSearchTerm.trim()
+                        lineSearchTerm.trim()
                           ? t('No email addresses match your search.')
                           : undefined
                       }

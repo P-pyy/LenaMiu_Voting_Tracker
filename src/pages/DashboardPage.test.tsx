@@ -272,6 +272,48 @@ describe('DashboardPage', () => {
     ).toHaveTextContent('193')
   })
 
+  it('searches TBO and LINE email addresses independently on desktop', async () => {
+    const user = userEvent.setup()
+    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount, lineAccount])
+    render(<DashboardPage />)
+
+    const tboTable = await screen.findByRole('table', {
+      name: 'TBO Gmail account voting',
+    })
+    const lineTable = screen.getByRole('table', {
+      name: 'LINE Gmail account voting',
+    })
+    const tboList = screen.getByRole('region', {
+      name: /TBO Gmail/,
+    })
+    const lineList = screen.getByRole('region', {
+      name: /LINE Gmail/,
+    })
+    const tboSearch = within(tboList).getByRole('searchbox', {
+      name: 'Search TBO email addresses',
+    })
+    const lineSearch = within(lineList).getByRole('searchbox', {
+      name: 'Search LINE email addresses',
+    })
+
+    await user.type(tboSearch, 'TBO@EXAMPLE.COM')
+    expect(within(tboTable).getByText('tbo@example.com')).toBeInTheDocument()
+    expect(within(lineTable).getByText('line@example.com')).toBeInTheDocument()
+
+    await user.clear(tboSearch)
+    await user.type(tboSearch, 'missing')
+    expect(
+      within(tboTable).getByText('No email addresses match your search.'),
+    ).toBeInTheDocument()
+    expect(within(lineTable).getByText('line@example.com')).toBeInTheDocument()
+
+    await user.type(lineSearch, 'LINE@EXAMPLE.COM')
+    expect(within(lineTable).getByText('line@example.com')).toBeInTheDocument()
+    expect(
+      within(tboTable).getByText('No email addresses match your search.'),
+    ).toBeInTheDocument()
+  })
+
   it('keeps account rows visible when the leaderboard view cannot load', async () => {
     vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount])
     vi.mocked(getAllTimeLeaderboardVoteTotals).mockRejectedValue(
