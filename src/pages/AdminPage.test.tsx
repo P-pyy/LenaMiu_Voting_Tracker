@@ -62,6 +62,7 @@ function renderAdminPage({
     signIn: async () => {},
     signOut,
   }
+  vi.spyOn(leaderboard, 'listLeaderboardVotes').mockResolvedValue(voteHistory)
   vi.spyOn(votingAccounts, 'listRemovedVotingAccounts').mockResolvedValue(removalHistory)
   vi.spyOn(votingAccounts, 'subscribeToVotingAccountChanges').mockImplementation(
     (onChange) => {
@@ -69,7 +70,6 @@ function renderAdminPage({
       return vi.fn()
     },
   )
-  vi.spyOn(leaderboard, 'listLeaderboardVotes').mockResolvedValue(voteHistory)
   vi.spyOn(voterRegistrations, 'listPendingVoterRegistrations').mockResolvedValue([])
   vi.spyOn(voterRegistrations, 'listApprovedVoterAccounts').mockResolvedValue([])
   vi.spyOn(accountSubmissions, 'listAccountSubmissionBatches').mockResolvedValue([])
@@ -112,6 +112,17 @@ function renderAdminPage({
 }
 
 describe('AdminPage', () => {
+  it('omits the voter registration helper paragraph', async () => {
+    renderAdminPage()
+
+    const registrations = await screen.findByRole('region', {
+      name: 'Voter Registrations',
+    })
+    expect(
+      within(registrations).queryByText(/Review each answer, set a password/),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows pending account submissions before approved voter accounts', async () => {
     renderAdminPage()
 
@@ -128,35 +139,82 @@ describe('AdminPage', () => {
     ).toBeTruthy()
   })
 
-  it('keeps the existing Email Generator reachable from the mobile dashboard heading', () => {
+  it('keeps the Email Generator reachable from the admin sidebar', () => {
     renderAdminPage()
 
-    expect(screen.getByRole('link', { name: 'Open Email Generator' })).toHaveAttribute(
-      'href',
-      '/dashboard/admin/bulk-inbox-generator',
-    )
+    expect(
+      within(screen.getByRole('navigation', { name: 'Dashboard navigation' })).getByRole(
+        'button',
+        { name: 'Email Generator' },
+      ),
+    ).toBeInTheDocument()
   })
 
-  it('refreshes vote history when shared account data changes', async () => {
+  it('removes the admin page helper text while keeping its section headings', () => {
     renderAdminPage()
-    await screen.findByText('No completed votes are recorded yet.')
-    expect(
-      screen.queryByRole('region', { name: 'Voting summary' }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Voting Accounts' }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Account Submission History' }),
-    ).not.toBeInTheDocument()
 
+    expect(screen.queryByRole('link', { name: 'Open Email Generator' })).toBeNull()
+    expect(screen.queryByText('Voters, accounts & history')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/Accept or reject each member’s complete submission/),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/Login codes are passwords and stay hidden/),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/Removed Gmail addresses, reasons, and who removed them/),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Pending Account Submissions' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Approved Voter Accounts' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Removed Account History' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows admin scrollbars only while scrolling', async () => {
+    renderAdminPage()
+    await screen.findByText('No accounts have been removed.')
+    vi.useFakeTimers()
+
+    try {
+      const adminShell = screen.getByRole('main')
+      fireEvent.scroll(window)
+      expect(adminShell).toHaveClass('is-scrolling')
+
+      act(() => {
+        vi.advanceTimersByTime(700)
+      })
+      expect(adminShell).not.toHaveClass('is-scrolling')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('refreshes removed account history when shared account data changes', async () => {
+    renderAdminPage()
+    await screen.findByText('No accounts have been removed.')
+    vi.mocked(votingAccounts.listRemovedVotingAccounts).mockResolvedValue([
+      {
+        id: 'removed-1',
+        account_id: 'account-1',
+        email: 'removed@example.com',
+        platform: 'line',
+        removed_by_username: 'party_admin',
+        reason: 'verification_code_required',
+        removed_at: '2026-12-24T00:00:00.000Z',
+      },
+    ])
     vi.mocked(leaderboard.listLeaderboardVotes).mockResolvedValue([
       {
         member_id: 'voter-1',
         member_name: 'team_voter',
-        account_id: 'account-1',
-        email: null,
-        platform: 'line',
+        account_id: 'voted-account',
+        email: 'voted@example.com',
+        platform: 'tbo',
         completed_at: '2026-12-24T00:00:00.000Z',
       },
     ])
@@ -164,11 +222,13 @@ describe('AdminPage', () => {
       realtimeHarness.votingAccountsChanged?.()
     })
 
-    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
-    expect(within(voteTable).getByText(/@team_voter/)).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Account Submission History' }),
-    ).not.toBeInTheDocument()
+    const removalTable = await screen.findByRole('table', {
+      name: 'Removed account history',
+    })
+    expect(within(removalTable).getByText('removed@example.com')).toBeInTheDocument()
+
+    const voteList = await screen.findByRole('list', { name: 'Recent votes' })
+    expect(within(voteList).getByText('voted@example.com')).toBeInTheDocument()
   })
 
   it('refreshes pending registrations when a request changes in Realtime', async () => {
@@ -229,42 +289,18 @@ describe('AdminPage', () => {
     expect(
       screen.queryByRole('heading', { name: 'Submit Voting Account' }),
     ).not.toBeInTheDocument()
-    expect(
-      within(screen.getByRole('navigation', { name: 'Dashboard navigation' })).getByRole(
-        'button',
-        { name: 'Submit Accounts' },
-      ),
-    ).toBeInTheDocument()
   })
 
-  it('shows persistent vote history with Manila day and time', async () => {
-    renderAdminPage({
-      voteHistory: [
-        {
-          member_id: 'voter-1',
-          member_name: 'team_voter',
-          account_id: 'deleted-tbo-account',
-          email: 'voted-account@gmail.com',
-          platform: 'tbo',
-          completed_at: '2026-12-23T17:00:00.000Z',
-          member_role: 'admin',
-        },
-      ],
-    })
+  it('hides voting history and account submission links from the admin sidebar', () => {
+    renderAdminPage()
 
-    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
-
-    expect(within(voteTable).getByText('@team_voter')).toBeInTheDocument()
-    expect(within(voteTable).getByText('voted-account@gmail.com')).toBeInTheDocument()
-    expect(within(voteTable).getByText('TBO')).toBeInTheDocument()
-    expect(within(voteTable).getByText('Admin')).toBeInTheDocument()
-    expect(within(voteTable).getByText(/Thu, Dec 24, 2026, 1:00 AM/)).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Account Submission History' }),
-    ).not.toBeInTheDocument()
+    const sidebar = screen.getByRole('navigation', { name: 'Dashboard navigation' })
+    expect(within(sidebar).queryByRole('button', { name: 'Submit Accounts' })).toBeNull()
+    expect(within(sidebar).queryByRole('button', { name: 'Voting History' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Submit Accounts' })).toBeNull()
   })
 
-  it('filters vote history by member, Manila date, and platform', async () => {
+  it('shows compact mobile vote cards and filters them by member', async () => {
     renderAdminPage({
       voteHistory: [
         {
@@ -276,43 +312,28 @@ describe('AdminPage', () => {
           completed_at: '2026-12-23T17:00:00.000Z',
         },
         {
-          member_id: 'voter-1',
-          member_name: 'team_voter',
+          member_id: 'voter-2',
+          member_name: 'another_voter',
           account_id: 'line-account',
           email: 'line@example.com',
           platform: 'line',
           completed_at: '2026-12-24T00:00:00.000Z',
         },
-        {
-          member_id: 'voter-2',
-          member_name: 'another_voter',
-          account_id: 'other-account',
-          email: 'other@example.com',
-          platform: 'tbo',
-          completed_at: '2026-12-22T16:00:00.000Z',
-        },
       ],
     })
 
-    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
+    const voteList = await screen.findByRole('list', { name: 'Recent votes' })
+    expect(within(voteList).getByText('@team_voter')).toBeInTheDocument()
+    expect(within(voteList).getByText('tbo@example.com')).toBeInTheDocument()
+    expect(within(voteList).getByText('TBO')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Vote history' })).not.toBeInTheDocument()
+
     fireEvent.change(
       screen.getByRole('searchbox', { name: 'Search vote history by member' }),
-      {
-        target: { value: '@TEAM_VOT' },
-      },
+      { target: { value: 'another' } },
     )
-    fireEvent.change(screen.getByLabelText('Filter votes by date'), {
-      target: { value: '2026-12-24' },
-    })
-
-    expect(within(voteTable).getByText('tbo@example.com')).toBeInTheDocument()
-    expect(within(voteTable).getByText('line@example.com')).toBeInTheDocument()
-    expect(within(voteTable).queryByText('other@example.com')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'TBO' }))
-
-    expect(within(voteTable).getByText('tbo@example.com')).toBeInTheDocument()
-    expect(within(voteTable).queryByText('line@example.com')).not.toBeInTheDocument()
+    expect(within(voteList).getByText('line@example.com')).toBeInTheDocument()
+    expect(within(voteList).queryByText('tbo@example.com')).not.toBeInTheDocument()
   })
 
   it('shows removed account, remover, reason, and Manila timestamp in admin history', async () => {

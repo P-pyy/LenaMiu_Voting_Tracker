@@ -115,7 +115,6 @@ export default function PendingAccountSubmissions() {
             <MailPlus size={18} aria-hidden="true" />
             Pending Account Submissions
           </h2>
-          <p>Accept or reject each member’s complete submission.</p>
         </div>
         <strong className="admin-pending-count">
           {pendingAccountCount} pending account

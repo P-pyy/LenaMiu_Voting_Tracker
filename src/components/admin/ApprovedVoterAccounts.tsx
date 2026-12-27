@@ -94,10 +94,6 @@ export default function ApprovedVoterAccounts() {
             <Users size={18} aria-hidden="true" />
             Approved Voter Accounts
           </h2>
-          <p>
-            Login codes are passwords and stay hidden. Set a replacement if needed, then
-            send it to the voter privately.
-          </p>
         </div>
       </div>
 

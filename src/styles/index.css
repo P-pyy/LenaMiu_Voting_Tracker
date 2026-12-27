@@ -1279,6 +1279,22 @@ input {
   flex: 1;
   overflow: auto;
 }
+.dashboard-page .account-table-wrap.is-empty {
+  position: relative;
+}
+.dashboard-page .account-table-empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  color: #633b52;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .account-table {
   width: 100%;
   min-width: 430px;
@@ -1814,12 +1830,6 @@ input {
   outline: 3px solid rgba(232, 139, 184, 0.35);
   outline-offset: 2px;
 }
-.admin-history-grid {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 .admin-history-panel {
   min-width: 0;
   border: 1px solid rgba(232, 139, 184, 0.22);
@@ -1827,16 +1837,6 @@ input {
   padding: 12px;
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 12px 30px rgba(168, 79, 122, 0.06);
-}
-.admin-history-panel[aria-labelledby='removed-account-history-title'] {
-  grid-column: 1 / -1;
-}
-.admin-vote-history-panel {
-  grid-column: 1 / -1;
-  min-height: 0;
-  border-radius: 12px;
-  padding: 10px;
-  box-shadow: none;
 }
 .admin-history-heading {
   display: flex;
@@ -1865,112 +1865,6 @@ input {
   background: #f8e7eb;
   font-size: 11px;
 }
-.admin-vote-history-heading {
-  align-items: center;
-  margin-bottom: 9px;
-}
-.admin-vote-history-title,
-.admin-vote-history-title h2 {
-  display: flex;
-  align-items: center;
-}
-.admin-vote-history-title {
-  min-width: 0;
-  gap: 6px;
-}
-.admin-vote-history-title h2 {
-  gap: 5px;
-  color: #56333f;
-  font-size: 11px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.admin-vote-history-title h2 svg {
-  color: #b04779;
-}
-.admin-vote-history-count {
-  border-radius: 999px;
-  padding: 2px 7px;
-  color: #a34072;
-  background: #fde7f0;
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.admin-vote-history-filters {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.admin-vote-history-filter {
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid #f1d8e2;
-  border-radius: 999px;
-  padding: 0 6px;
-  color: #8a4267;
-  background: #fffafd;
-}
-.admin-vote-history-filter input {
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  color: #704755;
-  background: transparent;
-  font: inherit;
-  font-size: 8px;
-}
-.admin-vote-member-filter input {
-  width: 94px;
-}
-.admin-vote-member-filter input::placeholder {
-  color: #94758a;
-  opacity: 1;
-}
-.admin-vote-date-filter input {
-  width: 73px;
-  color-scheme: light;
-  cursor: pointer;
-}
-.admin-vote-date-filter input::-webkit-calendar-picker-indicator {
-  opacity: 0;
-  cursor: pointer;
-}
-.admin-vote-platform-filters {
-  min-height: 22px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  border: 1px solid #f1d8e2;
-  border-radius: 999px;
-  padding: 2px;
-  background: #fffafd;
-}
-.admin-vote-platform-filters button {
-  min-height: 16px;
-  border: 0;
-  border-radius: 999px;
-  padding: 0 7px;
-  color: #704755;
-  background: transparent;
-  font: inherit;
-  font-size: 7px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.admin-vote-platform-filters button.is-selected {
-  color: #fff;
-  background: #a70d5e;
-}
-.admin-vote-history-filter:focus-within,
-.admin-vote-platform-filters button:focus-visible {
-  outline: 2px solid rgba(176, 71, 121, 0.42);
-  outline-offset: 2px;
-}
 .admin-history-table-wrap {
   max-height: 330px;
   overflow: auto;
@@ -1983,10 +1877,6 @@ input {
   color: #493a40;
   font-size: 11px;
   text-align: left;
-}
-.admin-history-panel[aria-labelledby='removed-account-history-title']
-  .admin-history-table {
-  min-width: 640px;
 }
 .admin-history-table th {
   position: sticky;
@@ -2014,76 +1904,13 @@ input {
   color: #76666c;
   white-space: nowrap;
 }
-.admin-vote-history-table-wrap {
-  max-height: 220px;
-  border-radius: 8px;
-}
-.admin-vote-history-table {
-  min-width: 0;
-  table-layout: fixed;
-  border-collapse: collapse;
-  border-spacing: 0;
-  font-size: 8px;
-}
-.admin-vote-history-table th {
-  height: 22px;
-  padding: 0 8px;
-  font-size: 7px;
-}
-.admin-vote-history-table td {
-  height: 25px;
-  padding: 4px 8px;
-  background: #fff;
-}
-.admin-vote-history-table th:nth-child(1),
-.admin-vote-history-table td:nth-child(1) {
-  width: 23%;
-}
-.admin-vote-voter-cell {
-  white-space: nowrap;
-}
-.admin-vote-member-badge {
-  margin-left: 5px;
-  border-radius: 999px;
-  padding: 2px 5px;
-  color: #a34072;
-  background: #fde7f0;
-  font-size: 6px;
-  font-weight: 700;
-  vertical-align: middle;
-}
-.admin-vote-history-table th:nth-child(2),
-.admin-vote-history-table td:nth-child(2) {
-  width: 39%;
-  overflow-wrap: anywhere;
-}
-.admin-vote-history-table th:nth-child(3),
-.admin-vote-history-table td:nth-child(3) {
-  width: 10%;
-}
-.admin-vote-history-table th:nth-child(4),
-.admin-vote-history-table td:nth-child(4) {
-  width: 28%;
-}
-.admin-vote-platform-tag {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 2px 6px;
-  color: #a34072;
-  background: #fde7f0;
-  font-size: 7px;
-  font-weight: 700;
-  line-height: 1;
-}
-.admin-vote-platform-tag[data-platform='line'] {
-  color: #367c51;
-  background: #e4f4e7;
-}
 .admin-history-empty {
   margin: 16px 0 4px;
   color: #76666c;
   font-size: 12px;
+}
+.admin-mobile-vote-history {
+  display: none;
 }
 .pending-members-panel {
   min-width: 0;
@@ -3066,27 +2893,12 @@ input {
     background: rgba(255, 240, 246, 0.95);
     backdrop-filter: blur(12px);
   }
-  .dashboard-mobile-brand {
-    width: 62px;
-    height: 42px;
-    display: grid;
-    flex: 0 0 62px;
-    place-items: center;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-  .dashboard-mobile-brand img {
-    width: 62px;
-    height: 32px;
-    object-fit: contain;
-  }
   .dashboard-mobile-submit {
     min-width: 36px;
     height: 36px;
     display: inline-flex;
     flex: 0 0 auto;
+    margin-left: auto;
     align-items: center;
     justify-content: center;
     gap: 5px;
@@ -3114,7 +2926,6 @@ input {
     gap: 8px;
     border: 1px solid rgba(232, 139, 184, 0.2);
     border-radius: 999px;
-    margin-left: auto;
     padding: 4px 8px 4px 5px;
     background: rgba(255, 255, 255, 0.82);
   }
@@ -3145,6 +2956,7 @@ input {
     color: #94758a;
     font-size: 9px;
     line-height: 12px;
+    text-align: center;
   }
   .dashboard-mobile-logout {
     width: 36px;
@@ -3669,9 +3481,6 @@ input {
     justify-content: center;
     padding: 0;
   }
-  .admin-history-grid {
-    grid-template-columns: 1fr;
-  }
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3689,7 +3498,6 @@ input {
     text-align: center;
   }
   .table-footer .pagination {
-    margin-left: auto;
   }
   .account-table-wrap {
     min-height: auto;
@@ -5535,19 +5343,6 @@ input {
     padding: 10px 12px;
   }
 
-  .account-submission-shell .dashboard-mobile-brand,
-  .account-submission-shell .dashboard-mobile-brand img {
-    width: 54px;
-  }
-
-  .account-submission-shell .dashboard-mobile-brand {
-    flex-basis: 54px;
-  }
-
-  .account-submission-shell .dashboard-mobile-brand img {
-    height: 28px;
-  }
-
   .account-submission-shell .dashboard-mobile-submit {
     height: 28px;
     padding-inline: 12px;
@@ -5828,11 +5623,57 @@ input {
 }
 html:has(.admin-dashboard-shell),
 body:has(.admin-dashboard-shell) {
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
 }
 html:has(.admin-dashboard-shell)::-webkit-scrollbar,
 body:has(.admin-dashboard-shell)::-webkit-scrollbar {
-  display: none;
+  width: 5px;
+  height: 5px;
+}
+html:has(.admin-dashboard-shell)::-webkit-scrollbar-track,
+body:has(.admin-dashboard-shell)::-webkit-scrollbar-track {
+  background: transparent;
+}
+html:has(.admin-dashboard-shell)::-webkit-scrollbar-thumb,
+body:has(.admin-dashboard-shell)::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+html:has(.admin-dashboard-shell.is-scrolling),
+body:has(.admin-dashboard-shell.is-scrolling) {
+  scrollbar-color: #e8bec9 transparent;
+}
+html:has(.admin-dashboard-shell.is-scrolling)::-webkit-scrollbar-thumb,
+body:has(.admin-dashboard-shell.is-scrolling)::-webkit-scrollbar-thumb {
+  background: #e8bec9;
+}
+.admin-dashboard-shell,
+.admin-dashboard-shell * {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.admin-dashboard-shell::-webkit-scrollbar,
+.admin-dashboard-shell *::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.admin-dashboard-shell::-webkit-scrollbar-track,
+.admin-dashboard-shell *::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-dashboard-shell::-webkit-scrollbar-thumb,
+.admin-dashboard-shell *::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+.admin-dashboard-shell.is-scrolling,
+.admin-dashboard-shell.is-scrolling * {
+  scrollbar-color: #e8bec9 transparent;
+}
+.admin-dashboard-shell.is-scrolling::-webkit-scrollbar-thumb,
+.admin-dashboard-shell.is-scrolling *::-webkit-scrollbar-thumb {
+  background: #e8bec9;
 }
 .admin-dashboard-shell::before {
   position: absolute;
@@ -5930,9 +5771,6 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
   .admin-dashboard-main .admin-accounts-panel .admin-table-wrap {
     max-height: 380px;
   }
-  .admin-dashboard-main .admin-history-grid {
-    gap: 14px;
-  }
   .admin-dashboard-main .admin-history-panel {
     min-height: 270px;
     border-radius: 22px;
@@ -5941,18 +5779,19 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
   .admin-dashboard-main .admin-history-table-wrap {
     max-height: 170px;
   }
-  .admin-dashboard-main .admin-vote-history-panel {
-    min-height: 0;
-    border-radius: 12px;
-    padding: 10px;
-    box-shadow: none;
-  }
-  .admin-dashboard-main .admin-vote-history-table-wrap {
-    max-height: 220px;
-  }
 }
 
 @media (max-width: 640px) {
+  html:has(.admin-dashboard-shell),
+  body:has(.admin-dashboard-shell) {
+    scrollbar-width: none;
+  }
+
+  html:has(.admin-dashboard-shell)::-webkit-scrollbar,
+  body:has(.admin-dashboard-shell)::-webkit-scrollbar {
+    display: none;
+  }
+
   .admin-dashboard-shell {
     position: relative;
     isolation: isolate;
@@ -5970,6 +5809,10 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
   .admin-dashboard-shell > .admin-dashboard-main {
     position: relative;
     z-index: 1;
+  }
+
+  .admin-dashboard-shell .dashboard-mobile-logout {
+    margin-left: auto;
   }
 
   .admin-dashboard-main {
@@ -6212,11 +6055,6 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
     padding-inline: 10px;
   }
 
-  .admin-dashboard-main .admin-history-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
   .admin-dashboard-main .admin-history-heading strong {
     min-width: 28px;
     height: 20px;
@@ -6266,55 +6104,205 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
     white-space: normal;
   }
 
-  .admin-dashboard-main .admin-vote-history-heading {
-    align-items: flex-start;
-    flex-wrap: wrap;
+  .admin-dashboard-main .admin-mobile-vote-history {
+    display: block;
+    min-width: 0;
+    border: 1px solid rgba(232, 139, 184, 0.3);
+    border-radius: 22px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 3px 8px rgba(168, 79, 122, 0.04);
+  }
+
+  .admin-mobile-vote-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .admin-mobile-vote-history-heading h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #56333f;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .admin-mobile-vote-history-heading svg {
+    flex: 0 0 auto;
+    color: #b04779;
+  }
+
+  .admin-mobile-vote-history-count {
+    border-radius: 999px;
+    padding: 3px 9px;
+    color: #a34072;
+    background: #fde7f0;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .admin-mobile-vote-history-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .admin-mobile-vote-filter {
+    min-width: 0;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #f1d8e2;
+    border-radius: 999px;
+    padding: 0 10px;
+    color: #8a4267;
+    background: #fffafd;
+  }
+
+  .admin-mobile-vote-search-filter {
+    flex: 1 1 0;
+    min-width: 64px;
+  }
+
+  .admin-mobile-vote-date-filter {
+    width: fit-content;
+    flex: 0 0 auto;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .admin-mobile-vote-filter input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    color: #704755;
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+  }
+
+  .admin-mobile-vote-search-filter input {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
+  .admin-mobile-vote-date-filter input {
+    width: 72px;
+    flex: 0 0 72px;
+  }
+
+  .admin-mobile-vote-filter:focus-within,
+  .admin-mobile-vote-platform-filters button:focus-visible {
+    outline: 2px solid rgba(176, 71, 121, 0.42);
+    outline-offset: 2px;
+  }
+
+  .admin-mobile-vote-platform-filters {
+    flex: 0 0 auto;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    border: 1px solid #f1d8e2;
+    border-radius: 999px;
+    padding: 2px;
+    background: #fffafd;
+  }
+
+  .admin-mobile-vote-platform-filters button {
+    min-height: 28px;
+    border: 0;
+    border-radius: 999px;
+    padding: 0 5px;
+    color: #704755;
+    background: transparent;
+    font: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .admin-mobile-vote-platform-filters button.is-selected {
+    color: #fff;
+    background: #a70d5e;
+  }
+
+  .admin-mobile-vote-list {
+    max-height: 420px;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .admin-mobile-vote-list li {
+    display: grid;
+    gap: 5px;
+    border-bottom: 1px solid rgba(232, 139, 184, 0.46);
+    padding: 11px 0;
+  }
+
+  .admin-mobile-vote-member-line {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
   }
 
-  .admin-dashboard-main .admin-vote-history-filters {
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 5px;
+  .admin-mobile-vote-member {
+    min-width: 0;
+    overflow: hidden;
+    color: #493a40;
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table-wrap {
-    max-height: 330px;
+  .admin-mobile-vote-admin-tag {
+    margin-left: 5px;
+    border-radius: 999px;
+    padding: 2px 6px;
+    color: #a34072;
+    background: #fde7f0;
+    font-size: 9px;
+    font-weight: 700;
   }
 
-  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table {
-    min-width: 480px;
-    display: table;
+  .admin-mobile-vote-platform-tag {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 3px 8px;
+    color: #a34072;
+    background: #fde7f0;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
   }
 
-  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table thead {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
+  .admin-mobile-vote-email {
+    overflow: hidden;
+    margin: 0;
+    color: #76666c;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table tbody {
-    display: table-row-group;
-  }
-
-  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table tbody tr {
-    display: table-row;
-    border: 0;
-    padding: 0;
-    background: transparent;
-  }
-
-  .admin-dashboard-main .admin-vote-history-panel .admin-vote-history-table tbody td {
-    height: 25px;
-    border: 0;
-    border-bottom: 1px solid rgba(232, 139, 184, 0.2);
-    padding: 4px 8px;
-    background: #fff;
-    white-space: normal;
+  .admin-mobile-vote-time {
+    color: #76666c;
+    font-size: 11px;
   }
 }
 
@@ -6322,15 +6310,6 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
   .admin-dashboard-shell .dashboard-mobile-header {
     gap: 6px;
     padding-inline: 12px;
-  }
-
-  .admin-dashboard-shell .dashboard-mobile-brand {
-    width: 52px;
-    flex-basis: 52px;
-  }
-
-  .admin-dashboard-shell .dashboard-mobile-brand img {
-    width: 52px;
   }
 
   .admin-dashboard-shell .dashboard-mobile-submit {
@@ -6628,6 +6607,7 @@ body:has(.admin-dashboard-shell)::-webkit-scrollbar {
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
 }
 
 .dashboard-history-link {

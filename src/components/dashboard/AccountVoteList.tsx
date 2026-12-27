@@ -211,7 +211,7 @@ export default function AccountVoteList({
         <h2 id={`${platform}-heading`}>
           {title} ({totalCount})
         </h2>
-        <div className="account-table-wrap">
+        <div className={`account-table-wrap${accounts.length === 0 ? ' is-empty' : ''}`}>
           <table className="account-table">
             <caption className="sr-only">{title} account voting</caption>
             <thead>
@@ -302,7 +302,9 @@ export default function AccountVoteList({
               {accounts.length === 0 && (
                 <tr>
                   <td colSpan={2}>
-                    {emptyMessage ?? 'No active accounts for this platform.'}
+                    <span className="account-table-empty-state">
+                      {emptyMessage ?? 'No active accounts for this platform.'}
+                    </span>
                   </td>
                 </tr>
               )}

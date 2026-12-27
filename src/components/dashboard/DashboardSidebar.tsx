@@ -83,28 +83,6 @@ export default function DashboardSidebar() {
   return (
     <>
       <header className="dashboard-mobile-header">
-        <button
-          className="dashboard-mobile-brand"
-          type="button"
-          aria-label="Go to Dashboard"
-          onClick={goDashboard}
-        >
-          <img src="/images/mascots/LenaMiu_Partylist_logo.png" alt="" />
-        </button>
-        <button
-          className={
-            isAccountSubmission
-              ? 'dashboard-mobile-submit is-active'
-              : 'dashboard-mobile-submit'
-          }
-          type="button"
-          aria-label="Submit Accounts"
-          aria-current={isAccountSubmission ? 'page' : undefined}
-          onClick={goAccountSubmission}
-        >
-          <MailPlus size={15} aria-hidden="true" />
-          <span>Submit</span>
-        </button>
         <div className="dashboard-mobile-member">
           <img src="/images/mascots/lumi-main.png" alt="" />
           <div>
@@ -114,6 +92,22 @@ export default function DashboardSidebar() {
             <span>{profile?.role === 'admin' ? 'Admin' : 'Member'}</span>
           </div>
         </div>
+        {!isAdmin && (
+          <button
+            className={
+              isAccountSubmission
+                ? 'dashboard-mobile-submit is-active'
+                : 'dashboard-mobile-submit'
+            }
+            type="button"
+            aria-label="Submit Accounts"
+            aria-current={isAccountSubmission ? 'page' : undefined}
+            onClick={goAccountSubmission}
+          >
+            <MailPlus size={15} aria-hidden="true" />
+            <span>Submit</span>
+          </button>
+        )}
         <button
           className="dashboard-mobile-logout"
           type="button"
@@ -169,15 +163,17 @@ export default function DashboardSidebar() {
             <LayoutDashboard size={18} aria-hidden="true" />
             <span>Dashboard</span>
           </button>
-          <button
-            className={isHistory ? 'sidebar-link is-active' : 'sidebar-link'}
-            type="button"
-            aria-current={isHistory ? 'page' : undefined}
-            onClick={goHistory}
-          >
-            <History size={18} aria-hidden="true" />
-            <span>Voting History</span>
-          </button>
+          {!isAdmin && (
+            <button
+              className={isHistory ? 'sidebar-link is-active' : 'sidebar-link'}
+              type="button"
+              aria-current={isHistory ? 'page' : undefined}
+              onClick={goHistory}
+            >
+              <History size={18} aria-hidden="true" />
+              <span>Voting History</span>
+            </button>
+          )}
           <button
             className={isResults ? 'sidebar-link is-active' : 'sidebar-link'}
             type="button"
@@ -196,15 +192,17 @@ export default function DashboardSidebar() {
             <Trophy size={18} aria-hidden="true" />
             <span>Leaderboard</span>
           </button>
-          <button
-            className={isAccountSubmission ? 'sidebar-link is-active' : 'sidebar-link'}
-            type="button"
-            aria-current={isAccountSubmission ? 'page' : undefined}
-            onClick={goAccountSubmission}
-          >
-            <MailPlus size={18} aria-hidden="true" />
-            <span>Submit Accounts</span>
-          </button>
+          {!isAdmin && (
+            <button
+              className={isAccountSubmission ? 'sidebar-link is-active' : 'sidebar-link'}
+              type="button"
+              aria-current={isAccountSubmission ? 'page' : undefined}
+              onClick={goAccountSubmission}
+            >
+              <MailPlus size={18} aria-hidden="true" />
+              <span>Submit Accounts</span>
+            </button>
+          )}
           <button
             className={isAdmin ? 'sidebar-link is-active' : 'sidebar-link'}
             type="button"

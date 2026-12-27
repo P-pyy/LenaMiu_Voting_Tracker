@@ -154,10 +154,6 @@ export default function PendingMemberApprovals() {
             <Users size={18} aria-hidden="true" />
             Voter Registrations
           </h2>
-          <p>
-            Review each answer, set a password, and verify to create an approved voter
-            account. Send the password privately.
-          </p>
         </div>
       </div>
 

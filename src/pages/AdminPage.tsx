@@ -1,8 +1,7 @@
-import { Mail } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
-import AccountActivityHistory from '../components/admin/AccountActivityHistory'
+import AdminVoteHistory from '../components/admin/AdminVoteHistory'
+import RemovedAccountHistory from '../components/admin/RemovedAccountHistory'
 import PendingAccountSubmissions from '../components/admin/PendingAccountSubmissions'
 import PendingMemberApprovals from '../components/admin/PendingMemberApprovals'
 import ApprovedVoterAccounts from '../components/admin/ApprovedVoterAccounts'
@@ -16,36 +15,81 @@ import type { RemovedVotingAccount } from '../types/dashboard'
 
 export default function AdminPage() {
   const [voteHistory, setVoteHistory] = useState<LeaderboardVote[]>([])
+  const [voteHistoryLoading, setVoteHistoryLoading] = useState(true)
+  const [voteHistoryError, setVoteHistoryError] = useState('')
   const [removalHistory, setRemovalHistory] = useState<RemovedVotingAccount[]>([])
-  const [historyLoading, setHistoryLoading] = useState(true)
-  const [historyError, setHistoryError] = useState('')
+  const [removalHistoryLoading, setRemovalHistoryLoading] = useState(true)
+  const [removalHistoryError, setRemovalHistoryError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
+  const [isScrolling, setIsScrolling] = useState(false)
   const mountedRef = useRef(false)
   const historyRequestIdRef = useRef(0)
+  const voteHistoryRequestIdRef = useRef(0)
+  const scrollTimeoutRef = useRef<number | null>(null)
+
+  const refreshVoteHistory = useCallback(async () => {
+    const requestId = ++voteHistoryRequestIdRef.current
+    try {
+      const votes = await listLeaderboardVotes()
+      if (mountedRef.current && requestId === voteHistoryRequestIdRef.current) {
+        setVoteHistory(votes)
+        setVoteHistoryError('')
+      }
+    } catch (loadFailure: unknown) {
+      if (mountedRef.current && requestId === voteHistoryRequestIdRef.current) {
+        setVoteHistoryError(
+          loadFailure instanceof Error
+            ? loadFailure.message
+            : 'Unable to load vote history.',
+        )
+      }
+    } finally {
+      if (mountedRef.current && requestId === voteHistoryRequestIdRef.current) {
+        setVoteHistoryLoading(false)
+      }
+    }
+  }, [])
 
   const refreshHistory = useCallback(async () => {
     const requestId = ++historyRequestIdRef.current
     try {
-      const [votes, removals] = await Promise.all([
-        listLeaderboardVotes(),
-        listRemovedVotingAccounts(),
-      ])
+      const removals = await listRemovedVotingAccounts()
       if (mountedRef.current && requestId === historyRequestIdRef.current) {
-        setVoteHistory(votes)
         setRemovalHistory(removals)
-        setHistoryError('')
+        setRemovalHistoryError('')
       }
     } catch (loadFailure: unknown) {
       if (mountedRef.current && requestId === historyRequestIdRef.current) {
-        setHistoryError(
+        setRemovalHistoryError(
           loadFailure instanceof Error
             ? loadFailure.message
-            : 'Unable to load account activity history.',
+            : 'Unable to load removed account history.',
         )
       }
     } finally {
       if (mountedRef.current && requestId === historyRequestIdRef.current) {
-        setHistoryLoading(false)
+        setRemovalHistoryLoading(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const showScrollbar = () => {
+      setIsScrolling(true)
+      if (scrollTimeoutRef.current !== null) {
+        window.clearTimeout(scrollTimeoutRef.current)
+      }
+      scrollTimeoutRef.current = window.setTimeout(() => {
+        setIsScrolling(false)
+        scrollTimeoutRef.current = null
+      }, 700)
+    }
+
+    window.addEventListener('scroll', showScrollbar, true)
+    return () => {
+      window.removeEventListener('scroll', showScrollbar, true)
+      if (scrollTimeoutRef.current !== null) {
+        window.clearTimeout(scrollTimeoutRef.current)
       }
     }
   }, [])
@@ -53,16 +97,16 @@ export default function AdminPage() {
   useEffect(() => {
     mountedRef.current = true
     const initialHistoryRequestId = ++historyRequestIdRef.current
-    void Promise.all([listLeaderboardVotes(), listRemovedVotingAccounts()])
-      .then(([votes, removals]) => {
+    void refreshVoteHistory()
+    void listRemovedVotingAccounts()
+      .then((removals) => {
         if (
           !mountedRef.current ||
           initialHistoryRequestId !== historyRequestIdRef.current
         )
           return
-        setVoteHistory(votes)
         setRemovalHistory(removals)
-        setHistoryError('')
+        setRemovalHistoryError('')
       })
       .catch((loadFailure: unknown) => {
         if (
@@ -70,10 +114,10 @@ export default function AdminPage() {
           initialHistoryRequestId !== historyRequestIdRef.current
         )
           return
-        setHistoryError(
+        setRemovalHistoryError(
           loadFailure instanceof Error
             ? loadFailure.message
-            : 'Unable to load account activity history.',
+            : 'Unable to load removed account history.',
         )
       })
       .finally(() => {
@@ -81,18 +125,24 @@ export default function AdminPage() {
           mountedRef.current &&
           initialHistoryRequestId === historyRequestIdRef.current
         ) {
-          setHistoryLoading(false)
+          setRemovalHistoryLoading(false)
         }
       })
 
     const unsubscribe = subscribeToVotingAccountChanges(
-      () => void refreshHistory(),
+      () => {
+        void refreshHistory()
+        void refreshVoteHistory()
+      },
       (status, error) => {
         if (!mountedRef.current) return
         setRealtimeError(
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
-        if (status === 'connected') void refreshHistory()
+        if (status === 'connected') {
+          void refreshHistory()
+          void refreshVoteHistory()
+        }
       },
     )
 
@@ -100,27 +150,16 @@ export default function AdminPage() {
       mountedRef.current = false
       unsubscribe()
     }
-  }, [refreshHistory])
+  }, [refreshHistory, refreshVoteHistory])
 
   return (
-    <main className="dashboard-shell admin-dashboard-shell">
+    <main
+      className={`dashboard-shell admin-dashboard-shell${isScrolling ? ' is-scrolling' : ''}`}
+    >
       <DashboardSidebar />
 
       <section className="dashboard-main admin-main admin-dashboard-main">
-        <header className="dashboard-mobile-page-heading admin-mobile-page-heading">
-          <div className="admin-mobile-page-copy">
-            <h1>Admin Panel</h1>
-            <p>Voters, accounts &amp; history</p>
-          </div>
-          <Link
-            className="admin-mobile-generator-link"
-            to="/dashboard/admin/bulk-inbox-generator"
-            aria-label="Open Email Generator"
-          >
-            <Mail size={14} aria-hidden="true" />
-            <span>Email Gen</span>
-          </Link>
-        </header>
+        <h1 className="sr-only">Admin Panel</h1>
 
         {realtimeError && (
           <p className="dashboard-data-error" role="alert">
@@ -131,11 +170,15 @@ export default function AdminPage() {
         <PendingAccountSubmissions />
         <ApprovedVoterAccounts />
 
-        <AccountActivityHistory
+        <AdminVoteHistory
           votes={voteHistory}
+          loading={voteHistoryLoading}
+          error={voteHistoryError}
+        />
+        <RemovedAccountHistory
           removals={removalHistory}
-          loading={historyLoading}
-          error={historyError}
+          loading={removalHistoryLoading}
+          error={removalHistoryError}
         />
       </section>
     </main>

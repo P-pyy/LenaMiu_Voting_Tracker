@@ -483,7 +483,7 @@ export default function DashboardPage() {
 
       <section className="dashboard-main">
         <header className="dashboard-mobile-page-heading">
-          <h1>Dashboard</h1>
+          <h1 className="sr-only">Dashboard</h1>
           <div className="dashboard-page-heading-actions">
             <button
               className="dashboard-history-link"
@@ -621,7 +621,7 @@ export default function DashboardPage() {
                     onlineMemberIds={onlineMemberIds}
                     activeMemberCount={activeMemberCount}
                     presenceNow={presenceNow}
-                    heading="Active"
+                    heading={`Members (${activeMembers.length})`}
                   />
                 </section>
               )}

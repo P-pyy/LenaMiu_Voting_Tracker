@@ -130,7 +130,7 @@ describe('DashboardSidebar admin access', () => {
     expect(auth.signOut).toHaveBeenCalledOnce()
   })
 
-  it('does not show Email Generator to team members', () => {
+  it('shows member navigation without admin-only links or a mobile logo button', () => {
     const auth: AuthContextValue = {
       session: adminSession,
       profile: {
@@ -158,6 +158,7 @@ describe('DashboardSidebar admin access', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'Email Generator' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Go to Dashboard' })).toBeNull()
     expect(
       screen.getByText('Member', { selector: '.dashboard-mobile-member span' }),
     ).toBeInTheDocument()
@@ -253,7 +254,7 @@ describe('DashboardSidebar admin access', () => {
     ).toBeInTheDocument()
   })
 
-  it('offers a Submit Accounts shortcut in the mobile header', async () => {
+  it('offers a Submit Accounts shortcut after the member profile in the mobile header', async () => {
     const user = userEvent.setup()
     const auth: AuthContextValue = {
       session: adminSession,
@@ -296,9 +297,16 @@ describe('DashboardSidebar admin access', () => {
     )
 
     const mobileHeader = screen.getByRole('banner')
-    await user.click(
-      within(mobileHeader).getByRole('button', { name: 'Submit Accounts' }),
+    const submitButton = within(mobileHeader).getByRole('button', {
+      name: 'Submit Accounts',
+    })
+    const memberProfile = mobileHeader.querySelector('.dashboard-mobile-member')
+    expect(memberProfile).not.toBeNull()
+    expect(memberProfile?.compareDocumentPosition(submitButton)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     )
+
+    await user.click(submitButton)
     expect(
       await screen.findByRole('heading', { name: 'Submit Accounts Page' }),
     ).toBeInTheDocument()

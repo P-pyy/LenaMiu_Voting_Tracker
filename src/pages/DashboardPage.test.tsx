@@ -101,12 +101,15 @@ describe('DashboardPage', () => {
     const user = userEvent.setup()
     render(<DashboardPage />)
 
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toHaveClass('sr-only')
+
     await user.click(screen.getByRole('button', { name: 'History' }))
 
     expect(navigationHarness.navigate).toHaveBeenCalledWith('/dashboard/history')
   })
 
   it('shows registered usernames in the active-members panel', async () => {
+    const user = userEvent.setup()
     vi.mocked(listApprovedVoterAccounts).mockResolvedValue([
       {
         id: 'member-1',
@@ -133,6 +136,14 @@ describe('DashboardPage', () => {
       within(activeMembers).getByRole('heading', { name: 'Members (2)' }),
     ).toBeInTheDocument()
     expect(within(activeMembers).getByText('@siteadmin')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Active (0)' }))
+
+    const mobileActiveMembers = screen.getByRole('region', { name: 'Active members' })
+    expect(
+      within(mobileActiveMembers).getByRole('heading', { name: 'Members (2)' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Active (0)' })).toBeInTheDocument()
   })
 
   it('orders online members first, then offline members by most recent activity', async () => {
