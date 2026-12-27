@@ -6,21 +6,24 @@ import {
   type OpenInbox,
   type OpenInboxEmailPage,
 } from '../../services/openInboxAdmin'
+import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 interface OpenInboxMessagesProps {
   inbox: OpenInbox
 }
 
-function getErrorMessage(failure: unknown): string {
-  return failure instanceof Error ? failure.message : 'Unable to load inbox messages.'
+function getErrorMessage(failure: unknown, fallback: string): string {
+  return failure instanceof Error ? failure.message : fallback
 }
 
-function formatReceivedAt(value: string): string {
+function formatReceivedAt(value: string, locale: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? 'Unknown date' : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? 'Unknown date' : date.toLocaleString(locale)
 }
 
 export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
+  const { language, t } = useLanguage()
+  const locale = languageLocales[language]
   const [page, setPage] = useState(1)
   const [reloadKey, setReloadKey] = useState(0)
   const [emailPage, setEmailPage] = useState<OpenInboxEmailPage | null>(null)
@@ -39,14 +42,16 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
         if (!controller.signal.aborted) setEmailPage(result)
       })
       .catch((failure: unknown) => {
-        if (!controller.signal.aborted) setListError(getErrorMessage(failure))
+        if (!controller.signal.aborted) {
+          setListError(getErrorMessage(failure, 'Unable to load inbox messages.'))
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
       })
 
     return () => controller.abort()
-  }, [inbox.id, page, reloadKey])
+  }, [inbox.id, page, reloadKey, t])
 
   useEffect(
     () => () => {
@@ -97,7 +102,9 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
       const result = await getOpenInboxEmail(emailId, controller.signal)
       if (!controller.signal.aborted) setEmailDetails(result)
     } catch (failure: unknown) {
-      if (!controller.signal.aborted) setDetailsError(getErrorMessage(failure))
+      if (!controller.signal.aborted) {
+        setDetailsError(getErrorMessage(failure, 'Unable to load inbox messages.'))
+      }
     } finally {
       if (!controller.signal.aborted) setDetailsLoading(false)
     }
@@ -107,11 +114,11 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
     <section
       className="bulk-inbox-messages"
       id={`openinbox-messages-${inbox.id}`}
-      aria-label={`Messages in ${inbox.email}`}
+      aria-label={t('Messages in {email}', { email: inbox.email })}
     >
       <div className="bulk-inbox-messages-heading">
         <div>
-          <h3>Inbox messages</h3>
+          <h3>{t('Inbox messages')}</h3>
           <p>{inbox.email}</p>
         </div>
         <button
@@ -120,18 +127,18 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
           onClick={handleRefresh}
           disabled={loading}
         >
-          Refresh messages
+          {t('Refresh messages')}
         </button>
       </div>
 
-      {loading && <p role="status">Loading messages…</p>}
+      {loading && <p role="status">{t('Loading messages…')}</p>}
       {listError && (
         <p className="bulk-inbox-error" role="alert">
-          {listError}
+          {t(listError)}
         </p>
       )}
       {!loading && !listError && emailPage?.emails.length === 0 && (
-        <p>No messages have arrived in this inbox yet.</p>
+        <p>{t('No messages have arrived in this inbox yet.')}</p>
       )}
 
       {!loading && !listError && emailPage && emailPage.emails.length > 0 && (
@@ -141,25 +148,28 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
               <article className="bulk-inbox-message" key={email.id}>
                 <div className="bulk-inbox-message-heading">
                   <div>
-                    <h4>{email.subject || '(No subject)'}</h4>
+                    <h4>{email.subject || t('(No subject)')}</h4>
                     <p>
-                      From {email.from} · {formatReceivedAt(email.receivedAt)}
+                      {t('From {sender} · {date}', {
+                        sender: email.from,
+                        date: formatReceivedAt(email.receivedAt, locale),
+                      })}
                     </p>
                   </div>
-                  <span>{email.isRead ? 'Read' : 'Unread'}</span>
+                  <span>{t(email.isRead ? 'Read' : 'Unread')}</span>
                 </div>
                 {email.preview && (
                   <p className="bulk-inbox-message-preview">{email.preview}</p>
                 )}
                 {email.codes.length > 0 && (
                   <div className="bulk-inbox-message-codes">
-                    <strong>Detected codes</strong>
+                    <strong>{t('Detected codes')}</strong>
                     {email.codes.map((code, index) => (
                       <code key={`${email.id}-${index}`}>{code}</code>
                     ))}
                   </div>
                 )}
-                {email.hasAttachments && <p>This email has attachments.</p>}
+                {email.hasAttachments && <p>{t('This email has attachments.')}</p>}
                 <button
                   className="bulk-inbox-secondary-button"
                   type="button"
@@ -167,16 +177,16 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
                   disabled={detailsLoading && expandedEmailId !== email.id}
                 >
                   {detailsLoading && expandedEmailId === email.id
-                    ? 'Loading email…'
+                    ? t('Loading email…')
                     : expandedEmailId === email.id
-                      ? 'Hide full email'
-                      : 'Read full email'}
+                      ? t('Hide full email')
+                      : t('Read full email')}
                 </button>
                 {expandedEmailId === email.id && (
                   <>
                     {detailsError && (
                       <p className="bulk-inbox-error" role="alert">
-                        {detailsError}
+                        {t(detailsError)}
                       </p>
                     )}
                     {emailDetails && (
@@ -190,7 +200,10 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
 
           <div className="bulk-inbox-message-pagination">
             <span>
-              Page {emailPage.page} · {emailPage.total} messages
+              {t('Page {page} · {count} messages', {
+                page: emailPage.page,
+                count: emailPage.total,
+              })}
             </span>
             <div>
               <button
@@ -199,7 +212,7 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
                 onClick={() => handlePageChange(Math.max(1, page - 1))}
                 disabled={page <= 1 || loading}
               >
-                Previous
+                {t('Previous')}
               </button>
               <button
                 className="bulk-inbox-secondary-button"
@@ -207,7 +220,7 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
                 onClick={() => handlePageChange(page + 1)}
                 disabled={!emailPage.hasMore || loading}
               >
-                Next
+                {t('Next')}
               </button>
             </div>
           </div>

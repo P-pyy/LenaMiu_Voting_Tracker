@@ -32,6 +32,7 @@ import {
   type LeaderboardMetric,
   type LeaderboardPeriod,
 } from '../utils/leaderboard'
+import { useLanguage } from '../contexts/LanguageContext'
 
 const periods: LeaderboardPeriod[] = ['This Month', 'This Week', 'All Time']
 
@@ -73,15 +74,21 @@ const tableColumnsByMetric: Record<
   ],
 }
 
-const formatNumber = (value: number) => new Intl.NumberFormat().format(value)
-const formatMetricUnit = (metric: LeaderboardMetric, value: number) => {
+const formatNumber = (value: number, locale: string) =>
+  new Intl.NumberFormat(locale).format(value)
+const formatMetricUnit = (
+  metric: LeaderboardMetric,
+  value: number,
+  t: (message: string) => string,
+) => {
   if (metric === 'submitted') {
-    return value === 1 ? 'account submitted' : 'accounts submitted'
+    return t(value === 1 ? 'account submitted' : 'accounts submitted')
   }
-  return value === 1 ? 'vote' : 'votes'
+  return t(value === 1 ? 'vote' : 'votes')
 }
 
 export default function LeaderboardPage() {
+  const { language, t } = useLanguage()
   const [activeMetric, setActiveMetric] = useState<LeaderboardMetric>('total')
   const [period, setPeriod] = useState<LeaderboardPeriod>('This Month')
   const [votes, setVotes] = useState<LeaderboardVoteActivity[]>([])
@@ -126,7 +133,7 @@ export default function LeaderboardPage() {
         setLoading(false)
       }
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     mountedRef.current = true
@@ -152,7 +159,7 @@ export default function LeaderboardPage() {
       requestIdRef.current += 1
       unsubscribe()
     }
-  }, [refreshLeaderboard])
+  }, [refreshLeaderboard, t])
 
   const rankedMembers = useMemo(
     () =>
@@ -167,9 +174,17 @@ export default function LeaderboardPage() {
         (left, right) =>
           getLeaderboardMetricValue(right, activeMetric) -
             getLeaderboardMetricValue(left, activeMetric) ||
-          left.name.localeCompare(right.name),
+          left.name.localeCompare(right.name, language),
       ),
-    [votes, submissions, voteBaselines, submissionBaselines, period, activeMetric],
+    [
+      votes,
+      submissions,
+      voteBaselines,
+      submissionBaselines,
+      period,
+      activeMetric,
+      language,
+    ],
   )
 
   const podium = [
@@ -177,7 +192,17 @@ export default function LeaderboardPage() {
     { member: rankedMembers[0], rank: 1, placement: 'first' },
     { member: rankedMembers[2], rank: 3, placement: 'third' },
   ]
-  const metricLabel = metrics.find(({ key }) => key === activeMetric)?.label ?? 'Overall'
+  const metricLabel = t(
+    metrics.find(({ key }) => key === activeMetric)?.label ?? 'Overall',
+  )
+  const locale =
+    language === 'th'
+      ? 'th-TH'
+      : language === 'vi'
+        ? 'vi-VN'
+        : language === 'zh'
+          ? 'zh-CN'
+          : 'en-PH'
   const activeColumns = tableColumnsByMetric[activeMetric]
   const confettiColors = ['#e88bb8', '#f2b34e', '#b2b4e4', '#f0a18d', '#fff0f7']
 
@@ -218,36 +243,43 @@ export default function LeaderboardPage() {
       </div>
 
       <section className="dashboard-main leaderboard-main">
-        <section className="leaderboard-content" aria-label="Leaderboard rankings">
+        <section className="leaderboard-content" aria-label={t('Leaderboard rankings')}>
           {realtimeError && (
             <p className="dashboard-data-error" role="alert">
-              Live leaderboard updates are unavailable: {realtimeError}
+              {t('Live leaderboard updates are unavailable: {error}', {
+                error: t(realtimeError),
+              })}
             </p>
           )}
-          {loading && <p role="status">Loading leaderboard…</p>}
+          {loading && <p role="status">{t('Loading leaderboard…')}</p>}
           {error && (
             <p className="dashboard-data-error" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
           {!loading && !error && rankedMembers.length === 0 && (
             <p className="leaderboard-empty-state">
-              No votes or account submissions are available for this period yet.
+              {t('No votes or account submissions are available for this period yet.')}
             </p>
           )}
 
           {!loading && !error && rankedMembers.length > 0 && (
             <>
-              <div className="leaderboard-podium" aria-label="Top three members">
+              <div className="leaderboard-podium" aria-label={t('Top three members')}>
                 {podium.map(({ member, rank, placement }) => {
                   if (!member) return null
                   const score = getLeaderboardMetricValue(member, activeMetric)
-                  const unit = formatMetricUnit(activeMetric, score)
+                  const unit = formatMetricUnit(activeMetric, score, t)
                   return (
                     <article
                       className={`podium-member podium-member--${placement}`}
                       key={member.id}
-                      aria-label={`Rank ${rank}: ${member.name}, ${formatNumber(score)} ${unit}`}
+                      aria-label={t('Rank {rank}: {name}, {score} {unit}', {
+                        rank,
+                        name: member.name,
+                        score: formatNumber(score, locale),
+                        unit,
+                      })}
                     >
                       <Crown
                         className="podium-crown"
@@ -263,7 +295,7 @@ export default function LeaderboardPage() {
                         <strong>{member.name}</strong>
                         <span className="podium-score">
                           <Star size={13} fill="currentColor" aria-hidden="true" />
-                          {formatNumber(score)} {unit}
+                          {formatNumber(score, locale)} {unit}
                         </span>
                       </div>
                     </article>
@@ -273,16 +305,16 @@ export default function LeaderboardPage() {
 
               <section
                 className="leaderboard-table-panel"
-                aria-label="Member leaderboard rankings"
+                aria-label={t('Member leaderboard rankings')}
               >
                 <div className="leaderboard-toolbar">
-                  <div className="leaderboard-metrics" aria-label="Ranking metric">
+                  <div className="leaderboard-metrics" aria-label={t('Ranking metric')}>
                     {metrics.map(({ key, label, mobileLabel }) => (
                       <button
                         className={activeMetric === key ? 'is-active' : ''}
                         type="button"
                         key={key}
-                        aria-label={label}
+                        aria-label={t(label)}
                         aria-pressed={activeMetric === key}
                         onClick={() => setActiveMetric(key)}
                       >
@@ -296,9 +328,11 @@ export default function LeaderboardPage() {
                           </span>
                         )}
                         {key === 'submitted' && <UserPlus size={13} aria-hidden="true" />}
-                        <span className="leaderboard-metric-label--desktop">{label}</span>
+                        <span className="leaderboard-metric-label--desktop">
+                          {t(label)}
+                        </span>
                         <span className="leaderboard-metric-label--mobile">
-                          {mobileLabel}
+                          {t(mobileLabel)}
                         </span>
                       </button>
                     ))}
@@ -306,7 +340,7 @@ export default function LeaderboardPage() {
 
                   <label className="leaderboard-period">
                     <CalendarDays size={13} aria-hidden="true" />
-                    <span className="sr-only">Ranking time period</span>
+                    <span className="sr-only">{t('Ranking time period')}</span>
                     <select
                       value={period}
                       onChange={(event) => {
@@ -317,7 +351,9 @@ export default function LeaderboardPage() {
                       }}
                     >
                       {periods.map((option) => (
-                        <option key={option}>{option}</option>
+                        <option key={option} value={option}>
+                          {t(option)}
+                        </option>
                       ))}
                     </select>
                     <ChevronDown size={13} aria-hidden="true" />
@@ -327,15 +363,18 @@ export default function LeaderboardPage() {
                 <div className="leaderboard-table-wrap">
                   <table className="leaderboard-table">
                     <caption className="sr-only">
-                      Member rankings for {period} by {metricLabel}
+                      {t('Member rankings for {period} by {metric}', {
+                        period: t(period),
+                        metric: metricLabel,
+                      })}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Rank</th>
-                        <th scope="col">Member Name</th>
+                        <th scope="col">{t('Rank')}</th>
+                        <th scope="col">{t('Member Name')}</th>
                         {activeColumns.map(({ key, label }) => (
                           <th scope="col" key={key}>
-                            {label}
+                            {t(label)}
                           </th>
                         ))}
                       </tr>
@@ -367,7 +406,10 @@ export default function LeaderboardPage() {
                               }
                               key={key}
                             >
-                              {formatNumber(getLeaderboardMetricValue(member, key))}
+                              {formatNumber(
+                                getLeaderboardMetricValue(member, key),
+                                locale,
+                              )}
                             </td>
                           ))}
                         </tr>
@@ -376,7 +418,9 @@ export default function LeaderboardPage() {
                   </table>
                   <ol
                     className="leaderboard-mobile-list"
-                    aria-label={`Leaderboard rankings by ${metricLabel}`}
+                    aria-label={t('Leaderboard rankings by {metric}', {
+                      metric: metricLabel,
+                    })}
                   >
                     {rankedMembers.map((member, index) => {
                       const metricValue = getLeaderboardMetricValue(member, activeMetric)
@@ -384,7 +428,7 @@ export default function LeaderboardPage() {
                         <li className="leaderboard-mobile-row" key={member.id}>
                           <span
                             className="leaderboard-mobile-rank"
-                            aria-label={`Rank ${index + 1}`}
+                            aria-label={t('Rank {rank}', { rank: index + 1 })}
                           >
                             {index < 3 ? (
                               <span
@@ -402,22 +446,28 @@ export default function LeaderboardPage() {
                           <div className="leaderboard-mobile-member">
                             <span className="leaderboard-mobile-name">{member.name}</span>
                             <p className="leaderboard-mobile-stats">
-                              <span>TBO {formatNumber(member.tbo)}</span>
+                              <span>TBO {formatNumber(member.tbo, locale)}</span>
                               <span aria-hidden="true">·</span>
-                              <span>LINE {formatNumber(member.line)}</span>
+                              <span>LINE {formatNumber(member.line, locale)}</span>
                               <span aria-hidden="true">·</span>
                               <span
-                                aria-label={`Accounts Submitted ${formatNumber(member.submitted)}`}
+                                aria-label={t('Accounts Submitted {count}', {
+                                  count: formatNumber(member.submitted, locale),
+                                })}
                               >
-                                Accs Submitted {formatNumber(member.submitted)}
+                                {t('Accounts Submitted')}{' '}
+                                {formatNumber(member.submitted, locale)}
                               </span>
                             </p>
                           </div>
                           <span
                             className="leaderboard-mobile-total"
-                            aria-label={`${formatNumber(metricValue)} ${formatMetricUnit(activeMetric, metricValue)}`}
+                            aria-label={t('{score} {unit}', {
+                              score: formatNumber(metricValue, locale),
+                              unit: formatMetricUnit(activeMetric, metricValue, t),
+                            })}
                           >
-                            {formatNumber(metricValue)}
+                            {formatNumber(metricValue, locale)}
                           </span>
                         </li>
                       )
@@ -427,14 +477,25 @@ export default function LeaderboardPage() {
 
                 <footer className="leaderboard-footer">
                   <p>
-                    Showing 1–{rankedMembers.length} of {rankedMembers.length} entries
+                    {t('Showing 1–{end} of {count} entries', {
+                      end: rankedMembers.length,
+                      count: rankedMembers.length,
+                    })}
                   </p>
-                  <nav aria-label="Leaderboard pagination">
-                    <button type="button" aria-label="Previous leaderboard page" disabled>
+                  <nav aria-label={t('Leaderboard pagination')}>
+                    <button
+                      type="button"
+                      aria-label={t('Previous leaderboard page')}
+                      disabled
+                    >
                       <ChevronLeft size={14} />
                     </button>
                     <span aria-current="page">1</span>
-                    <button type="button" aria-label="Next leaderboard page" disabled>
+                    <button
+                      type="button"
+                      aria-label={t('Next leaderboard page')}
+                      disabled
+                    >
                       <ChevronRight size={14} />
                     </button>
                   </nav>

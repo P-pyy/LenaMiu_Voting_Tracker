@@ -4,12 +4,14 @@ import { Crown, Eye, EyeOff, LockKeyhole, LogIn, Mail, Shield, Star } from 'luci
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/useAuth'
 import { submitVoterRegistration } from '../../services/voterRegistrations'
+import { useLanguage } from '../../contexts/LanguageContext'
 
 interface VerificationCardProps {
   mode?: 'member' | 'admin'
 }
 
 export default function VerificationCard({ mode = 'member' }: VerificationCardProps) {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const { signIn, configured, error: authError, session, profile } = useAuth()
   const isAdminLogin = mode === 'admin'
@@ -111,13 +113,13 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
           />
         </div>
         {isAdminLogin ? (
-          <h1 id="verification-title">Admin Login</h1>
+          <h1 id="verification-title">{t('Admin Login')}</h1>
         ) : (
           <h1 id="verification-title">
-            {isSigningUp ? 'Create Voter Account' : 'Login'}
+            {isSigningUp ? t('Create Voter Account') : t('Login')}
           </h1>
         )}
-        {isAdminLogin && <p>Access your admin panel</p>}
+        {isAdminLogin && <p>{t('Access your admin panel')}</p>}
       </div>
 
       <form
@@ -131,7 +133,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
       >
         {isAdminLogin && session && profile?.role !== 'admin' && (
           <p className="admin-login-notice" role="status">
-            You&apos;re signed in as a team member. Enter an admin account to continue.
+            {t("You're signed in as a team member. Enter an admin account to continue.")}
           </p>
         )}
         <div className="field-group">
@@ -141,7 +143,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
             }
             htmlFor="username"
           >
-            X (Twitter) Username
+            {t('X (Twitter) Username')}
           </label>
           <div
             className={
@@ -160,7 +162,9 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
               name="username"
               type="text"
               autoComplete="username"
-              placeholder={isAdminLogin ? 'Enter your X username' : 'Enter your username'}
+              placeholder={t(
+                isAdminLogin ? 'Enter your X username' : 'Enter your username',
+              )}
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               aria-describedby={feedback ? 'verification-error' : undefined}
@@ -171,7 +175,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
         {isSigningUp && (
           <div className="field-group">
             <label htmlFor="gumberbear-answer">
-              How long have you been a Gumberbear?
+              {t('How long have you been a Gumberbear?')}
             </label>
             <div className="input-shell">
               <input
@@ -197,7 +201,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
               }
               htmlFor="security-code"
             >
-              Security Code
+              {t('Security Code')}
             </label>
             <div
               className={
@@ -212,9 +216,9 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
                 name="securityCode"
                 type={showCode ? 'text' : 'password'}
                 autoComplete="current-password"
-                placeholder={
-                  isAdminLogin ? 'Enter your security code' : 'Enter your password'
-                }
+                placeholder={t(
+                  isAdminLogin ? 'Enter your security code' : 'Enter your password',
+                )}
                 value={securityCode}
                 onChange={(event) => setSecurityCode(event.target.value)}
                 aria-describedby={feedback ? 'verification-error' : undefined}
@@ -222,7 +226,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
               <button
                 className="visibility-button"
                 type="button"
-                aria-label={showCode ? 'Hide security code' : 'Show security code'}
+                aria-label={t(showCode ? 'Hide security code' : 'Show security code')}
                 aria-pressed={showCode}
                 onClick={() => setShowCode((visible) => !visible)}
               >
@@ -234,12 +238,12 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
 
         {feedback && (
           <p className="verification-error" id="verification-error" role="alert">
-            {feedback}
+            {t(feedback)}
           </p>
         )}
         {statusMessage && (
           <p className="verification-status-message" role="status">
-            {statusMessage}
+            {t(statusMessage)}
           </p>
         )}
 
@@ -255,14 +259,12 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
           {!isSigningUp && <LogIn size={20} aria-hidden="true" />}
           <span>
             {submitting
-              ? isSigningUp
-                ? 'Verifying…'
-                : 'Verifying…'
+              ? t('Verifying…')
               : isAdminLogin
-                ? 'Login'
+                ? t('Login')
                 : isSigningUp
-                  ? 'Verify Account'
-                  : 'Login'}
+                  ? t('Verify Account')
+                  : t('Login')}
           </span>
         </button>
 
@@ -270,14 +272,14 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
           <p className="authorized-note">
             <LockKeyhole size={13} aria-hidden="true" />
             {isSigningUp
-              ? 'Voter access only; admin approval required.'
-              : 'Authorized team members only.'}
+              ? t('Voter access only; admin approval required.')
+              : t('Authorized team members only.')}
           </p>
         )}
       </form>
       {!isAdminLogin && (
         <p className="verification-mode-switch">
-          {isSigningUp ? 'Already registered?' : 'New voter?'}{' '}
+          {isSigningUp ? t('Already registered?') : t('New voter?')}{' '}
           <button
             type="button"
             onClick={() => {
@@ -288,7 +290,7 @@ export default function VerificationCard({ mode = 'member' }: VerificationCardPr
               setSecurityCode('')
             }}
           >
-            {isSigningUp ? 'Sign in' : 'Create an account'}
+            {isSigningUp ? t('Sign in') : t('Create an account')}
           </button>
         </p>
       )}

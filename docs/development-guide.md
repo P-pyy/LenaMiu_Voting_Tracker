@@ -30,6 +30,10 @@ Vite serves locally at `http://127.0.0.1:5173`. The server uses a strict port so
 - `npm run test`: run Vitest once.
 - `npm run test:watch`: run Vitest in watch mode.
 
+## Localization
+
+`LanguageProvider` in `src/App.tsx` supplies English (the default), Thai, Vietnamese, and Simplified Chinese across all routes. The selected language is saved in local storage. Use `useLanguage().t` for visible interface text and template placeholders for runtime values; pass dynamic messages through `t` when rendering so they update when the language changes. Keep usernames, email addresses, numeric values, and platform names such as LINE and Thailand Box Office unchanged. Use the active locale for dates and number formatting.
+
 ## Dependency Management
 
 Use npm and commit `package-lock.json` with intentional dependency changes. Prefer existing packages and stable compatible releases. Review package size, maintenance, and security implications before adding dependencies. Tailwind CSS v4 uses `@tailwindcss/vite`; avoid adding the legacy PostCSS setup unless compatibility requirements change.

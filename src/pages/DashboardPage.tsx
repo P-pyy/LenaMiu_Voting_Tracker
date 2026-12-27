@@ -25,6 +25,8 @@ import {
   touchMemberPresence,
 } from '../services/voterRegistrations'
 import { copyTextToClipboard } from '../utils/clipboard'
+import { useLanguage } from '../contexts/LanguageContext'
+import LanguageSelector from '../components/shared/LanguageSelector'
 
 const emptyDailyActivity: DailyVotingAccountActivity = {
   tboAddedToday: 0,
@@ -35,19 +37,23 @@ const emptyDailyActivity: DailyVotingAccountActivity = {
 
 type MobileDashboardTab = 'tbo' | 'line' | 'active'
 
-function formatOfflineDuration(lastSeenAt: string | null): string {
-  if (!lastSeenAt) return 'Offline'
-  const elapsed = Date.now() - Date.parse(lastSeenAt)
-  if (!Number.isFinite(elapsed) || elapsed < 1_000) return '0s'
+function formatOfflineDuration(
+  lastSeenAt: string | null,
+  now: number,
+  t: (message: string, values?: Record<string, string | number>) => string,
+): string {
+  if (!lastSeenAt) return t('Offline')
+  const elapsed = now - Date.parse(lastSeenAt)
+  if (!Number.isFinite(elapsed) || elapsed < 1_000) return t('{count}s ago', { count: 0 })
   const seconds = Math.floor(elapsed / 1_000)
-  if (seconds < 60) return `${seconds}s`
+  if (seconds < 60) return t('{count}s ago', { count: seconds })
   const minutes = Math.floor(elapsed / 60_000)
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) return t('{count}m ago', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
+  if (hours < 24) return t('{count}h ago', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d`
-  return `${Math.floor(days / 30)}mo`
+  if (days < 30) return t('{count}d ago', { count: days })
+  return t('{count}mo ago', { count: Math.floor(days / 30) })
 }
 
 function isMemberRecentlySeen(member: ApprovedVoterAccount, now: number): boolean {
@@ -71,6 +77,7 @@ function ActiveMembersPanelContent({
   presenceNow,
   heading,
 }: ActiveMembersPanelContentProps) {
+  const { t } = useLanguage()
   const orderedMembers = [...activeMembers].sort((left, right) => {
     const leftOnline =
       onlineMemberIds.has(left.id) || isMemberRecentlySeen(left, presenceNow)
@@ -98,13 +105,19 @@ function ActiveMembersPanelContent({
     <>
       <div className="active-members-heading">
         <h2>{heading}</h2>
-        <span>{activeMemberCount} online</span>
+        <span>
+          {activeMemberCount} {t('Online')}
+        </span>
       </div>
       <div className="active-members-list">
         {orderedMembers.map((member) => {
           const online =
             onlineMemberIds.has(member.id) || isMemberRecentlySeen(member, presenceNow)
-          const offlineDuration = formatOfflineDuration(member.last_seen_at ?? null)
+          const offlineDuration = formatOfflineDuration(
+            member.last_seen_at ?? null,
+            presenceNow,
+            t,
+          )
           return (
             <div
               className={`active-member-row${online ? ' is-online' : ''}`}
@@ -112,20 +125,22 @@ function ActiveMembersPanelContent({
             >
               <span
                 className={online ? 'active-member-dot is-online' : 'active-member-dot'}
-                aria-label={online ? 'Online' : 'Offline'}
+                aria-label={t(online ? 'Online' : 'Offline')}
               />
               <span className="active-member-name">@{member.x_username}</span>
               {!online && (
                 <span className="active-member-offline">
-                  {offlineDuration === 'Offline'
-                    ? 'Offline'
-                    : `Offline · ${offlineDuration}`}
+                  {offlineDuration === t('Offline')
+                    ? t('Offline')
+                    : t('Offline · {duration}', { duration: offlineDuration })}
                 </span>
               )}
             </div>
           )
         })}
-        {activeMembers.length === 0 && <p className="active-members-empty">No members</p>}
+        {activeMembers.length === 0 && (
+          <p className="active-members-empty">{t('No members')}</p>
+        )}
       </div>
     </>
   )
@@ -167,6 +182,7 @@ function getDailyActivityFailureMessage(error: unknown): string {
 }
 
 export default function DashboardPage() {
+  const { t } = useLanguage()
   const location = useLocation()
   const navigate = useNavigate()
   const isHistoryOpen = location.pathname === '/dashboard/history'
@@ -278,7 +294,7 @@ export default function DashboardPage() {
       stopDailyRefresh()
       stopActivityRefresh()
     }
-  }, [refreshAccounts])
+  }, [refreshAccounts, t])
 
   useEffect(() => {
     let active = true
@@ -483,7 +499,8 @@ export default function DashboardPage() {
 
       <section className="dashboard-main">
         <header className="dashboard-mobile-page-heading">
-          <h1 className="sr-only">Dashboard</h1>
+          <h1 className="sr-only">{t('Dashboard')}</h1>
+          <LanguageSelector />
           <div className="dashboard-page-heading-actions">
             <button
               className="dashboard-history-link"
@@ -491,7 +508,7 @@ export default function DashboardPage() {
               type="button"
             >
               <History size={14} aria-hidden="true" />
-              History
+              {t('History')}
             </button>
           </div>
         </header>
@@ -500,13 +517,15 @@ export default function DashboardPage() {
           <div className="dashboard-left-column">
             <section
               className="platform-summary-grid"
-              aria-label="Platform account availability and activity"
+              aria-label={t('Platform account availability and activity')}
             >
               {(activityLoadError || voteTotalsLoadError) && (
                 <p className="dashboard-data-error" role="alert">
                   {[
-                    activityLoadError && `Today's activity: ${activityLoadError}`,
-                    voteTotalsLoadError && `Vote totals: ${voteTotalsLoadError}`,
+                    activityLoadError &&
+                      t("Today's activity: {error}", { error: activityLoadError }),
+                    voteTotalsLoadError &&
+                      t('Vote totals: {error}', { error: voteTotalsLoadError }),
                   ]
                     .filter(Boolean)
                     .join(' ')}
@@ -520,23 +539,23 @@ export default function DashboardPage() {
                   <span className="platform-summary-icon">
                     <img src="/images/mascots/tbo_logo.jpg" alt="" />
                   </span>
-                  <h2 id="tbo-summary-title">Thailand Box Office (Website)</h2>
+                  <h2 id="tbo-summary-title">{t('Thailand Box Office (Website)')}</h2>
                 </header>
                 <dl className="platform-summary-stats">
                   <div>
-                    <dt>Available Accounts</dt>
+                    <dt>{t('Available Accounts')}</dt>
                     <dd>{availableTboAccountCount}</dd>
                   </div>
                   <div>
-                    <dt>Used Today</dt>
+                    <dt>{t('Used Today')}</dt>
                     <dd>
-                      {activityLoadError ? 'Unavailable' : dailyActivity.tboUsedToday}
+                      {activityLoadError ? t('Unavailable') : dailyActivity.tboUsedToday}
                     </dd>
                   </div>
                   <div>
-                    <dt>Total Votes</dt>
+                    <dt>{t('Total Votes')}</dt>
                     <dd>
-                      {voteTotalsLoadError ? 'Unavailable' : leaderboardVoteTotals.tbo}
+                      {voteTotalsLoadError ? t('Unavailable') : leaderboardVoteTotals.tbo}
                     </dd>
                   </div>
                 </dl>
@@ -550,23 +569,25 @@ export default function DashboardPage() {
                   <span className="platform-summary-icon">
                     <img src="/images/mascots/line_logo.jpg" alt="" />
                   </span>
-                  <h2 id="line-summary-title">LINE (Daily Voting)</h2>
+                  <h2 id="line-summary-title">{t('LINE (Daily Voting)')}</h2>
                 </header>
                 <dl className="platform-summary-stats">
                   <div>
-                    <dt>Available Accounts</dt>
+                    <dt>{t('Available Accounts')}</dt>
                     <dd>{availableLineAccountCount}</dd>
                   </div>
                   <div>
-                    <dt>Used Today</dt>
+                    <dt>{t('Used Today')}</dt>
                     <dd>
-                      {activityLoadError ? 'Unavailable' : dailyActivity.lineUsedToday}
+                      {activityLoadError ? t('Unavailable') : dailyActivity.lineUsedToday}
                     </dd>
                   </div>
                   <div>
-                    <dt>Total Votes</dt>
+                    <dt>{t('Total Votes')}</dt>
                     <dd>
-                      {voteTotalsLoadError ? 'Unavailable' : leaderboardVoteTotals.line}
+                      {voteTotalsLoadError
+                        ? t('Unavailable')
+                        : leaderboardVoteTotals.line}
                     </dd>
                   </div>
                 </dl>
@@ -574,7 +595,10 @@ export default function DashboardPage() {
             </section>
 
             <section className="account-panel">
-              <nav className="dashboard-mobile-tabs" aria-label="Voting account lists">
+              <nav
+                className="dashboard-mobile-tabs"
+                aria-label={t('Voting account lists')}
+              >
                 <button
                   type="button"
                   aria-pressed={mobileDashboardTab === 'tbo'}
@@ -607,21 +631,21 @@ export default function DashboardPage() {
                   }}
                 >
                   <i className="dashboard-online-dot" aria-hidden="true" />
-                  <span>Active ({activeMemberCount})</span>
+                  <span>{t('Active ({count})', { count: activeMemberCount })}</span>
                 </button>
               </nav>
 
               {mobileDashboardTab === 'active' && (
                 <section
                   className="active-members-panel mobile-active-members-panel"
-                  aria-label="Active members"
+                  aria-label={t('Active members')}
                 >
                   <ActiveMembersPanelContent
                     activeMembers={activeMembers}
                     onlineMemberIds={onlineMemberIds}
                     activeMemberCount={activeMemberCount}
                     presenceNow={presenceNow}
-                    heading={`Members (${activeMembers.length})`}
+                    heading={t('Members ({count})', { count: activeMembers.length })}
                   />
                 </section>
               )}
@@ -631,8 +655,12 @@ export default function DashboardPage() {
                   <Search size={14} aria-hidden="true" />
                   <input
                     type="search"
-                    aria-label={`Search ${mobileDashboardTab.toUpperCase()} email addresses`}
-                    placeholder={`Search ${mobileDashboardTab.toUpperCase()} email...`}
+                    aria-label={t('Search {platform} email addresses', {
+                      platform: mobileDashboardTab.toUpperCase(),
+                    })}
+                    placeholder={t('Search {platform} email...', {
+                      platform: mobileDashboardTab.toUpperCase(),
+                    })}
                     value={mobileSearchTerm}
                     onChange={(event) => {
                       setMobileSearchTerm(event.currentTarget.value)
@@ -645,28 +673,30 @@ export default function DashboardPage() {
               <div className="account-content">
                 {realtimeError && (
                   <p className="dashboard-data-error" role="alert">
-                    Live updates unavailable: {realtimeError}
+                    {t('Live updates unavailable: {error}', {
+                      error: t(realtimeError),
+                    })}
                   </p>
                 )}
 
                 {(loadError || actionError) && (
                   <p className="dashboard-data-error" role="alert">
-                    {actionError || loadError}
+                    {t(actionError || loadError)}
                   </p>
                 )}
-                {loading && <p role="status">Loading voting accounts…</p>}
+                {loading && <p role="status">{t('Loading voting accounts…')}</p>}
 
                 {!loading && !loadError && (
                   <div className="account-lists">
                     <AccountVoteList
-                      title="TBO Gmail"
+                      title={t('TBO Gmail')}
                       totalCount={tboAccounts.length}
                       platform="tbo"
                       accounts={tboVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
                       emptyMessage={
                         mobileSearchTerm.trim()
-                          ? 'No email addresses match your search.'
+                          ? t('No email addresses match your search.')
                           : undefined
                       }
                       onCopyEmail={copyEmail}
@@ -674,14 +704,14 @@ export default function DashboardPage() {
                       onRemoveAccount={removeAccount}
                     />
                     <AccountVoteList
-                      title="LINE Gmail"
+                      title={t('LINE Gmail')}
                       totalCount={lineAccounts.length}
                       platform="line"
                       accounts={lineVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
                       emptyMessage={
                         mobileSearchTerm.trim()
-                          ? 'No email addresses match your search.'
+                          ? t('No email addresses match your search.')
                           : undefined
                       }
                       onCopyEmail={copyEmail}
@@ -694,10 +724,14 @@ export default function DashboardPage() {
 
               <footer className="table-footer">
                 <p>
-                  Showing {rangeStart}–{rangeEnd} of {paginationCount} records
+                  {t('Showing {start}–{end} of {count} records', {
+                    start: rangeStart,
+                    end: rangeEnd,
+                    count: paginationCount,
+                  })}
                 </p>
                 <label>
-                  Rows:
+                  {t('Rows:')}
                   <select
                     value={rowsPerPage}
                     onChange={(event) => {
@@ -711,10 +745,10 @@ export default function DashboardPage() {
                     <option value={35}>35</option>
                   </select>
                 </label>
-                <nav className="pagination" aria-label="Pagination">
+                <nav className="pagination" aria-label={t('Pagination')}>
                   <button
                     type="button"
-                    aria-label="Previous page"
+                    aria-label={t('Previous page')}
                     disabled={safePage === 1}
                     onClick={() => setPage((value) => Math.max(1, value - 1))}
                   >
@@ -733,7 +767,7 @@ export default function DashboardPage() {
                   ))}
                   <button
                     type="button"
-                    aria-label="Next page"
+                    aria-label={t('Next page')}
                     disabled={safePage === totalPages}
                     onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
                   >
@@ -744,13 +778,13 @@ export default function DashboardPage() {
             </section>
           </div>
 
-          <aside className="active-members-panel" aria-label="Active members">
+          <aside className="active-members-panel" aria-label={t('Active members')}>
             <ActiveMembersPanelContent
               activeMembers={activeMembers}
               onlineMemberIds={onlineMemberIds}
               activeMemberCount={activeMemberCount}
               presenceNow={presenceNow}
-              heading={`Members (${activeMembers.length})`}
+              heading={t('Members ({count})', { count: activeMembers.length })}
             />
           </aside>
         </div>

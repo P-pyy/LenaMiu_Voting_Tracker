@@ -8,8 +8,10 @@ import {
 } from '../../services/voterRegistrations'
 import type { VoterRegistrationRealtimeStatus } from '../../services/voterRegistrations'
 import type { PendingVoterRegistration } from '../../types/dashboard'
+import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 export default function PendingMemberApprovals() {
+  const { language, t } = useLanguage()
   const [registrations, setRegistrations] = useState<PendingVoterRegistration[]>([])
   const [registrationNow, setRegistrationNow] = useState(() => Date.now())
   const [passwords, setPasswords] = useState<Record<string, string>>({})
@@ -66,7 +68,7 @@ export default function PendingMemberApprovals() {
       mounted = false
       unsubscribe()
     }
-  }, [])
+  }, [t])
 
   const verify = async (registration: PendingVoterRegistration) => {
     setError('')
@@ -110,7 +112,9 @@ export default function PendingMemberApprovals() {
   const removeRegistration = async (registration: PendingVoterRegistration) => {
     if (
       !window.confirm(
-        `Remove @${registration.x_username}'s pending registration? This cannot be undone.`,
+        t("Remove @{username}'s pending registration? This cannot be undone.", {
+          username: registration.x_username,
+        }),
       )
     ) {
       return
@@ -152,31 +156,35 @@ export default function PendingMemberApprovals() {
         <div>
           <h2 id="pending-members-title">
             <Users size={18} aria-hidden="true" />
-            Voter Registrations
+            {t('Voter Registrations')}
           </h2>
         </div>
       </div>
 
       {error && (
         <p className="admin-form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {realtimeError && (
         <p className="admin-form-error" role="alert">
-          Live registration updates are unavailable: {realtimeError}
+          {t('Live registration updates are unavailable: {error}', {
+            error: t(realtimeError),
+          })}
         </p>
       )}
-      {statusMessage && <p role="status">{statusMessage}</p>}
-      {loading && <p role="status">Loading voter registrations…</p>}
+      {statusMessage && <p role="status">{t(statusMessage)}</p>}
+      {loading && <p role="status">{t('Loading voter registrations…')}</p>}
       {!loading && !error && registrations.length === 0 && (
-        <p className="pending-members-empty">No voter registrations need approval.</p>
+        <p className="pending-members-empty">
+          {t('No voter registrations need approval.')}
+        </p>
       )}
       {!loading && registrations.length > 0 && (
         <div
           className="pending-members-scroll"
           role="region"
-          aria-label="Pending voter registrations"
+          aria-label={t('Pending voter registrations')}
           tabIndex={0}
         >
           <ul className="pending-members-list">
@@ -190,14 +198,18 @@ export default function PendingMemberApprovals() {
               )
               const elapsedHours = Math.floor(elapsedMinutes / 60)
               const elapsedDays = Math.floor(elapsedHours / 24)
+              const relativeTime = new Intl.RelativeTimeFormat(
+                languageLocales[language],
+                { numeric: 'auto' },
+              )
               const registrationAge =
                 elapsedMinutes < 1
-                  ? 'just now'
+                  ? t('just now')
                   : elapsedMinutes < 60
-                    ? `${elapsedMinutes} min${elapsedMinutes === 1 ? '' : 's'} ago`
+                    ? relativeTime.format(-elapsedMinutes, 'minute')
                     : elapsedHours < 24
-                      ? `${elapsedHours} hour${elapsedHours === 1 ? '' : 's'} ago`
-                      : `${elapsedDays} day${elapsedDays === 1 ? '' : 's'} ago`
+                      ? relativeTime.format(-elapsedHours, 'hour')
+                      : relativeTime.format(-elapsedDays, 'day')
 
               return (
                 <li key={registration.id}>
@@ -207,12 +219,18 @@ export default function PendingMemberApprovals() {
                       <time
                         className="pending-member-registration-age"
                         dateTime={registration.created_at}
-                        title={new Date(registration.created_at).toLocaleString()}
+                        title={new Date(registration.created_at).toLocaleString(
+                          languageLocales[language],
+                        )}
                       >
                         {registrationAge}
                       </time>
                     </div>
-                    <span>Gumberbear: {registration.gumberbear_answer}</span>
+                    <span>
+                      {t('Gumberbear: {answer}', {
+                        answer: registration.gumberbear_answer,
+                      })}
+                    </span>
                   </div>
                   <form
                     className="pending-member-verify-form"
@@ -226,7 +244,9 @@ export default function PendingMemberApprovals() {
                       className="sr-only"
                       htmlFor={`voter-password-${registration.id}`}
                     >
-                      Password for @{registration.x_username}
+                      {t('Password for @{username}', {
+                        username: registration.x_username,
+                      })}
                     </label>
                     <div className="pending-member-password-field">
                       <input
@@ -236,7 +256,7 @@ export default function PendingMemberApprovals() {
                         required
                         minLength={12}
                         maxLength={72}
-                        placeholder="Set voter password"
+                        placeholder={t('Set voter password')}
                         value={passwords[registration.id] ?? ''}
                         onChange={(event) =>
                           setPasswords((current) => ({
@@ -248,7 +268,12 @@ export default function PendingMemberApprovals() {
                       <button
                         className="pending-member-password-toggle"
                         type="button"
-                        aria-label={`${visiblePasswords[registration.id] ? 'Hide' : 'Show'} password for @${registration.x_username}`}
+                        aria-label={t(
+                          visiblePasswords[registration.id]
+                            ? 'Hide password for @{username}'
+                            : 'Show password for @{username}',
+                          { username: registration.x_username },
+                        )}
                         aria-pressed={Boolean(visiblePasswords[registration.id])}
                         onClick={() =>
                           setVisiblePasswords((current) => ({
@@ -270,17 +295,22 @@ export default function PendingMemberApprovals() {
                       disabled={verifyingId !== null || removingId !== null}
                     >
                       {verifyingId === registration.id
-                        ? 'Creating account…'
-                        : 'Create account'}
+                        ? t('Creating account…')
+                        : t('Create account')}
                     </button>
                     <button
                       className="pending-member-remove"
                       type="button"
                       disabled={verifyingId !== null || removingId !== null}
-                      aria-label={`${removingId === registration.id ? 'Removing' : 'Remove'} @${registration.x_username}`}
+                      aria-label={t(
+                        removingId === registration.id
+                          ? 'Removing @{username}'
+                          : 'Remove @{username}',
+                        { username: registration.x_username },
+                      )}
                       onClick={() => void removeRegistration(registration)}
                     >
-                      {removingId === registration.id ? 'Removing…' : 'Remove'}
+                      {removingId === registration.id ? t('Removing…') : t('Remove')}
                     </button>
                   </form>
                 </li>

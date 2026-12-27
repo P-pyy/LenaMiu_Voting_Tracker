@@ -82,7 +82,7 @@ describe('PendingMemberApprovals', () => {
       .map((username) => username.textContent)
 
     expect(usernames.slice(0, 2)).toEqual(['@newest_voter', '@older_voter'])
-    expect(within(registrationList).getByText('15 mins ago')).toBeInTheDocument()
+    expect(within(registrationList).getByText('15 minutes ago')).toBeInTheDocument()
     expect(within(registrationList).getByText('2 hours ago')).toBeInTheDocument()
   })
 

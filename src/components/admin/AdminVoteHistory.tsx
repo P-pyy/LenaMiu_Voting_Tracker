@@ -2,24 +2,13 @@ import { CalendarDays, History, Search } from 'lucide-react'
 import { useState } from 'react'
 import type { LeaderboardVote } from '../../services/leaderboard'
 import type { AccountPlatform } from '../../types/dashboard'
+import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 interface AdminVoteHistoryProps {
   votes: LeaderboardVote[]
   loading: boolean
   error: string
 }
-
-const manilaDateTime = new Intl.DateTimeFormat('en-PH', {
-  weekday: 'short',
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Asia/Manila',
-})
-
-const formatDateTime = (timestamp: string) => manilaDateTime.format(new Date(timestamp))
 
 const newestFirst = (left: string, right: string) =>
   new Date(right).getTime() - new Date(left).getTime()
@@ -45,6 +34,18 @@ export default function AdminVoteHistory({
   loading,
   error,
 }: AdminVoteHistoryProps) {
+  const { language, t } = useLanguage()
+  const locale = languageLocales[language]
+  const formatDateTime = (timestamp: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: 'Asia/Manila',
+    }).format(new Date(timestamp))
   const recentVotes = [...votes].sort((left, right) =>
     newestFirst(left.completed_at, right.completed_at),
   )
@@ -68,7 +69,7 @@ export default function AdminVoteHistory({
       <header className="admin-mobile-vote-history-heading">
         <h2 id="admin-mobile-vote-history-title">
           <History size={16} aria-hidden="true" />
-          Vote History
+          {t('Vote History')}
         </h2>
         <span className="admin-mobile-vote-history-count">
           {recentVotes.length.toLocaleString('en-US')}
@@ -78,23 +79,23 @@ export default function AdminVoteHistory({
       <div
         className="admin-mobile-vote-history-filters"
         role="group"
-        aria-label="Vote history filters"
+        aria-label={t('Vote history filters')}
       >
         <label className="admin-mobile-vote-filter admin-mobile-vote-search-filter">
           <Search size={14} aria-hidden="true" />
           <input
-            aria-label="Search vote history by member"
+            aria-label={t('Search vote history by member')}
             type="search"
-            placeholder="Search members"
+            placeholder={t('Search members')}
             value={memberSearch}
             onChange={(event) => setMemberSearch(event.target.value)}
           />
         </label>
         <label className="admin-mobile-vote-filter admin-mobile-vote-date-filter">
           <CalendarDays size={14} aria-hidden="true" />
-          <span className="sr-only">Filter votes by date</span>
+          <span className="sr-only">{t('Filter votes by date')}</span>
           <input
-            aria-label="Filter votes by date"
+            aria-label={t('Filter votes by date')}
             type="date"
             value={dateFilter}
             onChange={(event) => setDateFilter(event.target.value)}
@@ -103,11 +104,11 @@ export default function AdminVoteHistory({
         <div
           className="admin-mobile-vote-platform-filters"
           role="group"
-          aria-label="Filter votes by platform"
+          aria-label={t('Filter votes by platform')}
         >
           {(
             [
-              ['all', 'All'],
+              ['all', t('All')],
               ['tbo', 'TBO'],
               ['line', 'LINE'],
             ] as const
@@ -125,34 +126,34 @@ export default function AdminVoteHistory({
         </div>
       </div>
 
-      {loading && <p role="status">Loading vote history…</p>}
+      {loading && <p role="status">{t('Loading vote history…')}</p>}
       {error && (
         <p className="dashboard-data-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {!loading && !error && recentVotes.length === 0 && (
-        <p className="admin-history-empty">No completed votes are recorded yet.</p>
+        <p className="admin-history-empty">{t('No completed votes are recorded yet.')}</p>
       )}
       {!loading && !error && recentVotes.length > 0 && filteredVotes.length === 0 && (
-        <p className="admin-history-empty">No votes match these filters.</p>
+        <p className="admin-history-empty">{t('No votes match these filters.')}</p>
       )}
       {!loading && !error && filteredVotes.length > 0 && (
-        <ul className="admin-mobile-vote-list" aria-label="Recent votes">
+        <ul className="admin-mobile-vote-list" aria-label={t('Recent votes')}>
           {filteredVotes.map((vote) => (
             <li key={`${vote.account_id}-${vote.completed_at}`}>
               <div className="admin-mobile-vote-member-line">
                 <span className="admin-mobile-vote-member">
                   @{vote.member_name}
                   {vote.member_role === 'admin' && (
-                    <span className="admin-mobile-vote-admin-tag">Admin</span>
+                    <span className="admin-mobile-vote-admin-tag">{t('Admin')}</span>
                   )}
                 </span>
                 <span className="admin-mobile-vote-platform-tag">
                   {vote.platform === 'tbo' ? 'TBO' : 'LINE'}
                 </span>
               </div>
-              <p className="admin-mobile-vote-email">{vote.email ?? 'Not retained'}</p>
+              <p className="admin-mobile-vote-email">{vote.email ?? t('Not retained')}</p>
               <time className="admin-mobile-vote-time" dateTime={vote.completed_at}>
                 {formatDateTime(vote.completed_at)}
               </time>

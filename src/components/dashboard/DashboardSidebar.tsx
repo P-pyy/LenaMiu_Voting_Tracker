@@ -12,8 +12,11 @@ import {
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/useAuth'
+import { useLanguage } from '../../contexts/LanguageContext'
+import LanguageSelector from '../shared/LanguageSelector'
 
 export default function DashboardSidebar() {
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const { profile, profileRealtimeError, signOut } = useAuth()
@@ -89,7 +92,7 @@ export default function DashboardSidebar() {
             <strong>
               {profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`}
             </strong>
-            <span>{profile?.role === 'admin' ? 'Admin' : 'Member'}</span>
+            <span>{profile?.role === 'admin' ? t('Admin') : t('Member')}</span>
           </div>
         </div>
         {!isAdmin && (
@@ -100,26 +103,26 @@ export default function DashboardSidebar() {
                 : 'dashboard-mobile-submit'
             }
             type="button"
-            aria-label="Submit Accounts"
+            aria-label={t('Submit Accounts')}
             aria-current={isAccountSubmission ? 'page' : undefined}
             onClick={goAccountSubmission}
           >
             <MailPlus size={15} aria-hidden="true" />
-            <span>Submit</span>
+            <span>{t('Submit')}</span>
           </button>
         )}
         <button
           className="dashboard-mobile-logout"
           type="button"
-          aria-label="Log out from Dashboard"
-          title="Logout"
+          aria-label={t('Log out from Dashboard')}
+          title={t('Logout')}
           onClick={signOutAndRedirect}
         >
           <LogOut size={16} aria-hidden="true" />
         </button>
         {logoutError && (
           <p className="dashboard-mobile-error" role="alert">
-            {logoutError}
+            {t(logoutError)}
           </p>
         )}
       </header>
@@ -127,7 +130,7 @@ export default function DashboardSidebar() {
       <button
         className="dashboard-menu-button"
         type="button"
-        aria-label={open ? 'Close dashboard menu' : 'Open dashboard menu'}
+        aria-label={t(open ? 'Close dashboard menu' : 'Open dashboard menu')}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -136,22 +139,28 @@ export default function DashboardSidebar() {
 
       <aside className={open ? 'dashboard-sidebar is-open' : 'dashboard-sidebar'}>
         <button className="sidebar-brand" type="button" onClick={goDashboard}>
-          <img src="/images/mascots/LenaMiu_Partylist_logo.png" alt="LenaMiu Partylist" />
+          <img
+            src="/images/mascots/LenaMiu_Partylist_logo.png"
+            alt={t('LenaMiu Partylist')}
+          />
         </button>
+        <div className="sidebar-language-selector">
+          <LanguageSelector />
+        </div>
 
         <div className="sidebar-member">
           <img
             className="sidebar-mascot"
             src="/images/mascots/lumi-main.png"
-            alt="LUMI mascot"
+            alt={t('LUMI mascot')}
           />
           <strong>
             {profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`}
           </strong>
-          <span>{profile?.role === 'admin' ? 'Admin' : 'Team member'}</span>
+          <span>{profile?.role === 'admin' ? t('Admin') : t('Team member')}</span>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Dashboard navigation">
+        <nav className="sidebar-nav" aria-label={t('Dashboard navigation')}>
           <button
             className={
               isAdminArea || isHistory ? 'sidebar-link' : 'sidebar-link is-active'
@@ -161,7 +170,7 @@ export default function DashboardSidebar() {
             onClick={goDashboard}
           >
             <LayoutDashboard size={18} aria-hidden="true" />
-            <span>Dashboard</span>
+            <span>{t('Dashboard')}</span>
           </button>
           {!isAdmin && (
             <button
@@ -171,7 +180,7 @@ export default function DashboardSidebar() {
               onClick={goHistory}
             >
               <History size={18} aria-hidden="true" />
-              <span>Voting History</span>
+              <span>{t('Voting History')}</span>
             </button>
           )}
           <button
@@ -181,7 +190,7 @@ export default function DashboardSidebar() {
             onClick={goResults}
           >
             <BarChart3 size={18} aria-hidden="true" />
-            <span>View Results</span>
+            <span>{t('View Results')}</span>
           </button>
           <button
             className={isLeaderboard ? 'sidebar-link is-active' : 'sidebar-link'}
@@ -190,7 +199,7 @@ export default function DashboardSidebar() {
             onClick={goLeaderboard}
           >
             <Trophy size={18} aria-hidden="true" />
-            <span>Leaderboard</span>
+            <span>{t('Leaderboard')}</span>
           </button>
           {!isAdmin && (
             <button
@@ -200,7 +209,7 @@ export default function DashboardSidebar() {
               onClick={goAccountSubmission}
             >
               <MailPlus size={18} aria-hidden="true" />
-              <span>Submit Accounts</span>
+              <span>{t('Submit Accounts')}</span>
             </button>
           )}
           <button
@@ -210,7 +219,7 @@ export default function DashboardSidebar() {
             onClick={goAdmin}
           >
             <ShieldCheck size={18} aria-hidden="true" />
-            <span>Admin</span>
+            <span>{t('Admin')}</span>
           </button>
           {profile?.role === 'admin' && (isAdminPanel || isBulkInboxGenerator) && (
             <button
@@ -220,7 +229,7 @@ export default function DashboardSidebar() {
               onClick={goBulkInboxGenerator}
             >
               <MailPlus size={18} aria-hidden="true" />
-              <span>Email Generator</span>
+              <span>{t('Email Generator')}</span>
             </button>
           )}
         </nav>
@@ -230,21 +239,23 @@ export default function DashboardSidebar() {
           onClick={signOutAndRedirect}
         >
           <LogOut size={18} aria-hidden="true" />
-          <span>Logout</span>
+          <span>{t('Logout')}</span>
         </button>
         {logoutError && (
           <p className="sidebar-error" role="alert">
-            {logoutError}
+            {t(logoutError)}
           </p>
         )}
         {profileRealtimeError && (
           <p className="sidebar-error" role="alert">
-            Live profile updates are unavailable: {profileRealtimeError}
+            {t('Live profile updates are unavailable: {error}', {
+              error: t(profileRealtimeError),
+            })}
           </p>
         )}
       </aside>
 
-      <nav className="dashboard-mobile-nav" aria-label="Mobile primary navigation">
+      <nav className="dashboard-mobile-nav" aria-label={t('Mobile primary navigation')}>
         <button
           className={
             !isAdminArea && !isLeaderboard && !isResults && !isAccountSubmission
@@ -252,7 +263,7 @@ export default function DashboardSidebar() {
               : ''
           }
           type="button"
-          aria-label="Open Dashboard"
+          aria-label={t('Open Dashboard')}
           aria-current={
             !isAdminArea && !isLeaderboard && !isResults && !isAccountSubmission
               ? 'page'
@@ -261,37 +272,37 @@ export default function DashboardSidebar() {
           onClick={goDashboard}
         >
           <LayoutDashboard size={16} aria-hidden="true" />
-          <span>Dashboard</span>
+          <span>{t('Dashboard')}</span>
         </button>
         <button
           className={isResults ? 'is-active' : ''}
           type="button"
-          aria-label="Open Results"
+          aria-label={t('Open Results')}
           aria-current={isResults ? 'page' : undefined}
           onClick={goResults}
         >
           <BarChart3 size={16} aria-hidden="true" />
-          <span>Results</span>
+          <span>{t('Results')}</span>
         </button>
         <button
           className={isLeaderboard ? 'is-active' : ''}
           type="button"
-          aria-label="Open Leaderboard"
+          aria-label={t('Open Leaderboard')}
           aria-current={isLeaderboard ? 'page' : undefined}
           onClick={goLeaderboard}
         >
           <Trophy size={16} aria-hidden="true" />
-          <span>Leaderboard</span>
+          <span>{t('Leaderboard')}</span>
         </button>
         <button
           className={isAdmin || isBulkInboxGenerator ? 'is-active' : ''}
           type="button"
-          aria-label="Open Admin"
+          aria-label={t('Open Admin')}
           aria-current={isAdmin || isBulkInboxGenerator ? 'page' : undefined}
           onClick={goAdmin}
         >
           <ShieldCheck size={16} aria-hidden="true" />
-          <span>Admin</span>
+          <span>{t('Admin')}</span>
         </button>
       </nav>
     </>

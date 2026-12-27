@@ -8,16 +8,17 @@ import {
   subscribeToAccountSubmissionChanges,
 } from '../../services/accountSubmissions'
 import type { AccountSubmissionBatch } from '../../types/dashboard'
-
-const dateTimeFormatter = new Intl.DateTimeFormat('en-PH', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Manila',
-})
+import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 type ReviewAction = 'accept' | 'reject'
 
 export default function PendingAccountSubmissions() {
+  const { language, t } = useLanguage()
+  const dateTimeFormatter = new Intl.DateTimeFormat(languageLocales[language], {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Manila',
+  })
   const [batches, setBatches] = useState<AccountSubmissionBatch[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -45,7 +46,7 @@ export default function PendingAccountSubmissions() {
     } finally {
       if (mountedRef.current) setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     mountedRef.current = true
@@ -57,7 +58,11 @@ export default function PendingAccountSubmissions() {
       (status, connectionError) => {
         if (!mountedRef.current) return
         if (status === 'disconnected') {
-          setError(connectionError?.message ?? 'Live account request updates failed.')
+          setError(
+            connectionError?.message
+              ? connectionError.message
+              : 'Live account request updates failed.',
+          )
         } else {
           setError('')
           void refresh()
@@ -68,7 +73,7 @@ export default function PendingAccountSubmissions() {
       mountedRef.current = false
       unsubscribe()
     }
-  }, [refresh])
+  }, [refresh, t])
 
   const pendingBatches = batches.filter((batch) => batch.pending_accounts > 0)
   const pendingAccountCount = pendingBatches.reduce(
@@ -87,9 +92,8 @@ export default function PendingAccountSubmissions() {
           ? await approveAccountSubmissionBatch(batch.submission_batch_id)
           : await rejectAccountSubmissionBatch(batch.submission_batch_id)
       await refresh()
-      const verb = action === 'accept' ? 'Accepted' : 'Rejected'
       setMessage(
-        `${verb} all ${reviewedCount} pending account${reviewedCount === 1 ? '' : 's'} submitted by @${batch.submitter_name}.`,
+        `${action === 'accept' ? 'Accepted' : 'Rejected'} all ${reviewedCount} pending accounts submitted by @${batch.submitter_name}.`,
       )
     } catch (reviewFailure: unknown) {
       setError(
@@ -113,39 +117,40 @@ export default function PendingAccountSubmissions() {
         <div>
           <h2 id="pending-account-submissions">
             <MailPlus size={18} aria-hidden="true" />
-            Pending Account Submissions
+            {t('Pending Account Submissions')}
           </h2>
         </div>
         <strong className="admin-pending-count">
-          {pendingAccountCount} pending account
-          {pendingAccountCount === 1 ? '' : 's'}
+          {t('Pending accounts: {count}', { count: pendingAccountCount })}
         </strong>
       </div>
 
       {error && (
         <p className="dashboard-data-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {message && (
         <p className="admin-form-message" role="status">
-          {message}
+          {t(message)}
         </p>
       )}
-      {loading && <p role="status">Loading pending submissions…</p>}
+      {loading && <p role="status">{t('Loading pending submissions…')}</p>}
       {!loading && !error && pendingBatches.length === 0 && (
-        <p className="admin-history-empty">There are no pending account submissions.</p>
+        <p className="admin-history-empty">
+          {t('There are no pending account submissions.')}
+        </p>
       )}
       {!loading && pendingBatches.length > 0 && (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead>
               <tr>
-                <th scope="col">Submitted by</th>
-                <th scope="col">Date</th>
-                <th scope="col">Accounts (total / pending)</th>
-                <th scope="col">Platform</th>
-                <th scope="col">Review</th>
+                <th scope="col">{t('Submitted by')}</th>
+                <th scope="col">{t('Date')}</th>
+                <th scope="col">{t('Accounts (total / pending)')}</th>
+                <th scope="col">{t('Platform')}</th>
+                <th scope="col">{t('Review')}</th>
               </tr>
             </thead>
             <tbody>
@@ -155,43 +160,50 @@ export default function PendingAccountSubmissions() {
 
                 return (
                   <tr key={batch.submission_batch_id}>
-                    <td data-label="Submitted by">{submitter}</td>
-                    <td data-label="Date">
+                    <td data-label={t('Submitted by')}>{submitter}</td>
+                    <td data-label={t('Date')}>
                       <time dateTime={batch.created_at}>
                         {dateTimeFormatter.format(new Date(batch.created_at))}
                       </time>
                     </td>
-                    <td data-label="Accounts (total / pending)">
-                      {batch.total_accounts} submitted ({batch.pending_accounts} pending)
+                    <td data-label={t('Accounts (total / pending)')}>
+                      {t('{total} submitted ({pending} pending)', {
+                        total: batch.total_accounts,
+                        pending: batch.pending_accounts,
+                      })}
                     </td>
-                    <td data-label="Platform">
-                      {batch.platform === 'line' ? 'LINE' : 'Thailand Box Office'}
+                    <td data-label={t('Platform')}>
+                      {batch.platform === 'line' ? 'LINE' : t('Thailand Box Office')}
                     </td>
-                    <td data-label="Review">
+                    <td data-label={t('Review')}>
                       <div className="account-submission-review-actions">
                         <button
                           className="account-submission-approve"
                           type="button"
-                          aria-label={`Accept all pending accounts from ${submitter}`}
+                          aria-label={t('Accept all pending accounts from {submitter}', {
+                            submitter,
+                          })}
                           disabled={busyId !== null}
                           onClick={() => void review(batch, 'accept')}
                         >
                           <Check size={14} aria-hidden="true" />
                           {isBusy && busyAction === 'accept'
-                            ? 'Accepting…'
-                            : 'Accept all'}
+                            ? t('Accepting…')
+                            : t('Accept all')}
                         </button>
                         <button
                           className="account-submission-reject"
                           type="button"
-                          aria-label={`Reject all pending accounts from ${submitter}`}
+                          aria-label={t('Reject all pending accounts from {submitter}', {
+                            submitter,
+                          })}
                           disabled={busyId !== null}
                           onClick={() => void review(batch, 'reject')}
                         >
                           <X size={14} aria-hidden="true" />
                           {isBusy && busyAction === 'reject'
-                            ? 'Rejecting…'
-                            : 'Reject all'}
+                            ? t('Rejecting…')
+                            : t('Reject all')}
                         </button>
                       </div>
                     </td>

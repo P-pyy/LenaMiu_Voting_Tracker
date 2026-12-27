@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/useAuth'
+import { useLanguage } from '../contexts/LanguageContext'
+import LanguageSelector from '../components/shared/LanguageSelector'
 
 export function RequireAuth() {
+  const { t } = useLanguage()
   const { session, profile, loading, configured, error, signOut } = useAuth()
   const [signOutError, setSignOutError] = useState('')
 
@@ -10,7 +13,7 @@ export function RequireAuth() {
   if (loading) {
     return (
       <main className="auth-route-message" role="status">
-        Loading your team profile…
+        {t('Loading your team profile…')}
       </main>
     )
   }
@@ -18,11 +21,12 @@ export function RequireAuth() {
   if (!profile) {
     return (
       <main className="auth-route-message">
-        <h1>Team profile unavailable</h1>
+        <LanguageSelector />
+        <h1>{t('Team profile unavailable')}</h1>
         <p role="alert">
-          {error || 'This login is not linked to an approved team profile.'}
+          {t(error || 'This login is not linked to an approved team profile.')}
         </p>
-        {signOutError && <p role="alert">{signOutError}</p>}
+        {signOutError && <p role="alert">{t(signOutError)}</p>}
         <button
           type="button"
           onClick={() => {
@@ -36,7 +40,7 @@ export function RequireAuth() {
             })
           }}
         >
-          Return to sign in
+          {t('Return to sign in')}
         </button>
       </main>
     )
@@ -45,12 +49,14 @@ export function RequireAuth() {
   if (profile.role === 'member' && !profile.is_approved) {
     return (
       <main className="auth-route-message">
-        <h1>Voter account awaiting approval</h1>
+        <LanguageSelector />
+        <h1>{t('Voter account awaiting approval')}</h1>
         <p>
-          Your voter account has been created. An administrator must approve it before you
-          can access the voting dashboard.
+          {t(
+            'Your voter account has been created. An administrator must approve it before you can access the voting dashboard.',
+          )}
         </p>
-        {signOutError && <p role="alert">{signOutError}</p>}
+        {signOutError && <p role="alert">{t(signOutError)}</p>}
         <button
           type="button"
           onClick={() => {
@@ -64,7 +70,7 @@ export function RequireAuth() {
             })
           }}
         >
-          Sign out
+          {t('Sign out')}
         </button>
       </main>
     )

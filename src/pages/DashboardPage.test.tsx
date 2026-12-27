@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VotingAccount } from '../types/dashboard'
+import { LanguageProvider } from '../contexts/LanguageContext'
 import DashboardPage from './DashboardPage'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
@@ -79,6 +80,7 @@ const lineAccount: VotingAccount = {
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.removeItem('lenamiu-language')
     navigationHarness.location.pathname = '/dashboard'
     realtimeHarness.onChange = null
     vi.mocked(listVotingAccounts).mockResolvedValue([])
@@ -106,6 +108,36 @@ describe('DashboardPage', () => {
     await user.click(screen.getByRole('button', { name: 'History' }))
 
     expect(navigationHarness.navigate).toHaveBeenCalledWith('/dashboard/history')
+  })
+
+  it('offers translation language choices beside the history control', async () => {
+    const user = userEvent.setup()
+    render(
+      <LanguageProvider>
+        <DashboardPage />
+      </LanguageProvider>,
+    )
+
+    const languageTrigger = screen.getByRole('button', {
+      name: 'Translation language',
+    })
+    expect(languageTrigger.closest('.dashboard-page-heading-actions')).toBeNull()
+    expect(
+      screen
+        .getByRole('button', { name: 'History' })
+        .closest('.dashboard-page-heading-actions'),
+    ).not.toBeNull()
+    expect(languageTrigger).toHaveTextContent('EN')
+
+    await user.click(languageTrigger)
+    expect(screen.getByRole('option', { name: 'ภาษาไทย' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Tiếng Việt' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '中文（简体）' })).toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'Tiếng Việt' }))
+
+    expect(languageTrigger).toHaveTextContent('VI')
+    expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument()
+    expect(localStorage.getItem('lenamiu-language')).toBe('vi')
   })
 
   it('shows registered usernames in the active-members panel', async () => {
@@ -189,8 +221,8 @@ describe('DashboardPage', () => {
         .getAllByText(/^@/)
         .map((member) => member.textContent),
     ).toEqual(['@onlineuser', '@recentoffline', '@longoffline', '@neverseen'])
-    expect(within(activeMembers).getByText('Offline · 2h')).toBeInTheDocument()
-    expect(within(activeMembers).getByText('Offline · 9h')).toBeInTheDocument()
+    expect(within(activeMembers).getByText('Offline · 2h ago')).toBeInTheDocument()
+    expect(within(activeMembers).getByText('Offline · 9h ago')).toBeInTheDocument()
     expect(within(activeMembers).getByText('Offline')).toBeInTheDocument()
   })
 

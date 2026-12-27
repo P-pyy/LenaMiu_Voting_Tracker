@@ -12,8 +12,10 @@ import {
   subscribeToVotingAccountChanges,
 } from '../services/votingAccounts'
 import type { RemovedVotingAccount } from '../types/dashboard'
+import { useLanguage } from '../contexts/LanguageContext'
 
 export default function AdminPage() {
+  const { t } = useLanguage()
   const [voteHistory, setVoteHistory] = useState<LeaderboardVote[]>([])
   const [voteHistoryLoading, setVoteHistoryLoading] = useState(true)
   const [voteHistoryError, setVoteHistoryError] = useState('')
@@ -48,7 +50,7 @@ export default function AdminPage() {
         setVoteHistoryLoading(false)
       }
     }
-  }, [])
+  }, [t])
 
   const refreshHistory = useCallback(async () => {
     const requestId = ++historyRequestIdRef.current
@@ -71,7 +73,7 @@ export default function AdminPage() {
         setRemovalHistoryLoading(false)
       }
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     const showScrollbar = () => {
@@ -150,7 +152,7 @@ export default function AdminPage() {
       mountedRef.current = false
       unsubscribe()
     }
-  }, [refreshHistory, refreshVoteHistory])
+  }, [refreshHistory, refreshVoteHistory, t])
 
   return (
     <main
@@ -159,11 +161,13 @@ export default function AdminPage() {
       <DashboardSidebar />
 
       <section className="dashboard-main admin-main admin-dashboard-main">
-        <h1 className="sr-only">Admin Panel</h1>
+        <h1 className="sr-only">{t('Admin Panel')}</h1>
 
         {realtimeError && (
           <p className="dashboard-data-error" role="alert">
-            Live history updates are unavailable: {realtimeError}
+            {t('Live history updates are unavailable: {error}', {
+              error: t(realtimeError),
+            })}
           </p>
         )}
         <PendingMemberApprovals />

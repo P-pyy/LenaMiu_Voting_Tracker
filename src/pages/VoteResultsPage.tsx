@@ -1,8 +1,14 @@
 import { BarChart3, RefreshCw, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import { languageLocales, useLanguage } from '../contexts/LanguageContext'
 
 const RESULTS_URL = '/api/vote-results'
+const formatPercent = (value: number, locale: string, digits = 1) =>
+  `${new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)}%`
 
 interface VoteCategory {
   id: string
@@ -96,6 +102,8 @@ function parseCategory(article: HTMLElement, index: number): VoteCategory | null
 }
 
 export default function VoteResultsPage() {
+  const { language, t } = useLanguage()
+  const locale = languageLocales[language]
   const [categories, setCategories] = useState<VoteCategory[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -105,7 +113,9 @@ export default function VoteResultsPage() {
     setError('')
     try {
       const response = await fetch(RESULTS_URL, { cache: 'no-store' })
-      if (!response.ok) throw new Error(`Results page returned ${response.status}`)
+      if (!response.ok) {
+        throw new Error(t('Results page returned {status}', { status: response.status }))
+      }
       const html = await response.text()
       const documentResult = new DOMParser().parseFromString(html, 'text/html')
       const parsed = [...documentResult.querySelectorAll('h3')]
@@ -113,7 +123,9 @@ export default function VoteResultsPage() {
         .filter((article): article is HTMLElement => article !== null)
         .map((article, index) => parseCategory(article, index))
         .filter((category): category is VoteCategory => category !== null)
-      if (parsed.length === 0) throw new Error('No live category results were found.')
+      if (parsed.length === 0) {
+        throw new Error('No live category results were found.')
+      }
       setCategories(parsed)
     } catch (loadFailure: unknown) {
       setError(
@@ -124,7 +136,7 @@ export default function VoteResultsPage() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     void loadResults()
@@ -148,28 +160,28 @@ export default function VoteResultsPage() {
       <section className="dashboard-main results-main">
         <header className="results-header">
           <div>
-            <p>Live Voting Results</p>
-            <h1>Vote Results</h1>
+            <p>{t('Live Voting Results')}</p>
+            <h1>{t('Vote Results')}</h1>
           </div>
           <button type="button" onClick={() => void loadResults()} disabled={loading}>
             <RefreshCw size={15} className={loading ? 'is-spinning' : ''} />
-            Refresh
+            {t('Refresh')}
           </button>
         </header>
 
         {error && (
           <p className="dashboard-data-error" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
-        {loading && <p role="status">Loading live results…</p>}
+        {loading && <p role="status">{t('Loading live results…')}</p>}
 
         {!loading && !error && categories.length > 0 && (
           <>
-            <section className="results-overview" aria-label="Results overview">
+            <section className="results-overview" aria-label={t('Results overview')}>
               <article>
                 <Trophy size={18} aria-hidden="true" />
-                <span>Leading #1</span>
+                <span>{t('Leading #1')}</span>
                 <strong>
                   {rankOneCount}
                   <small>/ {categories.length}</small>
@@ -177,17 +189,17 @@ export default function VoteResultsPage() {
               </article>
               <article>
                 <BarChart3 size={18} aria-hidden="true" />
-                <span>Average score</span>
-                <strong>{average.toFixed(1)}%</strong>
+                <span>{t('Average score')}</span>
+                <strong>{formatPercent(average, locale)}</strong>
               </article>
               <article>
                 <span className="results-trend-dot" aria-hidden="true" />
-                <span>Scores rising</span>
+                <span>{t('Scores rising')}</span>
                 <strong>{improving}</strong>
               </article>
             </section>
 
-            <section className="results-category-grid" aria-label="Category results">
+            <section className="results-category-grid" aria-label={t('Category results')}>
               {categories.map((category) => (
                 <article className="results-category-card" key={category.id}>
                   <header>
@@ -201,25 +213,28 @@ export default function VoteResultsPage() {
                         }
                       >
                         {category.trend >= 0 ? '+' : ''}
-                        {category.trend.toFixed(2)}
+                        {new Intl.NumberFormat(locale, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }).format(category.trend)}
                       </span>
                     </div>
-                    <h2>{category.name}</h2>
+                    <h2>{t(category.name)}</h2>
                   </header>
 
                   <div className="results-score">
-                    <strong>{category.combined.toFixed(1)}%</strong>
-                    <span>Combined</span>
+                    <strong>{formatPercent(category.combined, locale)}</strong>
+                    <span>{t('Combined')}</span>
                   </div>
 
                   <div className="results-splits">
                     <div>
-                      <span>Web</span>
-                      <strong>{category.web.toFixed(1)}%</strong>
+                      <span>{t('Web')}</span>
+                      <strong>{formatPercent(category.web, locale)}</strong>
                     </div>
                     <div>
                       <span>LINE</span>
-                      <strong>{category.line.toFixed(1)}%</strong>
+                      <strong>{formatPercent(category.line, locale)}</strong>
                     </div>
                   </div>
                   <div className="results-bar" aria-hidden="true">
@@ -236,20 +251,24 @@ export default function VoteResultsPage() {
                   >
                     {category.gapState === 'leading' && (
                       <>
-                        <span>Lead over #2</span>
-                        <strong>+{category.gapPercent.toFixed(2)}%</strong>
+                        <span>{t('Lead over #2')}</span>
+                        <strong>+{formatPercent(category.gapPercent, locale, 2)}</strong>
                       </>
                     )}
                     {category.gapState === 'trailing' && (
                       <>
-                        <span>Gap to #1</span>
-                        <strong>{category.gapPercent.toFixed(2)}% needed</strong>
+                        <span>{t('Gap to #1')}</span>
+                        <strong>
+                          {t('{percent} needed', {
+                            percent: formatPercent(category.gapPercent, locale, 2),
+                          })}
+                        </strong>
                       </>
                     )}
                     {category.gapState === 'unranked' && (
                       <>
-                        <span>Rank status</span>
-                        <strong>Waiting</strong>
+                        <span>{t('Rank status')}</span>
+                        <strong>{t('Waiting')}</strong>
                       </>
                     )}
                   </div>

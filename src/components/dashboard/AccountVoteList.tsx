@@ -16,6 +16,7 @@ import type {
   VotingAccount,
 } from '../../types/dashboard'
 import { accountRemovalReasons } from '../../types/dashboard'
+import { useLanguage } from '../../contexts/LanguageContext'
 
 interface AccountVoteListProps {
   title: string
@@ -40,6 +41,7 @@ export default function AccountVoteList({
   onMarkVoted,
   onRemoveAccount,
 }: AccountVoteListProps) {
+  const { t } = useLanguage()
   const [copiedEmail, setCopiedEmail] = useState('')
   const [accountToRemove, setAccountToRemove] = useState<VotingAccount | null>(null)
   const [removalReason, setRemovalReason] = useState<AccountRemovalReason | ''>('')
@@ -209,15 +211,19 @@ export default function AccountVoteList({
         aria-labelledby={`${platform}-heading`}
       >
         <h2 id={`${platform}-heading`}>
-          {title} ({totalCount})
+          {t(title)} ({totalCount})
         </h2>
         <div className={`account-table-wrap${accounts.length === 0 ? ' is-empty' : ''}`}>
           <table className="account-table">
-            <caption className="sr-only">{title} account voting</caption>
+            <caption className="sr-only">
+              {t('{title} account voting', { title })}
+            </caption>
             <thead>
               <tr>
-                <th scope="col">Email Address</th>
-                <th scope="col">{platform === 'tbo' ? 'TBO Voting' : 'LINE Voting'}</th>
+                <th scope="col">{t('Email Address')}</th>
+                <th scope="col">
+                  {t(platform === 'tbo' ? 'TBO Voting' : 'LINE Voting')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -242,8 +248,10 @@ export default function AccountVoteList({
                         <button
                           className="copy-button"
                           type="button"
-                          aria-label={`Copy email address ${account.email}`}
-                          title="Copy email address"
+                          aria-label={t('Copy email address {email}', {
+                            email: account.email,
+                          })}
+                          title={t('Copy email address')}
                           onClick={() => void copyEmail(account.email)}
                         >
                           <svg
@@ -258,7 +266,7 @@ export default function AccountVoteList({
                         </button>
                         {copiedEmail === account.email && (
                           <span className="copy-feedback" role="status">
-                            Copied
+                            {t('Copied')}
                           </span>
                         )}
                       </div>
@@ -267,23 +275,29 @@ export default function AccountVoteList({
                   <td>
                     {account.vote_completed ? (
                       <span className="vote-status is-completed">
-                        <Check size={13} aria-hidden="true" /> Completed
+                        <Check size={13} aria-hidden="true" /> {t('Completed')}
                       </span>
                     ) : (
                       <div className="vote-actions">
                         <button
                           className="vote-status-button"
                           type="button"
-                          aria-label={`Mark ${title} vote complete for ${account.email}`}
+                          aria-label={t('Mark {title} vote complete for {email}', {
+                            title: t(title),
+                            email: account.email,
+                          })}
                           onClick={() => onMarkVoted(account.id)}
                         >
-                          Not Voted
+                          {t('Not Voted')}
                         </button>
                         {platform === 'line' && account.review_status === 'active' && (
                           <button
                             className="account-remove-button"
                             type="button"
-                            aria-label={`Remove ${title} account ${account.email}`}
+                            aria-label={t('Remove {title} account {email}', {
+                              title: t(title),
+                              email: account.email,
+                            })}
                             onClick={(event) => {
                               removalTriggerRef.current = event.currentTarget
                               setRemovalReason('')
@@ -291,7 +305,7 @@ export default function AccountVoteList({
                               setAccountToRemove(account)
                             }}
                           >
-                            Remove
+                            {t('Remove')}
                           </button>
                         )}
                       </div>
@@ -303,7 +317,7 @@ export default function AccountVoteList({
                 <tr>
                   <td colSpan={2}>
                     <span className="account-table-empty-state">
-                      {emptyMessage ?? 'No active accounts for this platform.'}
+                      {t(emptyMessage ?? 'No active accounts for this platform.')}
                     </span>
                   </td>
                 </tr>
@@ -332,12 +346,14 @@ export default function AccountVoteList({
                 aria-hidden="true"
               />
               <h2 id="account-removal-title">
-                Remove {platform === 'tbo' ? 'TBO' : 'LINE'} account?
+                {t('Remove {platform} account?', {
+                  platform: platform === 'tbo' ? 'TBO' : 'LINE',
+                })}
               </h2>
               <button
                 className="account-removal-close"
                 type="button"
-                aria-label="Close removal dialog"
+                aria-label={t('Close removal dialog')}
                 disabled={removingAccount}
                 onClick={closeRemovalDialog}
               >
@@ -345,18 +361,20 @@ export default function AccountVoteList({
               </button>
             </div>
             <p id="account-removal-description">
-              Select a reason to remove <strong>{accountToRemove.email}</strong>.
+              {t('Select a reason to remove {email}.', {
+                email: accountToRemove.email,
+              })}
             </p>
             <form onSubmit={(event) => void submitRemoval(event)}>
               <button
                 ref={reasonSelectRef}
                 className="account-removal-reason-trigger"
                 type="button"
-                aria-label={
+                aria-label={t(
                   accountRemovalReasons[platform].find(
                     ({ value }) => value === removalReason,
-                  )?.label ?? 'Select a reason'
-                }
+                  )?.label ?? 'Select a reason',
+                )}
                 aria-haspopup="listbox"
                 aria-expanded={reasonMenuOpen}
                 aria-controls="account-removal-reasons"
@@ -367,7 +385,7 @@ export default function AccountVoteList({
                 <span>
                   {accountRemovalReasons[platform].find(
                     ({ value }) => value === removalReason,
-                  )?.label ?? 'Select a reason'}
+                  )?.label ?? t('Select a reason')}
                 </span>
                 {reasonMenuOpen ? (
                   <ChevronUp size={16} aria-hidden="true" />
@@ -380,7 +398,7 @@ export default function AccountVoteList({
                   className="account-removal-reason-options"
                   id="account-removal-reasons"
                   role="listbox"
-                  aria-label="Removal reasons"
+                  aria-label={t('Removal reasons')}
                 >
                   {accountRemovalReasons[platform].map(({ value, label }) => {
                     const ReasonIcon =
@@ -412,7 +430,7 @@ export default function AccountVoteList({
                           size={14}
                           aria-hidden="true"
                         />
-                        <span>{label}</span>
+                        <span>{t(label)}</span>
                       </button>
                     )
                   })}
@@ -425,14 +443,14 @@ export default function AccountVoteList({
                   disabled={removingAccount}
                   onClick={closeRemovalDialog}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="account-removal-submit"
                   disabled={!removalReason || removingAccount}
                 >
-                  {removingAccount ? 'Removing…' : 'Remove'}
+                  {removingAccount ? t('Removing…') : t('Remove')}
                 </button>
               </div>
             </form>

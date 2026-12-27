@@ -5,21 +5,9 @@ import {
   listMyVotingHistory,
   type PersonalVotingHistoryEntry,
 } from '../../services/votingHistory'
+import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 type HistoryFilter = 'all' | AccountPlatform
-
-const timeFormatter = new Intl.DateTimeFormat('en-US', {
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Asia/Manila',
-})
-
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'Asia/Manila',
-})
 
 const datePartsFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
@@ -37,19 +25,31 @@ function manilaDateKey(date: Date): string {
   return `${value('year')}-${value('month')}-${value('day')}`
 }
 
-function formatCompletedAt(timestamp: string, now: Date): string {
+function formatCompletedAt(
+  timestamp: string,
+  now: Date,
+  locale: string,
+  today: string,
+  yesterday: string,
+): string {
   const date = new Date(timestamp)
   const dateKey = manilaDateKey(date)
   const todayKey = manilaDateKey(now)
   const yesterdayKey = manilaDateKey(new Date(now.getTime() - 24 * 60 * 60 * 1000))
-  const day =
-    dateKey === todayKey
-      ? 'Today'
-      : dateKey === yesterdayKey
-        ? 'Yesterday'
-        : dateFormatter.format(date)
+  const day = dateKey === todayKey ? today : dateKey === yesterdayKey ? yesterday : null
+  const formattedDate = new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Manila',
+  }).format(date)
+  const formattedTime = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Manila',
+  }).format(date)
 
-  return `${day}, ${timeFormatter.format(date)}`
+  return `${day ?? formattedDate}, ${formattedTime}`
 }
 
 interface VotingHistorySheetProps {
@@ -57,6 +57,7 @@ interface VotingHistorySheetProps {
 }
 
 export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps) {
+  const { language, t } = useLanguage()
   const [entries, setEntries] = useState<PersonalVotingHistoryEntry[]>([])
   const [filter, setFilter] = useState<HistoryFilter>('all')
   const [loading, setLoading] = useState(true)
@@ -124,13 +125,11 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
             <History size={16} />
           </span>
           <div className="voting-history-heading-copy">
-            <h2 id="voting-history-title">Voting History</h2>
-            <p>
-              {todayCount} {todayCount === 1 ? 'vote' : 'votes'} today
-            </p>
+            <h2 id="voting-history-title">{t('Voting History')}</h2>
+            <p>{t('Votes today: {count}', { count: todayCount })}</p>
           </div>
           <button
-            aria-label="Close voting history"
+            aria-label={t('Close voting history')}
             autoFocus
             className="voting-history-close"
             onClick={onClose}
@@ -141,13 +140,13 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
         </header>
 
         <div
-          aria-label="Filter voting history by platform"
+          aria-label={t('Filter voting history by platform')}
           className="voting-history-filters"
           role="group"
         >
           {(
             [
-              ['all', 'All'],
+              ['all', t('All')],
               ['tbo', 'TBO'],
               ['line', 'LINE'],
             ] as const
@@ -167,22 +166,22 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
         <div aria-live="polite" className="voting-history-list">
           {loading && (
             <p className="voting-history-message" role="status">
-              Loading your voting history…
+              {t('Loading your voting history…')}
             </p>
           )}
           {!loading && error && (
             <div className="voting-history-message voting-history-error">
-              <p role="alert">{error}</p>
+              <p role="alert">{t(error)}</p>
               <button onClick={() => void loadHistory()} type="button">
-                Try again
+                {t('Try again')}
               </button>
             </div>
           )}
           {!loading && !error && visibleEntries.length === 0 && (
             <p className="voting-history-message">
               {entries.length === 0
-                ? 'No votes are recorded yet.'
-                : 'No votes for this platform yet.'}
+                ? t('No votes are recorded yet.')
+                : t('No votes for this platform yet.')}
             </p>
           )}
           {!loading &&
@@ -196,10 +195,16 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
                 />
                 <div className="voting-history-entry">
                   <strong title={entry.email ?? undefined}>
-                    {entry.email ?? 'Email unavailable'}
+                    {entry.email ?? t('Email unavailable')}
                   </strong>
                   <time dateTime={entry.occurred_at}>
-                    {formatCompletedAt(entry.occurred_at, new Date())}
+                    {formatCompletedAt(
+                      entry.occurred_at,
+                      new Date(),
+                      languageLocales[language],
+                      t('Today'),
+                      t('Yesterday'),
+                    )}
                   </time>
                 </div>
                 <span
@@ -209,7 +214,7 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
                       : 'voting-history-status'
                   }
                 >
-                  {entry.status === 'removed' ? 'Removed' : 'Voted'}
+                  {entry.status === 'removed' ? t('Removed') : t('Voted')}
                 </span>
               </article>
             ))}

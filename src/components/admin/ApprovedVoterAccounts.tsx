@@ -7,8 +7,10 @@ import {
 } from '../../services/voterRegistrations'
 import type { VoterRegistrationRealtimeStatus } from '../../services/voterRegistrations'
 import type { ApprovedVoterAccount } from '../../types/dashboard'
+import { useLanguage } from '../../contexts/LanguageContext'
 
 export default function ApprovedVoterAccounts() {
+  const { t } = useLanguage()
   const [voters, setVoters] = useState<ApprovedVoterAccount[]>([])
   const [securityCodes, setSecurityCodes] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
@@ -57,7 +59,7 @@ export default function ApprovedVoterAccounts() {
       mounted = false
       unsubscribe()
     }
-  }, [])
+  }, [t])
 
   const replaceCode = async (voter: ApprovedVoterAccount) => {
     setError('')
@@ -92,34 +94,36 @@ export default function ApprovedVoterAccounts() {
         <div>
           <h2 id="approved-voters-title">
             <Users size={18} aria-hidden="true" />
-            Approved Voter Accounts
+            {t('Approved Voter Accounts')}
           </h2>
         </div>
       </div>
 
       {error && (
         <p className="admin-form-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {realtimeError && (
         <p className="admin-form-error" role="alert">
-          Live voter-account updates are unavailable: {realtimeError}
+          {t('Live voter-account updates are unavailable: {error}', {
+            error: t(realtimeError),
+          })}
         </p>
       )}
-      {statusMessage && <p role="status">{statusMessage}</p>}
-      {loading && <p role="status">Loading approved voter accounts…</p>}
+      {statusMessage && <p role="status">{t(statusMessage)}</p>}
+      {loading && <p role="status">{t('Loading approved voter accounts…')}</p>}
       {!loading && !error && voters.length === 0 && (
-        <p className="pending-members-empty">No approved voter accounts yet.</p>
+        <p className="pending-members-empty">{t('No approved voter accounts yet.')}</p>
       )}
       {!loading && voters.length > 0 && (
         <div className="admin-table-wrap">
           <table className="admin-table approved-voter-table">
             <thead>
               <tr>
-                <th scope="col">Voter</th>
-                <th scope="col">Security code</th>
-                <th scope="col">Replace code</th>
+                <th scope="col">{t('Voter')}</th>
+                <th scope="col">{t('Security code')}</th>
+                <th scope="col">{t('Replace code')}</th>
               </tr>
             </thead>
             <tbody>
@@ -129,7 +133,7 @@ export default function ApprovedVoterAccounts() {
                   <td>
                     <span className="admin-status admin-status--active">
                       <span aria-hidden="true" />
-                      Set · hidden
+                      {t('Set · hidden')}
                     </span>
                   </td>
                   <td>
@@ -142,7 +146,9 @@ export default function ApprovedVoterAccounts() {
                       }}
                     >
                       <label className="sr-only" htmlFor={`replacement-code-${voter.id}`}>
-                        Replacement security code for {voter.display_name}
+                        {t('Replacement security code for {name}', {
+                          name: voter.display_name,
+                        })}
                       </label>
                       <input
                         id={`replacement-code-${voter.id}`}
@@ -151,7 +157,7 @@ export default function ApprovedVoterAccounts() {
                         required
                         minLength={12}
                         maxLength={72}
-                        placeholder="Set a replacement code"
+                        placeholder={t('Set a replacement code')}
                         value={securityCodes[voter.id] ?? ''}
                         onChange={(event) =>
                           setSecurityCodes((current) => ({
@@ -166,7 +172,7 @@ export default function ApprovedVoterAccounts() {
                         disabled={savingId !== null}
                       >
                         <KeyRound size={15} aria-hidden="true" />
-                        {savingId === voter.id ? 'Updating…' : 'Replace code'}
+                        {savingId === voter.id ? t('Updating…') : t('Replace code')}
                       </button>
                     </form>
                   </td>
