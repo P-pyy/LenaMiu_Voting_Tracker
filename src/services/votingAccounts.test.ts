@@ -71,16 +71,54 @@ describe('votingAccounts', () => {
     ])
   })
 
-  it('refreshes daily LINE vote availability before listing accounts', async () => {
-    const order = vi.fn().mockResolvedValue({ data: [], error: null })
-    const select = vi.fn().mockReturnValue({ order })
-    supabaseMock.from.mockReturnValue({ select })
+  it('refreshes daily LINE vote availability and pages through all voting accounts', async () => {
+    const account = {
+      id: 'account',
+      email: 'voter@example.com',
+      platform: 'tbo' as const,
+      review_status: 'active' as const,
+      vote_completed: false,
+      notes: '',
+      created_at: '2026-12-24T00:00:00.000Z',
+    }
+    const query = {
+      select: vi.fn(),
+      order: vi.fn(),
+      range: vi.fn(),
+    }
+    query.select.mockReturnValue(query)
+    query.order.mockReturnValue(query)
+    query.range
+      .mockResolvedValueOnce({
+        data: Array.from({ length: 500 }, (_, index) => ({
+          ...account,
+          id: `account-${index}`,
+        })),
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: Array.from({ length: 500 }, (_, index) => ({
+          ...account,
+          id: `account-${index + 500}`,
+        })),
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: [{ ...account, id: 'account-1000' }],
+        error: null,
+      })
+    supabaseMock.from.mockReturnValue(query)
 
-    await listVotingAccounts()
+    const accounts = await listVotingAccounts()
 
     expect(supabaseMock.rpc).toHaveBeenCalledWith('refresh_daily_line_votes')
     expect(supabaseMock.from).toHaveBeenCalledWith('voting_accounts')
-    expect(order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(accounts).toHaveLength(1001)
+    expect(query.order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(query.order).toHaveBeenCalledWith('id', { ascending: false })
+    expect(query.range).toHaveBeenNthCalledWith(1, 0, 499)
+    expect(query.range).toHaveBeenNthCalledWith(2, 500, 999)
+    expect(query.range).toHaveBeenNthCalledWith(3, 1000, 1499)
   })
 
   it('gets all dashboard totals from persistent counts and exact database counts', async () => {

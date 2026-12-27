@@ -10,6 +10,7 @@ import type {
 import { supabase } from '../lib/supabase'
 import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './realtime'
 
+const ACCOUNT_PAGE_SIZE = 500
 const REMOVAL_HISTORY_PAGE_SIZE = 500
 
 function requireSupabase() {
@@ -22,13 +23,19 @@ export async function listVotingAccounts(): Promise<VotingAccount[]> {
   const { error: refreshError } = await client.rpc('refresh_daily_line_votes')
   if (refreshError) throw refreshError
 
-  const { data, error } = await client
-    .from('voting_accounts')
-    .select('id, email, platform, review_status, vote_completed, notes, created_at')
-    .order('created_at', { ascending: false })
+  const accounts: VotingAccount[] = []
+  for (let offset = 0; ; offset += ACCOUNT_PAGE_SIZE) {
+    const { data, error } = await client
+      .from('voting_accounts')
+      .select('id, email, platform, review_status, vote_completed, notes, created_at')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + ACCOUNT_PAGE_SIZE - 1)
 
-  if (error) throw error
-  return data
+    if (error) throw error
+    accounts.push(...data)
+    if (data.length < ACCOUNT_PAGE_SIZE) return accounts
+  }
 }
 
 export async function getVotingAccountTotals(): Promise<VotingAccountTotals> {
