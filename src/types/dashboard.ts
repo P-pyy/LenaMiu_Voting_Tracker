@@ -38,6 +38,11 @@ export interface VotingAccount {
   created_at: string
 }
 
+export type VotingAccountListItem = Pick<
+  VotingAccount,
+  'id' | 'email' | 'platform' | 'review_status' | 'vote_completed'
+>
+
 export interface RemovedVotingAccount {
   id: string
   account_id: string

@@ -8,6 +8,7 @@ import {
 
 const supabaseMock = vi.hoisted(() => ({
   from: vi.fn(),
+  rpc: vi.fn(),
   select: vi.fn(),
   order: vi.fn(),
   range: vi.fn(),
@@ -16,6 +17,7 @@ const supabaseMock = vi.hoisted(() => ({
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: supabaseMock.from,
+    rpc: supabaseMock.rpc,
   },
 }))
 
@@ -129,52 +131,23 @@ describe('getAllTimeLeaderboardVoteTotals', () => {
   })
 
   it('combines live TBO and LINE votes with imported leaderboard baselines', async () => {
-    const totalsSingle = vi.fn().mockResolvedValue({
-      data: { tbo_votes_completed: 14 },
+    supabaseMock.rpc.mockResolvedValue({
+      data: [{ tbo: 4122, line: 70 }],
       error: null,
-    })
-    const totalsEq = vi.fn().mockReturnValue({ single: totalsSingle })
-    const totalsSelect = vi.fn().mockReturnValue({ eq: totalsEq })
-    const baselines = [
-      { x_username: 'legacy_member', tbo_votes: 4105, line_votes: 64 },
-      { x_username: 'another_member', tbo_votes: 3, line_votes: 1 },
-    ]
-    const baselineOrder = vi.fn().mockResolvedValue({ data: baselines, error: null })
-    const baselineSelect = vi.fn().mockReturnValue({ order: baselineOrder })
-    const activityRows = [
-      {
-        member_id: 'member-1',
-        member_name: 'first_member',
-        platform: 'line',
-        completed_at: '2026-06-12T00:00:00.000Z',
-        vote_count: 5,
-      },
-    ]
-    const activityRange = vi.fn().mockResolvedValue({ data: activityRows, error: null })
-    const activityOrder = vi.fn()
-    const activitySelect = vi.fn()
-    const activityQuery = {
-      select: activitySelect,
-      order: activityOrder,
-      range: activityRange,
-    }
-    activitySelect.mockReturnValue(activityQuery)
-    activityOrder.mockReturnValue(activityQuery)
-    supabaseMock.from.mockImplementation((table: string) => {
-      if (table === 'voting_account_totals') return { select: totalsSelect }
-      if (table === 'leaderboard_votes') return activityQuery
-      return { select: baselineSelect }
     })
 
     await expect(getAllTimeLeaderboardVoteTotals()).resolves.toEqual({
       tbo: 4122,
       line: 70,
     })
-    expect(totalsSelect).toHaveBeenCalledWith('tbo_votes_completed')
-    expect(totalsEq).toHaveBeenCalledWith('singleton', true)
-    expect(activitySelect).toHaveBeenCalledWith(
-      'member_id, member_name, platform, completed_at, vote_count',
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_all_time_leaderboard_vote_totals')
+  })
+
+  it('surfaces missing results from the aggregate totals function', async () => {
+    supabaseMock.rpc.mockResolvedValue({ data: [], error: null })
+
+    await expect(getAllTimeLeaderboardVoteTotals()).rejects.toThrow(
+      'Unable to load all-time leaderboard vote totals.',
     )
-    expect(supabaseMock.from).toHaveBeenCalledWith('leaderboard_vote_baselines')
   })
 })

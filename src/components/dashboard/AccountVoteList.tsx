@@ -14,7 +14,7 @@ import {
 import type {
   AccountPlatform,
   AccountRemovalReason,
-  VotingAccount,
+  VotingAccountListItem,
 } from '../../types/dashboard'
 import { accountRemovalReasons } from '../../types/dashboard'
 import { useLanguage } from '../../contexts/LanguageContext'
@@ -23,7 +23,7 @@ interface AccountVoteListProps {
   title: string
   totalCount: number
   platform: AccountPlatform
-  accounts: VotingAccount[]
+  accounts: VotingAccountListItem[]
   emptyMessage?: string
   emailCharacterLimit?: number
   searchTerm?: string
@@ -48,7 +48,9 @@ export default function AccountVoteList({
 }: AccountVoteListProps) {
   const { t } = useLanguage()
   const [copiedEmail, setCopiedEmail] = useState('')
-  const [accountToRemove, setAccountToRemove] = useState<VotingAccount | null>(null)
+  const [accountToRemove, setAccountToRemove] = useState<VotingAccountListItem | null>(
+    null,
+  )
   const [removalReason, setRemovalReason] = useState<AccountRemovalReason | ''>('')
   const [reasonMenuOpen, setReasonMenuOpen] = useState(false)
   const [removingAccount, setRemovingAccount] = useState(false)

@@ -87,7 +87,7 @@ describe('subscribeToRealtimeChanges', () => {
 
     realtimeHarness.changeHandlers[0]?.()
     realtimeHarness.changeHandlers[1]?.()
-    vi.advanceTimersByTime(100)
+    vi.advanceTimersByTime(500)
     expect(onChange).toHaveBeenCalledOnce()
 
     unsubscribe()

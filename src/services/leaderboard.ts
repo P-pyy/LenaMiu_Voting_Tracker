@@ -1,9 +1,6 @@
 import { supabase } from '../lib/supabase'
 import type { AccountPlatform, MemberRole } from '../types/dashboard'
-import {
-  getLeaderboardVoteBaselineTotals,
-  type LeaderboardVoteTotals,
-} from '../utils/leaderboard'
+import type { LeaderboardVoteTotals } from '../utils/leaderboard'
 import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './realtime'
 
 export type LeaderboardRealtimeStatus = RealtimeConnectionStatus
@@ -93,27 +90,15 @@ export async function listLeaderboardSubmissionBaselines(): Promise<
 export async function getAllTimeLeaderboardVoteTotals(): Promise<LeaderboardVoteTotals> {
   if (!supabase) throw new Error('Supabase is not configured for this application.')
 
-  const [tboTotals, voteActivity, baselines] = await Promise.all([
-    supabase
-      .from('voting_account_totals')
-      .select('tbo_votes_completed')
-      .eq('singleton', true)
-      .single(),
-    listLeaderboardVoteActivity(),
-    listLeaderboardVoteBaselines(),
-  ])
+  const { data, error } = await supabase.rpc('get_all_time_leaderboard_vote_totals')
 
-  if (tboTotals.error) throw tboTotals.error
+  if (error) throw error
+  const totals = data[0]
+  if (!totals) throw new Error('Unable to load all-time leaderboard vote totals.')
 
-  const baselineTotals = getLeaderboardVoteBaselineTotals(baselines)
   return {
-    tbo: tboTotals.data.tbo_votes_completed + baselineTotals.tbo,
-    line:
-      voteActivity.reduce(
-        (total, activity) =>
-          activity.platform === 'line' ? total + activity.vote_count : total,
-        0,
-      ) + baselineTotals.line,
+    tbo: totals.tbo,
+    line: totals.line,
   }
 }
 

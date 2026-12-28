@@ -34,6 +34,7 @@ After the project is ready, open **SQL Editor** and run these files in order:
 24. [`supabase/migrations/202612260004_personal_voting_history_details.sql`](../supabase/migrations/202612260004_personal_voting_history_details.sql)
 25. [`supabase/migrations/202612260005_shared_daily_voting_activity.sql`](../supabase/migrations/202612260005_shared_daily_voting_activity.sql)
 26. [`supabase/migrations/202612260006_dashboard_used_today_reset_at_1am.sql`](../supabase/migrations/202612260006_dashboard_used_today_reset_at_1am.sql)
+27. [`supabase/migrations/202612280001_realtime_and_dashboard_usage.sql`](../supabase/migrations/202612280001_realtime_and_dashboard_usage.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -43,7 +44,7 @@ The ninth adds persistent TBO and LINE account-submission totals and exposes eac
 
 The tenth adds profiles, voter registration requests, account totals, and vote/submission history to the Realtime publication. RLS policies still control which authenticated users can receive each table's events.
 
-The eleventh adds read-only, email-free historical vote totals to the leaderboard. These undated totals appear in every leaderboard period and are combined with new dated votes for the same X username. The voter dashboard's TBO and LINE summaries show daily account submissions and votes; the current migration set keeps submission counts on the Asia/Manila calendar day and resets **Used Today** vote counts at 1:00 a.m. Manila time. The TBO total combines the live completed-vote aggregate with imported leaderboard baselines; the LINE total is queried from all active LINE account rows, including those used today.
+The eleventh adds read-only, email-free historical vote totals to the leaderboard. These undated totals appear in every leaderboard period and are combined with new dated votes for the same X username. The voter dashboard's TBO and LINE summaries show daily account submissions and votes; the current migration set keeps submission counts on the Asia/Manila calendar day and resets **Used Today** vote counts at 1:00 a.m. Manila time. The TBO total combines the live completed-vote aggregate with imported leaderboard baselines; the LINE total combines live vote-history aggregates with imported leaderboard baselines.
 
 The twelfth adds persistent submitted-account baselines, and the thirteenth adds profile presence timestamps. The fourteenth stores voted Gmail addresses separately from vote events, with admin-only row-level access. Addresses remain available after TBO account deletion and LINE resets. Existing deleted TBO account emails cannot be backfilled because they were not previously retained; addresses can be backfilled only when the account row still exists.
 
@@ -62,6 +63,8 @@ The twenty-third restricts vote-history rows to the authenticated member who cas
 The twenty-fourth adds a personal history view scoped in the database to `auth.uid()`. It returns only that user's voting and removal events with the associated account email. Previously deleted TBO addresses that were never retained are unavailable; the UI labels those entries accordingly.
 
 The twenty-fifth exposes only aggregate daily account submissions and completed votes to approved members and admins. The database never returns individual account or voter records. The twenty-sixth keeps account-submission counts on the Asia/Manila calendar day and resets dashboard **Used Today** vote counts at 1:00 a.m. Asia/Manila time.
+
+The twenty-seventh narrows voter-dashboard Realtime subscriptions to voting-account changes, removes periodic profile heartbeat writes in favor of Supabase Presence for online status, and provides all-time vote totals through a small authenticated database aggregate instead of transferring vote-activity rows to each dashboard.
 
 After all migrations succeed, run [`supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql`](../supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql) **once** in SQL Editor to clear practice voting accounts, activity history, and pending registration requests; reset dashboard counters; and import the legacy leaderboard totals. It preserves `profiles` and Supabase Auth users. Rerunning it deletes any account/activity data added since the prior run.
 

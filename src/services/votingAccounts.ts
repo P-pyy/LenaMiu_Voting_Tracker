@@ -3,7 +3,7 @@ import type {
   AccountRemovalReason,
   AccountReviewStatus,
   RemovedVotingAccount,
-  VotingAccount,
+  VotingAccountListItem,
   VotingAccountSummary,
   VotingAccountTotals,
 } from '../types/dashboard'
@@ -18,16 +18,13 @@ function requireSupabase() {
   return supabase
 }
 
-export async function listVotingAccounts(): Promise<VotingAccount[]> {
+export async function listVotingAccounts(): Promise<VotingAccountListItem[]> {
   const client = requireSupabase()
-  const { error: refreshError } = await client.rpc('refresh_daily_line_votes')
-  if (refreshError) throw refreshError
-
-  const accounts: VotingAccount[] = []
+  const accounts: VotingAccountListItem[] = []
   for (let offset = 0; ; offset += ACCOUNT_PAGE_SIZE) {
     const { data, error } = await client
       .from('voting_accounts')
-      .select('id, email, platform, review_status, vote_completed, notes, created_at')
+      .select('id, email, platform, review_status, vote_completed')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + ACCOUNT_PAGE_SIZE - 1)
@@ -131,6 +128,12 @@ export async function getDailyVotingAccountActivity(): Promise<DailyVotingAccoun
   }
 }
 
+export async function refreshDailyLineVotes(): Promise<void> {
+  const { error } = await requireSupabase().rpc('refresh_daily_line_votes')
+
+  if (error) throw error
+}
+
 export async function submitVotingAccounts(
   emails: string[],
   platform: AccountPlatform,
@@ -214,6 +217,18 @@ export function subscribeToVotingAccountChanges(
       'voting_account_removal_history',
       'leaderboard_vote_baselines',
     ],
+    onChange,
+    onStatusChange,
+  )
+}
+
+export function subscribeToDashboardVotingAccountChanges(
+  onChange: () => void,
+  onStatusChange: (status: VotingAccountRealtimeStatus, error?: Error) => void,
+): () => void {
+  return subscribeToRealtimeChanges(
+    'dashboard-voting-account-data',
+    ['voting_accounts'],
     onChange,
     onStatusChange,
   )

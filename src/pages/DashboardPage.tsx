@@ -11,13 +11,14 @@ import {
   getDailyVotingAccountActivity,
   listVotingAccounts,
   markVoteCompleted,
+  refreshDailyLineVotes,
   removeVotingAccount,
   scheduleDailyLineVoteRefresh,
   scheduleDailyVotingActivityRefresh,
-  subscribeToVotingAccountChanges,
+  subscribeToDashboardVotingAccountChanges,
 } from '../services/votingAccounts'
 import type { DailyVotingAccountActivity } from '../services/votingAccounts'
-import type { AccountRemovalReason, VotingAccount } from '../types/dashboard'
+import type { AccountRemovalReason, VotingAccountListItem } from '../types/dashboard'
 import type { ApprovedVoterAccount } from '../types/dashboard'
 import {
   listApprovedVoterAccounts,
@@ -147,9 +148,9 @@ function ActiveMembersPanelContent({
 }
 
 function filterAccountsByEmail(
-  accounts: VotingAccount[],
+  accounts: VotingAccountListItem[],
   searchTerm: string,
-): VotingAccount[] {
+): VotingAccountListItem[] {
   const normalizedSearchTerm = searchTerm.trim().toLowerCase()
   if (!normalizedSearchTerm) return accounts
   return accounts.filter((account) =>
@@ -196,7 +197,7 @@ export default function DashboardPage() {
   )
   const [rowsPerPage, setRowsPerPage] = useState(13)
   const [page, setPage] = useState(1)
-  const [accounts, setAccounts] = useState<VotingAccount[]>([])
+  const [accounts, setAccounts] = useState<VotingAccountListItem[]>([])
   const [dailyActivity, setDailyActivity] =
     useState<DailyVotingAccountActivity>(emptyDailyActivity)
   const [leaderboardVoteTotals, setLeaderboardVoteTotals] = useState({
@@ -269,11 +270,28 @@ export default function DashboardPage() {
     setLoading(false)
   }, [])
 
+  const refreshDashboardAfterDailyReset = useCallback(async () => {
+    try {
+      await refreshDailyLineVotes()
+      if (mountedRef.current) setActionError('')
+    } catch (refreshFailure: unknown) {
+      if (mountedRef.current) {
+        setActionError(
+          getFailureMessage(
+            refreshFailure,
+            'Unable to refresh daily LINE voting accounts.',
+          ),
+        )
+      }
+    }
+    await refreshAccounts()
+  }, [refreshAccounts])
+
   useEffect(() => {
     mountedRef.current = true
-    void Promise.resolve().then(refreshAccounts)
+    void Promise.resolve().then(refreshDashboardAfterDailyReset)
 
-    const unsubscribe = subscribeToVotingAccountChanges(
+    const unsubscribe = subscribeToDashboardVotingAccountChanges(
       () => void refreshAccounts(),
       (status, error) => {
         if (!mountedRef.current) return
@@ -283,9 +301,7 @@ export default function DashboardPage() {
         if (status === 'connected') void refreshAccounts()
       },
     )
-    const stopDailyRefresh = scheduleDailyLineVoteRefresh(() => {
-      void refreshAccounts()
-    })
+    const stopDailyRefresh = scheduleDailyLineVoteRefresh(refreshDashboardAfterDailyReset)
     const stopActivityRefresh = scheduleDailyVotingActivityRefresh(() => {
       void refreshAccounts()
     })
@@ -296,7 +312,7 @@ export default function DashboardPage() {
       stopDailyRefresh()
       stopActivityRefresh()
     }
-  }, [refreshAccounts, t])
+  }, [refreshAccounts, refreshDashboardAfterDailyReset, t])
 
   useEffect(() => {
     let active = true
@@ -366,14 +382,9 @@ export default function DashboardPage() {
       void touchMemberPresence(profile.id).catch(() => undefined)
     })
 
-    const heartbeat = window.setInterval(() => {
-      void touchMemberPresence(profile.id).catch(() => undefined)
-    }, 30_000)
-
     return () => {
       active = false
       if (syncTimer) window.clearTimeout(syncTimer)
-      window.clearInterval(heartbeat)
       void channel.untrack()
       void client.removeChannel(channel)
     }

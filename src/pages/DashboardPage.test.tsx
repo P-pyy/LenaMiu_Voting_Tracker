@@ -10,6 +10,7 @@ import {
   listVotingAccounts,
   markVoteCompleted,
   removeVotingAccount,
+  refreshDailyLineVotes,
 } from '../services/votingAccounts'
 import { listApprovedVoterAccounts } from '../services/voterRegistrations'
 
@@ -54,6 +55,11 @@ vi.mock('../services/votingAccounts', () => ({
   removeVotingAccount: vi.fn(),
   scheduleDailyLineVoteRefresh: vi.fn(() => vi.fn()),
   scheduleDailyVotingActivityRefresh: vi.fn(() => vi.fn()),
+  refreshDailyLineVotes: vi.fn().mockResolvedValue(undefined),
+  subscribeToDashboardVotingAccountChanges: vi.fn((onChange: () => void) => {
+    realtimeHarness.onChange = onChange
+    return vi.fn()
+  }),
   subscribeToVotingAccountChanges: vi.fn((onChange: () => void) => {
     realtimeHarness.onChange = onChange
     return vi.fn()
@@ -95,6 +101,7 @@ describe('DashboardPage', () => {
       line: 0,
     })
     vi.mocked(markVoteCompleted).mockResolvedValue()
+    vi.mocked(refreshDailyLineVotes).mockResolvedValue()
     vi.mocked(removeVotingAccount).mockResolvedValue()
     vi.mocked(listApprovedVoterAccounts).mockResolvedValue([])
   })

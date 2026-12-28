@@ -4,8 +4,10 @@ import {
   getVotingAccountSummary,
   listRemovedVotingAccounts,
   listVotingAccounts,
+  refreshDailyLineVotes,
   scheduleDailyVotingActivityRefresh,
   scheduleDailyLineVoteRefresh,
+  subscribeToDashboardVotingAccountChanges,
   subscribeToVotingAccountChanges,
   submitVotingAccounts,
   removeVotingAccount,
@@ -71,7 +73,7 @@ describe('votingAccounts', () => {
     ])
   })
 
-  it('refreshes daily LINE vote availability and pages through all voting accounts', async () => {
+  it('pages through all voting accounts without running the daily reset', async () => {
     const account = {
       id: 'account',
       email: 'voter@example.com',
@@ -111,14 +113,37 @@ describe('votingAccounts', () => {
 
     const accounts = await listVotingAccounts()
 
-    expect(supabaseMock.rpc).toHaveBeenCalledWith('refresh_daily_line_votes')
+    expect(supabaseMock.rpc).not.toHaveBeenCalled()
     expect(supabaseMock.from).toHaveBeenCalledWith('voting_accounts')
+    expect(query.select).toHaveBeenCalledWith(
+      'id, email, platform, review_status, vote_completed',
+    )
     expect(accounts).toHaveLength(1001)
     expect(query.order).toHaveBeenCalledWith('created_at', { ascending: false })
     expect(query.order).toHaveBeenCalledWith('id', { ascending: false })
     expect(query.range).toHaveBeenNthCalledWith(1, 0, 499)
     expect(query.range).toHaveBeenNthCalledWith(2, 500, 999)
     expect(query.range).toHaveBeenNthCalledWith(3, 1000, 1499)
+  })
+
+  it('runs the daily LINE reset only when explicitly requested', async () => {
+    await refreshDailyLineVotes()
+
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('refresh_daily_line_votes')
+  })
+
+  it('subscribes the dashboard only to account changes', () => {
+    const onChange = vi.fn()
+    const onStatusChange = vi.fn()
+
+    subscribeToDashboardVotingAccountChanges(onChange, onStatusChange)
+
+    expect(realtimeMock.subscribeToRealtimeChanges).toHaveBeenCalledWith(
+      'dashboard-voting-account-data',
+      ['voting_accounts'],
+      onChange,
+      onStatusChange,
+    )
   })
 
   it('gets all dashboard totals from persistent counts and exact database counts', async () => {

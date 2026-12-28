@@ -424,6 +424,13 @@ export interface Database {
           line_used_today: number
         }[]
       }
+      get_all_time_leaderboard_vote_totals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          tbo: number
+          line: number
+        }[]
+      }
       complete_voter_registration_request: {
         Args: {
           p_request_id: string

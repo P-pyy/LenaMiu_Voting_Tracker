@@ -63,7 +63,7 @@ export function subscribeToRealtimeChanges(
       changeTimer = setTimeout(() => {
         changeTimer = undefined
         if (active) onChange()
-      }, 100)
+      }, 500)
     })
   }
 
