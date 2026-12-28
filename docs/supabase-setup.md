@@ -35,6 +35,7 @@ After the project is ready, open **SQL Editor** and run these files in order:
 25. [`supabase/migrations/202612260005_shared_daily_voting_activity.sql`](../supabase/migrations/202612260005_shared_daily_voting_activity.sql)
 26. [`supabase/migrations/202612260006_dashboard_used_today_reset_at_1am.sql`](../supabase/migrations/202612260006_dashboard_used_today_reset_at_1am.sql)
 27. [`supabase/migrations/202612280001_realtime_and_dashboard_usage.sql`](../supabase/migrations/202612280001_realtime_and_dashboard_usage.sql)
+28. [`supabase/migrations/202612280002_reduce_database_io.sql`](../supabase/migrations/202612280002_reduce_database_io.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -69,6 +70,8 @@ The twenty-seventh narrows voter-dashboard Realtime subscriptions to voting-acco
 After all migrations succeed, run [`supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql`](../supabase/scripts/reset_practice_data_and_import_legacy_leaderboard.sql) **once** in SQL Editor to clear practice voting accounts, activity history, and pending registration requests; reset dashboard counters; and import the legacy leaderboard totals. It preserves `profiles` and Supabase Auth users. Rerunning it deletes any account/activity data added since the prior run.
 
 The schema deliberately does not store TBO/LINE passwords or voter security codes.
+
+The latest database-I/O migration removes the profile heartbeat write policy, adds indexes for dashboard date-range counts and LINE vote resets, and combines daily activity counts into two indexed scans.
 
 ## 3. Configure the frontend
 

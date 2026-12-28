@@ -99,7 +99,6 @@ export interface MemberProfile {
   gumberbear_answer: string
   role: MemberRole
   is_approved: boolean
-  last_seen_at?: string | null
 }
 
 export interface VoterRegistrationRequest {
@@ -123,5 +122,4 @@ export interface ApprovedVoterAccount {
   x_username: string
   display_name: string
   created_at: string
-  last_seen_at?: string | null
 }

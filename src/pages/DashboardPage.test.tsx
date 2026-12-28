@@ -41,7 +41,6 @@ vi.mock('../contexts/useAuth', () => ({
 vi.mock('../services/voterRegistrations', () => ({
   listApprovedVoterAccounts: vi.fn().mockResolvedValue([]),
   subscribeToApprovedVoterAccountChanges: vi.fn(() => vi.fn()),
-  touchMemberPresence: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('../services/leaderboard', () => ({
@@ -155,14 +154,12 @@ describe('DashboardPage', () => {
         x_username: 'dcislwys7',
         display_name: 'Dci',
         created_at: '2026-12-24T00:00:00.000Z',
-        last_seen_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
       },
       {
         id: 'admin-1',
         x_username: 'siteadmin',
         display_name: 'Site Admin',
         created_at: '2026-12-24T00:00:00.000Z',
-        last_seen_at: null,
       },
     ])
 
@@ -185,36 +182,31 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('button', { name: 'Active (0)' })).toBeInTheDocument()
   })
 
-  it('orders online members first, then offline members by most recent activity', async () => {
-    const now = Date.now()
+  it('orders the offline roster by username without heartbeat timestamps', async () => {
     vi.mocked(listApprovedVoterAccounts).mockResolvedValue([
       {
-        id: 'long-offline',
-        x_username: 'longoffline',
-        display_name: 'Long offline',
+        id: 'member-charlie',
+        x_username: 'charlie',
+        display_name: 'Member Charlie',
         created_at: '2026-12-24T00:00:00.000Z',
-        last_seen_at: new Date(now - 9 * 60 * 60 * 1000).toISOString(),
       },
       {
-        id: 'online',
-        x_username: 'onlineuser',
-        display_name: 'Online user',
+        id: 'member-alpha',
+        x_username: 'alpha',
+        display_name: 'Member Alpha',
         created_at: '2026-12-24T00:00:00.000Z',
-        last_seen_at: new Date(now - 60 * 1000).toISOString(),
       },
       {
-        id: 'never-seen',
-        x_username: 'neverseen',
-        display_name: 'Never seen',
+        id: 'member-delta',
+        x_username: 'delta',
+        display_name: 'Member Delta',
         created_at: '2026-12-24T00:00:00.000Z',
-        last_seen_at: null,
       },
       {
-        id: 'recent-offline',
-        x_username: 'recentoffline',
-        display_name: 'Recent offline',
+        id: 'member-bravo',
+        x_username: 'bravo',
+        display_name: 'Member Bravo',
         created_at: '2026-12-24T00:00:00.000Z',
-        last_seen_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
       },
     ])
 
@@ -227,10 +219,8 @@ describe('DashboardPage', () => {
       within(activeMembers)
         .getAllByText(/^@/)
         .map((member) => member.textContent),
-    ).toEqual(['@onlineuser', '@recentoffline', '@longoffline', '@neverseen'])
-    expect(within(activeMembers).getByText('Offline · 2h ago')).toBeInTheDocument()
-    expect(within(activeMembers).getByText('Offline · 9h ago')).toBeInTheDocument()
-    expect(within(activeMembers).getByText('Offline')).toBeInTheDocument()
+    ).toEqual(['@alpha', '@bravo', '@charlie', '@delta'])
+    expect(within(activeMembers).getAllByText('Offline')).toHaveLength(4)
   })
 
   it('shows available account counts, daily usage, and all-time vote totals', async () => {

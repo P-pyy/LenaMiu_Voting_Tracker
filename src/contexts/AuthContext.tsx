@@ -82,9 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: profile, error: profileError } = await client
           .from('profiles')
-          .select(
-            'id, x_username, display_name, gumberbear_answer, role, is_approved, last_seen_at',
-          )
+          .select('id, x_username, display_name, gumberbear_answer, role, is_approved')
           .eq('id', session.user.id)
           .maybeSingle()
         if (profileError) throw profileError
@@ -188,15 +186,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!supabase) return
-    if (authState.profile) {
-      await supabase
-        .from('profiles')
-        .update({ last_seen_at: new Date().toISOString() })
-        .eq('id', authState.profile.id)
-    }
     const { error: signOutError } = await supabase.auth.signOut()
     if (signOutError) throw signOutError
-  }, [authState.profile])
+  }, [])
 
   const value = useMemo(
     () => ({

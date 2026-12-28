@@ -23,7 +23,6 @@ import type { ApprovedVoterAccount } from '../types/dashboard'
 import {
   listApprovedVoterAccounts,
   subscribeToApprovedVoterAccountChanges,
-  touchMemberPresence,
 } from '../services/voterRegistrations'
 import { copyTextToClipboard } from '../utils/clipboard'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -38,36 +37,10 @@ const emptyDailyActivity: DailyVotingAccountActivity = {
 
 type MobileDashboardTab = 'tbo' | 'line' | 'active'
 
-function formatOfflineDuration(
-  lastSeenAt: string | null,
-  now: number,
-  t: (message: string, values?: Record<string, string | number>) => string,
-): string {
-  if (!lastSeenAt) return t('Offline')
-  const elapsed = now - Date.parse(lastSeenAt)
-  if (!Number.isFinite(elapsed) || elapsed < 1_000) return t('{count}s ago', { count: 0 })
-  const seconds = Math.floor(elapsed / 1_000)
-  if (seconds < 60) return t('{count}s ago', { count: seconds })
-  const minutes = Math.floor(elapsed / 60_000)
-  if (minutes < 60) return t('{count}m ago', { count: minutes })
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return t('{count}h ago', { count: hours })
-  const days = Math.floor(hours / 24)
-  if (days < 30) return t('{count}d ago', { count: days })
-  return t('{count}mo ago', { count: Math.floor(days / 30) })
-}
-
-function isMemberRecentlySeen(member: ApprovedVoterAccount, now: number): boolean {
-  if (!member.last_seen_at) return false
-  const elapsed = now - Date.parse(member.last_seen_at)
-  return Number.isFinite(elapsed) && elapsed >= -60_000 && elapsed < 5 * 60_000
-}
-
 interface ActiveMembersPanelContentProps {
   activeMembers: ApprovedVoterAccount[]
   onlineMemberIds: Set<string>
   activeMemberCount: number
-  presenceNow: number
   heading: string
 }
 
@@ -75,30 +48,13 @@ function ActiveMembersPanelContent({
   activeMembers,
   onlineMemberIds,
   activeMemberCount,
-  presenceNow,
   heading,
 }: ActiveMembersPanelContentProps) {
   const { t } = useLanguage()
   const orderedMembers = [...activeMembers].sort((left, right) => {
-    const leftOnline =
-      onlineMemberIds.has(left.id) || isMemberRecentlySeen(left, presenceNow)
-    const rightOnline =
-      onlineMemberIds.has(right.id) || isMemberRecentlySeen(right, presenceNow)
+    const leftOnline = onlineMemberIds.has(left.id)
+    const rightOnline = onlineMemberIds.has(right.id)
     if (leftOnline !== rightOnline) return leftOnline ? -1 : 1
-    if (leftOnline) return left.x_username.localeCompare(right.x_username)
-    const leftLastSeen = left.last_seen_at
-      ? Date.parse(left.last_seen_at)
-      : Number.NEGATIVE_INFINITY
-    const rightLastSeen = right.last_seen_at
-      ? Date.parse(right.last_seen_at)
-      : Number.NEGATIVE_INFINITY
-    const leftActivity = Number.isFinite(leftLastSeen)
-      ? leftLastSeen
-      : Number.NEGATIVE_INFINITY
-    const rightActivity = Number.isFinite(rightLastSeen)
-      ? rightLastSeen
-      : Number.NEGATIVE_INFINITY
-    if (leftActivity !== rightActivity) return rightActivity - leftActivity
     return left.x_username.localeCompare(right.x_username)
   })
 
@@ -112,13 +68,7 @@ function ActiveMembersPanelContent({
       </div>
       <div className="active-members-list">
         {orderedMembers.map((member) => {
-          const online =
-            onlineMemberIds.has(member.id) || isMemberRecentlySeen(member, presenceNow)
-          const offlineDuration = formatOfflineDuration(
-            member.last_seen_at ?? null,
-            presenceNow,
-            t,
-          )
+          const online = onlineMemberIds.has(member.id)
           return (
             <div
               className={`active-member-row${online ? ' is-online' : ''}`}
@@ -129,13 +79,7 @@ function ActiveMembersPanelContent({
                 aria-label={t(online ? 'Online' : 'Offline')}
               />
               <span className="active-member-name">@{member.x_username}</span>
-              {!online && (
-                <span className="active-member-offline">
-                  {offlineDuration === t('Offline')
-                    ? t('Offline')
-                    : t('Offline · {duration}', { duration: offlineDuration })}
-                </span>
-              )}
+              {!online && <span className="active-member-offline">{t('Offline')}</span>}
             </div>
           )
         })}
@@ -212,14 +156,8 @@ export default function DashboardPage() {
   const [realtimeError, setRealtimeError] = useState('')
   const [activeMembers, setActiveMembers] = useState<ApprovedVoterAccount[]>([])
   const [onlineMemberIds, setOnlineMemberIds] = useState<Set<string>>(new Set())
-  const [presenceNow, setPresenceNow] = useState(() => Date.now())
   const mountedRef = useRef(false)
   const requestIdRef = useRef(0)
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setPresenceNow(Date.now()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   useEffect(() => {
     const handleViewportChange = () => {
@@ -379,7 +317,6 @@ export default function DashboardPage() {
     void channel.subscribe((status) => {
       if (!active || status !== 'SUBSCRIBED') return
       void channel.track({ profile_id: profile.id, username: profile.x_username })
-      void touchMemberPresence(profile.id).catch(() => undefined)
     })
 
     return () => {
@@ -433,9 +370,8 @@ export default function DashboardPage() {
   const lineVisible = filteredLineAccounts.slice(pageStart, pageStart + pageSize)
   const rangeStart = paginationCount === 0 ? 0 : pageStart + 1
   const rangeEnd = Math.min(pageStart + pageSize, paginationCount)
-  const activeMemberCount = activeMembers.filter(
-    (member) =>
-      onlineMemberIds.has(member.id) || isMemberRecentlySeen(member, presenceNow),
+  const activeMemberCount = activeMembers.filter((member) =>
+    onlineMemberIds.has(member.id),
   ).length
 
   const markVoted = async (id: string) => {
@@ -658,7 +594,6 @@ export default function DashboardPage() {
                     activeMembers={activeMembers}
                     onlineMemberIds={onlineMemberIds}
                     activeMemberCount={activeMemberCount}
-                    presenceNow={presenceNow}
                     heading={t('Members ({count})', { count: activeMembers.length })}
                   />
                 </section>
@@ -815,7 +750,6 @@ export default function DashboardPage() {
               activeMembers={activeMembers}
               onlineMemberIds={onlineMemberIds}
               activeMemberCount={activeMemberCount}
-              presenceNow={presenceNow}
               heading={t('Members ({count})', { count: activeMembers.length })}
             />
           </aside>
