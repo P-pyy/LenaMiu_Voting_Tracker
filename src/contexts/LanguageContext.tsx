@@ -43,6 +43,12 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'No email addresses match your search.': 'ไม่พบอีเมลที่ตรงกับการค้นหา',
     'Loading voting accounts…': 'กำลังโหลดบัญชีสำหรับโหวต…',
     'Live updates unavailable: {error}': 'การอัปเดตสดใช้งานไม่ได้: {error}',
+    'Some dashboard totals could not be loaded.': 'ไม่สามารถโหลดสรุปข้อมูลแดชบอร์ดบางส่วนได้',
+    'Live account updates are temporarily unavailable.':
+      'การอัปเดตบัญชีแบบเรียลไทม์ไม่พร้อมใช้งานชั่วคราว',
+    'Live online-member updates are temporarily unavailable.':
+      'การอัปเดตสมาชิกออนไลน์แบบเรียลไทม์ไม่พร้อมใช้งานชั่วคราว',
+    'The account update could not be completed.': 'ไม่สามารถอัปเดตบัญชีได้',
     'Showing {start}–{end} of {count} records': 'แสดง {start}–{end} จาก {count} รายการ',
     'Rows:': 'แถว:',
     'Previous page': 'หน้าก่อนหน้า',
@@ -397,6 +403,14 @@ const translations: Record<AppLanguage, Record<string, string>> = {
       'Không có địa chỉ email phù hợp với tìm kiếm.',
     'Loading voting accounts…': 'Đang tải tài khoản bình chọn…',
     'Live updates unavailable: {error}': 'Không thể cập nhật trực tiếp: {error}',
+    'Some dashboard totals could not be loaded.':
+      'Không thể tải một số số liệu tổng quan.',
+    'Live account updates are temporarily unavailable.':
+      'Cập nhật tài khoản trực tiếp tạm thời không khả dụng.',
+    'Live online-member updates are temporarily unavailable.':
+      'Cập nhật thành viên trực tuyến tạm thời không khả dụng.',
+    'The account update could not be completed.':
+      'Không thể hoàn tất cập nhật tài khoản.',
     'Showing {start}–{end} of {count} records':
       'Đang hiển thị {start}–{end} trên {count} mục',
     'Rows:': 'Số hàng:',
@@ -586,6 +600,11 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'No email addresses match your search.': '没有匹配的邮箱地址。',
     'Loading voting accounts…': '正在加载投票账号…',
     'Live updates unavailable: {error}': '实时更新不可用：{error}',
+    'Some dashboard totals could not be loaded.': '部分仪表板统计数据无法加载。',
+    'Live account updates are temporarily unavailable.': '账户实时更新暂时不可用。',
+    'Live online-member updates are temporarily unavailable.':
+      '在线成员实时更新暂时不可用。',
+    'The account update could not be completed.': '无法完成账户更新。',
     'Showing {start}–{end} of {count} records': '显示第 {start}–{end} 条，共 {count} 条',
     'Rows:': '行数：',
     'Previous page': '上一页',

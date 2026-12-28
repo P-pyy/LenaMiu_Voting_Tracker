@@ -2992,6 +2992,88 @@ input {
 .sidebar-error {
   color: #b43b50;
 }
+.dashboard-data-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  margin: 0;
+  padding: 9px 12px;
+  color: var(--color-secondary-text);
+  background: #fff;
+  font-size: 12px;
+}
+.dashboard-data-status button {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 4px 0 4px 8px;
+  color: var(--color-primary-button-hover);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dashboard-data-status button:focus-visible {
+  outline: 2px solid var(--color-primary-button);
+  outline-offset: 2px;
+}
+.dashboard-summary-skeleton,
+.account-list-skeleton-heading,
+.account-list-skeleton-row > span {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f3e5ea 25%, #fff5f8 50%, #f3e5ea 75%);
+  background-size: 200% 100%;
+  animation: dashboard-skeleton-shimmer 1.5s ease-in-out infinite;
+}
+.dashboard-summary-skeleton {
+  width: 42px;
+  height: 12px;
+  margin-top: 3px;
+}
+.account-lists-skeleton {
+  width: 100%;
+  min-height: 0;
+}
+.account-list-skeleton {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #f1d8e4;
+  border-radius: 12px;
+  background: #fff;
+}
+.account-list-skeleton-heading {
+  width: 36%;
+  height: 14px;
+  margin: 12px 10px 8px;
+}
+.account-list-skeleton-row {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #f7edf1;
+  padding: 0 10px;
+}
+.account-list-skeleton-row > span:first-child {
+  width: 52%;
+  height: 12px;
+}
+.account-list-skeleton-row > span:last-child {
+  width: 24%;
+  height: 20px;
+}
+@keyframes dashboard-skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
 .platform-summary-grid > .dashboard-data-error {
   grid-column: 1 / -1;
   margin: 0;
@@ -5271,6 +5353,14 @@ input {
   }
   .dashboard-page .dashboard-workspace[data-mobile-tab='tbo'] .account-list--line,
   .dashboard-page .dashboard-workspace[data-mobile-tab='line'] .account-list--tbo {
+    display: none;
+  }
+  .dashboard-page
+    .dashboard-workspace[data-mobile-tab='tbo']
+    .account-list-skeleton--line,
+  .dashboard-page
+    .dashboard-workspace[data-mobile-tab='line']
+    .account-list-skeleton--tbo {
     display: none;
   }
   .dashboard-page

@@ -358,8 +358,9 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('tbo@example.com')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Vote totals: column leaderboard_votes.vote_count does not exist',
+      'Some dashboard totals could not be loaded.',
     )
+    expect(screen.queryByText(/leaderboard_votes\.vote_count/)).not.toBeInTheDocument()
     expect(screen.getAllByText('Unavailable')).toHaveLength(2)
   })
 
@@ -371,9 +372,60 @@ describe('DashboardPage', () => {
     render(<DashboardPage />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Apply the Supabase migration 202612260005_shared_daily_voting_activity.sql, then reload.',
+      'Some dashboard totals could not be loaded.',
     )
-    expect(screen.getByRole('alert')).toHaveTextContent(error)
+    expect(screen.queryByText(error)).not.toBeInTheDocument()
+  })
+
+  it('shows account-list skeletons while database pages are loading', async () => {
+    let finishPage:
+      | ((page: {
+          accounts: VotingAccount[]
+          totalCount: number
+          accountCount: number
+          availableCount: number
+        }) => void)
+      | undefined
+    const pendingPage = new Promise<{
+      accounts: VotingAccount[]
+      totalCount: number
+      accountCount: number
+      availableCount: number
+    }>((resolve) => {
+      finishPage = resolve
+    })
+    vi.mocked(listVotingAccountsPage).mockReturnValue(pendingPage)
+
+    const { unmount } = render(<DashboardPage />)
+    expect(
+      screen.getByRole('status', { name: 'Loading voting accounts…' }),
+    ).toHaveAttribute('aria-busy', 'true')
+    expect(document.querySelectorAll('.account-list-skeleton-row')).toHaveLength(14)
+    expect(screen.queryByText('Loading voting accounts…')).not.toBeInTheDocument()
+
+    await act(async () => {
+      finishPage?.({
+        accounts: [],
+        totalCount: 0,
+        accountCount: 0,
+        availableCount: 0,
+      })
+    })
+    unmount()
+  })
+
+  it('shows a neutral retry state instead of the raw account-query error', async () => {
+    vi.mocked(listVotingAccountsPage).mockRejectedValue(
+      new Error('Database request failed: connection details'),
+    )
+
+    render(<DashboardPage />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load voting accounts.',
+    )
+    expect(screen.queryByText(/connection details/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   it('switches the mobile dashboard selector between TBO, LINE, and active members', async () => {
@@ -588,6 +640,82 @@ describe('DashboardPage', () => {
         'Total Votes',
       ).nextElementSibling,
     ).toHaveTextContent('0')
+  })
+
+  it('keeps current dashboard data visible while realtime refreshes complete', async () => {
+    mockVotingAccounts([tboAccount])
+    render(<DashboardPage />)
+
+    await screen.findByText('tbo@example.com')
+    const tboSummary = screen.getByRole('article', {
+      name: 'Thailand Box Office (Website)',
+    })
+
+    let finishAccounts:
+      ((page: Awaited<ReturnType<typeof listVotingAccountsPage>>) => void) | undefined
+    const pendingAccounts = new Promise<
+      Awaited<ReturnType<typeof listVotingAccountsPage>>
+    >((resolve) => {
+      finishAccounts = resolve
+    })
+    vi.mocked(listVotingAccountsPage).mockReturnValue(pendingAccounts)
+
+    let finishActivity:
+      | ((activity: Awaited<ReturnType<typeof getDailyVotingAccountActivity>>) => void)
+      | undefined
+    const pendingActivity = new Promise<
+      Awaited<ReturnType<typeof getDailyVotingAccountActivity>>
+    >((resolve) => {
+      finishActivity = resolve
+    })
+    vi.mocked(getDailyVotingAccountActivity).mockReturnValue(pendingActivity)
+
+    let finishTotals:
+      | ((totals: Awaited<ReturnType<typeof getAllTimeLeaderboardVoteTotals>>) => void)
+      | undefined
+    const pendingTotals = new Promise<
+      Awaited<ReturnType<typeof getAllTimeLeaderboardVoteTotals>>
+    >((resolve) => {
+      finishTotals = resolve
+    })
+    vi.mocked(getAllTimeLeaderboardVoteTotals).mockReturnValue(pendingTotals)
+
+    await act(async () => {
+      realtimeHarness.onChange?.()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByText('tbo@example.com')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: 'Loading voting accounts…' }),
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('.dashboard-summary-skeleton')).toBeNull()
+    expect(
+      within(tboSummary).getByText('Total Votes').nextElementSibling,
+    ).toHaveTextContent('0')
+
+    await act(async () => {
+      finishAccounts?.({
+        accounts: [],
+        totalCount: 0,
+        accountCount: 0,
+        availableCount: 0,
+      })
+      finishActivity?.({
+        tboAddedToday: 0,
+        tboUsedToday: 0,
+        lineAddedToday: 0,
+        lineUsedToday: 0,
+      })
+      finishTotals?.({ tbo: 1, line: 0 })
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByText('tbo@example.com')).not.toBeInTheDocument()
+      expect(
+        within(tboSummary).getByText('Total Votes').nextElementSibling,
+      ).toHaveTextContent('1')
+    })
   })
 
   it('does not repeat its initial data requests when Realtime first connects', async () => {

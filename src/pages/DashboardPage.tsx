@@ -142,6 +142,11 @@ export default function DashboardPage() {
     tbo: 0,
     line: 0,
   })
+  const [loadedAccountQueryKey, setLoadedAccountQueryKey] = useState('')
+  const [hasLoadedDailyActivity, setHasLoadedDailyActivity] = useState(false)
+  const [hasLoadedVoteTotals, setHasLoadedVoteTotals] = useState(false)
+  const [dailyActivityLoading, setDailyActivityLoading] = useState(true)
+  const [voteTotalsLoading, setVoteTotalsLoading] = useState(true)
   const [dailyActivity, setDailyActivity] =
     useState<DailyVotingAccountActivity>(emptyDailyActivity)
   const [leaderboardVoteTotals, setLeaderboardVoteTotals] = useState({
@@ -224,139 +229,163 @@ export default function DashboardPage() {
     return () => window.clearTimeout(timer)
   }, [lineSearchTerm, settledLineSearchTerm, settledTboSearchTerm, tboSearchTerm])
 
-  const refreshAccounts = useCallback(async (requestedPage?: number) => {
-    const query = accountQueryRef.current
-    const pageToLoad = requestedPage ?? query.page
-    const requestId = ++requestIdRef.current
-    setLoading(true)
-    const [tboAccountsResult, lineAccountsResult] = await Promise.allSettled([
-      listVotingAccountsPage({
-        platform: 'tbo',
-        page: pageToLoad,
-        pageSize: query.pageSize,
-        searchTerm: query.tboSearchTerm,
-      }),
-      listVotingAccountsPage({
-        platform: 'line',
-        page: pageToLoad,
-        pageSize: query.pageSize,
-        searchTerm: query.lineSearchTerm,
-      }),
-    ])
-
-    if (
-      !mountedRef.current ||
-      requestId !== requestIdRef.current ||
-      query.key !== accountQueryRef.current.key
-    ) {
-      return
-    }
-
-    if (
-      tboAccountsResult.status === 'fulfilled' &&
-      lineAccountsResult.status === 'fulfilled'
-    ) {
-      const tboPage = tboAccountsResult.value
-      const linePage = lineAccountsResult.value
-      setAccountCounts({ tbo: tboPage.accountCount, line: linePage.accountCount })
-      setFilteredAccountCounts({
-        tbo: tboPage.totalCount,
-        line: linePage.totalCount,
-      })
-      setAvailableAccountCounts({
-        tbo: tboPage.availableCount,
-        line: linePage.availableCount,
-      })
-      const paginationCount = query.isMobileViewport
-        ? query.mobileDashboardTab === 'line'
-          ? linePage.totalCount
-          : query.mobileDashboardTab === 'active'
-            ? 0
-            : tboPage.totalCount
-        : Math.max(tboPage.totalCount, linePage.totalCount)
-      const finalPage = Math.max(1, Math.ceil(paginationCount / query.pageSize))
-      if (pageToLoad > finalPage) {
-        setPage(finalPage)
-      } else {
-        setAccounts([...tboPage.accounts, ...linePage.accounts])
-      }
+  const refreshAccounts = useCallback(
+    async (requestedPage?: number, showSkeleton = true) => {
+      const query = accountQueryRef.current
+      const pageToLoad = requestedPage ?? query.page
+      const requestId = ++requestIdRef.current
       setLoadError('')
-    } else {
-      const failure =
-        tboAccountsResult.status === 'rejected'
-          ? tboAccountsResult.reason
-          : lineAccountsResult.status === 'rejected'
-            ? lineAccountsResult.reason
-            : new Error('Unable to load voting accounts.')
-      setLoadError(getFailureMessage(failure, 'Unable to load voting accounts.'))
-    }
+      if (showSkeleton) setLoading(true)
+      const [tboAccountsResult, lineAccountsResult] = await Promise.allSettled([
+        listVotingAccountsPage({
+          platform: 'tbo',
+          page: pageToLoad,
+          pageSize: query.pageSize,
+          searchTerm: query.tboSearchTerm,
+        }),
+        listVotingAccountsPage({
+          platform: 'line',
+          page: pageToLoad,
+          pageSize: query.pageSize,
+          searchTerm: query.lineSearchTerm,
+        }),
+      ])
 
-    setLoading(false)
-  }, [])
+      if (
+        !mountedRef.current ||
+        requestId !== requestIdRef.current ||
+        query.key !== accountQueryRef.current.key
+      ) {
+        return
+      }
 
-  const refreshDailyActivity = useCallback(async () => {
+      if (
+        tboAccountsResult.status === 'fulfilled' &&
+        lineAccountsResult.status === 'fulfilled'
+      ) {
+        const tboPage = tboAccountsResult.value
+        const linePage = lineAccountsResult.value
+        setAccountCounts({ tbo: tboPage.accountCount, line: linePage.accountCount })
+        setFilteredAccountCounts({
+          tbo: tboPage.totalCount,
+          line: linePage.totalCount,
+        })
+        setAvailableAccountCounts({
+          tbo: tboPage.availableCount,
+          line: linePage.availableCount,
+        })
+        const paginationCount = query.isMobileViewport
+          ? query.mobileDashboardTab === 'line'
+            ? linePage.totalCount
+            : query.mobileDashboardTab === 'active'
+              ? 0
+              : tboPage.totalCount
+          : Math.max(tboPage.totalCount, linePage.totalCount)
+        const finalPage = Math.max(1, Math.ceil(paginationCount / query.pageSize))
+        if (pageToLoad > finalPage) {
+          setPage(finalPage)
+        } else {
+          setAccounts([...tboPage.accounts, ...linePage.accounts])
+          setLoadedAccountQueryKey(query.key)
+        }
+        setLoadError('')
+      } else {
+        const failure =
+          tboAccountsResult.status === 'rejected'
+            ? tboAccountsResult.reason
+            : lineAccountsResult.status === 'rejected'
+              ? lineAccountsResult.reason
+              : new Error('Unable to load voting accounts.')
+        setLoadError(getFailureMessage(failure, 'Unable to load voting accounts.'))
+      }
+
+      setLoading(false)
+    },
+    [],
+  )
+
+  const refreshDailyActivity = useCallback(async (showSkeleton = false) => {
     const requestId = ++activityRequestIdRef.current
+    if (showSkeleton) setDailyActivityLoading(true)
     try {
       const activity = await getDailyVotingAccountActivity()
       if (!mountedRef.current || requestId !== activityRequestIdRef.current) return
       setDailyActivity(activity)
+      setHasLoadedDailyActivity(true)
       setActivityLoadError('')
+      setDailyActivityLoading(false)
     } catch (activityError: unknown) {
       if (!mountedRef.current || requestId !== activityRequestIdRef.current) return
       setActivityLoadError(getDailyActivityFailureMessage(activityError))
+      setDailyActivityLoading(false)
     }
   }, [])
 
-  const refreshVoteTotals = useCallback(async () => {
+  const refreshVoteTotals = useCallback(async (showSkeleton = false) => {
     const requestId = ++voteTotalsRequestIdRef.current
+    if (showSkeleton) setVoteTotalsLoading(true)
     try {
       const totals = await getAllTimeLeaderboardVoteTotals()
       if (!mountedRef.current || requestId !== voteTotalsRequestIdRef.current) return
       setLeaderboardVoteTotals(totals)
+      setHasLoadedVoteTotals(true)
       setVoteTotalsLoadError('')
+      setVoteTotalsLoading(false)
     } catch (totalsError: unknown) {
       if (!mountedRef.current || requestId !== voteTotalsRequestIdRef.current) return
       setVoteTotalsLoadError(
         getFailureMessage(totalsError, 'Unable to load vote totals.'),
       )
+      setVoteTotalsLoading(false)
     }
   }, [])
 
-  const refreshDashboardSummary = useCallback(async () => {
-    await Promise.all([refreshDailyActivity(), refreshVoteTotals()])
-  }, [refreshDailyActivity, refreshVoteTotals])
+  const refreshDashboardSummary = useCallback(
+    async (showSkeleton = false) => {
+      await Promise.all([
+        refreshDailyActivity(showSkeleton),
+        refreshVoteTotals(showSkeleton),
+      ])
+    },
+    [refreshDailyActivity, refreshVoteTotals],
+  )
 
-  const refreshAfterAccountChange = useCallback(async () => {
-    if (accountQueryRef.current.page !== 1) {
-      setPage(1)
-      return
-    }
-    await refreshAccounts(1)
-  }, [refreshAccounts])
+  const refreshAfterAccountChange = useCallback(
+    async (showSkeleton = false) => {
+      await refreshAccounts(accountQueryRef.current.page, showSkeleton)
+    },
+    [refreshAccounts],
+  )
 
-  const refreshDashboardAfterDailyReset = useCallback(async () => {
-    try {
-      await refreshDailyLineVotes()
-      if (mountedRef.current) setActionError('')
-    } catch (refreshFailure: unknown) {
-      if (mountedRef.current) {
-        setActionError(
-          getFailureMessage(
-            refreshFailure,
-            'Unable to refresh daily LINE voting accounts.',
-          ),
-        )
+  const refreshDashboardAfterDailyReset = useCallback(
+    async (showSkeleton = false) => {
+      try {
+        await refreshDailyLineVotes()
+        if (mountedRef.current) setActionError('')
+      } catch (refreshFailure: unknown) {
+        if (mountedRef.current) {
+          setActionError(
+            getFailureMessage(
+              refreshFailure,
+              'Unable to refresh daily LINE voting accounts.',
+            ),
+          )
+        }
       }
-    }
-    if (mountedRef.current) {
-      await Promise.all([refreshAfterAccountChange(), refreshDashboardSummary()])
-    }
-  }, [refreshAfterAccountChange, refreshDashboardSummary])
+      if (mountedRef.current) {
+        await Promise.all([
+          refreshAfterAccountChange(showSkeleton),
+          refreshDashboardSummary(showSkeleton),
+        ])
+      }
+    },
+    [refreshAfterAccountChange, refreshDashboardSummary],
+  )
 
   useEffect(() => {
     mountedRef.current = true
     queueMicrotask(() => {
-      if (mountedRef.current) void refreshDashboardAfterDailyReset()
+      if (mountedRef.current) void refreshDashboardAfterDailyReset(true)
     })
 
     const unsubscribe = subscribeToDashboardVotingAccountChanges(
@@ -579,15 +608,11 @@ export default function DashboardPage() {
               aria-label={t('Platform account availability and activity')}
             >
               {(activityLoadError || voteTotalsLoadError) && (
-                <p className="dashboard-data-error" role="alert">
-                  {[
-                    activityLoadError &&
-                      t("Today's activity: {error}", { error: activityLoadError }),
-                    voteTotalsLoadError &&
-                      t('Vote totals: {error}', { error: voteTotalsLoadError }),
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                <p className="dashboard-data-status" role="alert">
+                  {t('Some dashboard totals could not be loaded.')}
+                  <button onClick={() => void refreshDashboardSummary()} type="button">
+                    {t('Try again')}
+                  </button>
                 </p>
               )}
               <article
@@ -608,13 +633,25 @@ export default function DashboardPage() {
                   <div>
                     <dt>{t('Used Today')}</dt>
                     <dd>
-                      {activityLoadError ? t('Unavailable') : dailyActivity.tboUsedToday}
+                      {dailyActivityLoading ? (
+                        <span className="dashboard-summary-skeleton" aria-hidden="true" />
+                      ) : activityLoadError && !hasLoadedDailyActivity ? (
+                        t('Unavailable')
+                      ) : (
+                        dailyActivity.tboUsedToday
+                      )}
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Total Votes')}</dt>
                     <dd>
-                      {voteTotalsLoadError ? t('Unavailable') : leaderboardVoteTotals.tbo}
+                      {voteTotalsLoading ? (
+                        <span className="dashboard-summary-skeleton" aria-hidden="true" />
+                      ) : voteTotalsLoadError && !hasLoadedVoteTotals ? (
+                        t('Unavailable')
+                      ) : (
+                        leaderboardVoteTotals.tbo
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -638,15 +675,25 @@ export default function DashboardPage() {
                   <div>
                     <dt>{t('Used Today')}</dt>
                     <dd>
-                      {activityLoadError ? t('Unavailable') : dailyActivity.lineUsedToday}
+                      {dailyActivityLoading ? (
+                        <span className="dashboard-summary-skeleton" aria-hidden="true" />
+                      ) : activityLoadError && !hasLoadedDailyActivity ? (
+                        t('Unavailable')
+                      ) : (
+                        dailyActivity.lineUsedToday
+                      )}
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Total Votes')}</dt>
                     <dd>
-                      {voteTotalsLoadError
-                        ? t('Unavailable')
-                        : leaderboardVoteTotals.line}
+                      {voteTotalsLoading ? (
+                        <span className="dashboard-summary-skeleton" aria-hidden="true" />
+                      ) : voteTotalsLoadError && !hasLoadedVoteTotals ? (
+                        t('Unavailable')
+                      ) : (
+                        leaderboardVoteTotals.line
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -735,77 +782,104 @@ export default function DashboardPage() {
 
               <div className="account-content">
                 {realtimeError && (
-                  <p className="dashboard-data-error" role="alert">
-                    {t('Live updates unavailable: {error}', {
-                      error: t(realtimeError),
-                    })}
+                  <p className="dashboard-data-status" role="status">
+                    {t('Live account updates are temporarily unavailable.')}
                   </p>
                 )}
                 {presenceError && (
-                  <p className="dashboard-data-error" role="alert">
-                    {t('Live online-member updates unavailable: {error}', {
-                      error: t(presenceError),
-                    })}
+                  <p className="dashboard-data-status" role="status">
+                    {t('Live online-member updates are temporarily unavailable.')}
                   </p>
                 )}
 
                 {(loadError || actionError) && (
-                  <p className="dashboard-data-error" role="alert">
-                    {t(actionError || loadError)}
+                  <p className="dashboard-data-status" role="alert">
+                    {loadError
+                      ? t('Unable to load voting accounts.')
+                      : t('The account update could not be completed.')}
+                    {loadError && (
+                      <button onClick={() => void refreshAccounts()} type="button">
+                        {t('Try again')}
+                      </button>
+                    )}
                   </p>
                 )}
-                {loading && <p role="status">{t('Loading voting accounts…')}</p>}
-
-                {!loading && !loadError && (
-                  <div className="account-lists">
-                    <AccountVoteList
-                      title={t('TBO Gmail')}
-                      totalCount={accountCounts.tbo}
-                      platform="tbo"
-                      accounts={tboVisible}
-                      emailCharacterLimit={isMobileViewport ? 20 : undefined}
-                      searchTerm={tboSearchTerm}
-                      onSearchChange={
-                        isMobileViewport
-                          ? undefined
-                          : (value) => {
-                              setTboEmailSearch(value)
-                            }
-                      }
-                      emptyMessage={
-                        tboSearchTerm.trim()
-                          ? t('No email addresses match your search.')
-                          : undefined
-                      }
-                      onCopyEmail={copyEmail}
-                      onMarkVoted={(id) => void markVoted(id)}
-                      onRemoveAccount={removeAccount}
-                    />
-                    <AccountVoteList
-                      title={t('LINE Gmail')}
-                      totalCount={accountCounts.line}
-                      platform="line"
-                      accounts={lineVisible}
-                      emailCharacterLimit={isMobileViewport ? 20 : undefined}
-                      searchTerm={lineSearchTerm}
-                      onSearchChange={
-                        isMobileViewport
-                          ? undefined
-                          : (value) => {
-                              setLineEmailSearch(value)
-                            }
-                      }
-                      emptyMessage={
-                        lineSearchTerm.trim()
-                          ? t('No email addresses match your search.')
-                          : undefined
-                      }
-                      onCopyEmail={copyEmail}
-                      onMarkVoted={(id) => void markVoted(id)}
-                      onRemoveAccount={removeAccount}
-                    />
+                {loading && (
+                  <div
+                    className="account-lists account-lists-skeleton"
+                    role="status"
+                    aria-label={t('Loading voting accounts…')}
+                    aria-busy="true"
+                  >
+                    {(['tbo', 'line'] as const).map((platform) => (
+                      <div
+                        aria-hidden="true"
+                        className={`account-list-skeleton account-list-skeleton--${platform}`}
+                        key={platform}
+                      >
+                        <span className="account-list-skeleton-heading" />
+                        {Array.from({ length: 7 }, (_, index) => (
+                          <span className="account-list-skeleton-row" key={index}>
+                            <span />
+                            <span />
+                          </span>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 )}
+
+                {!loading &&
+                  (loadedAccountQueryKey === accountQueryKey || !loadError) && (
+                    <div className="account-lists">
+                      <AccountVoteList
+                        title={t('TBO Gmail')}
+                        totalCount={accountCounts.tbo}
+                        platform="tbo"
+                        accounts={tboVisible}
+                        emailCharacterLimit={isMobileViewport ? 20 : undefined}
+                        searchTerm={tboSearchTerm}
+                        onSearchChange={
+                          isMobileViewport
+                            ? undefined
+                            : (value) => {
+                                setTboEmailSearch(value)
+                              }
+                        }
+                        emptyMessage={
+                          tboSearchTerm.trim()
+                            ? t('No email addresses match your search.')
+                            : undefined
+                        }
+                        onCopyEmail={copyEmail}
+                        onMarkVoted={(id) => void markVoted(id)}
+                        onRemoveAccount={removeAccount}
+                      />
+                      <AccountVoteList
+                        title={t('LINE Gmail')}
+                        totalCount={accountCounts.line}
+                        platform="line"
+                        accounts={lineVisible}
+                        emailCharacterLimit={isMobileViewport ? 20 : undefined}
+                        searchTerm={lineSearchTerm}
+                        onSearchChange={
+                          isMobileViewport
+                            ? undefined
+                            : (value) => {
+                                setLineEmailSearch(value)
+                              }
+                        }
+                        emptyMessage={
+                          lineSearchTerm.trim()
+                            ? t('No email addresses match your search.')
+                            : undefined
+                        }
+                        onCopyEmail={copyEmail}
+                        onMarkVoted={(id) => void markVoted(id)}
+                        onRemoveAccount={removeAccount}
+                      />
+                    </div>
+                  )}
               </div>
 
               <footer className="table-footer">
