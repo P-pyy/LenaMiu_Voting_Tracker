@@ -26,16 +26,19 @@ export default function PendingAccountSubmissions() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const mountedRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const refresh = useCallback(async () => {
+    if (!mountedRef.current) return
+    const requestId = ++requestIdRef.current
     try {
       const result = await listAccountSubmissionBatches()
-      if (mountedRef.current) {
+      if (mountedRef.current && requestId === requestIdRef.current) {
         setBatches(result)
         setError('')
       }
     } catch (loadFailure: unknown) {
-      if (mountedRef.current) {
+      if (mountedRef.current && requestId === requestIdRef.current) {
         setError(
           accountSubmissionErrorMessage(
             loadFailure,
@@ -44,9 +47,11 @@ export default function PendingAccountSubmissions() {
         )
       }
     } finally {
-      if (mountedRef.current) setLoading(false)
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false)
+      }
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
     mountedRef.current = true
@@ -65,15 +70,16 @@ export default function PendingAccountSubmissions() {
           )
         } else {
           setError('')
-          void refresh()
+          if (status === 'reconnected') void refresh()
         }
       },
     )
     return () => {
       mountedRef.current = false
+      requestIdRef.current += 1
       unsubscribe()
     }
-  }, [refresh, t])
+  }, [refresh])
 
   const pendingBatches = batches.filter((batch) => batch.pending_accounts > 0)
   const pendingAccountCount = pendingBatches.reduce(

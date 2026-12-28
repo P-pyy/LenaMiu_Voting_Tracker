@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,11 +6,30 @@ import { AuthContext, type AuthContextValue } from '../contexts/auth-context'
 import type { AccountSubmissionBatch } from '../types/dashboard'
 import AccountSubmissionPage from './AccountSubmissionPage'
 
-const accountSubmissionsMock = vi.hoisted(() => ({
-  listAccountSubmissionBatches: vi.fn(),
-  submitAccountRequests: vi.fn(),
-  subscribeToAccountSubmissionChanges: vi.fn(() => vi.fn()),
-}))
+const accountSubmissionsMock = vi.hoisted(() => {
+  const harness = {
+    listAccountSubmissionBatches: vi.fn(),
+    onChange: null as null | (() => void),
+    onStatusChange: null as
+      | null
+      | ((status: 'connected' | 'reconnected' | 'disconnected', error?: Error) => void),
+    submitAccountRequests: vi.fn(),
+    subscribeToAccountSubmissionChanges: vi.fn(
+      (
+        onChange: () => void,
+        onStatusChange: (
+          status: 'connected' | 'reconnected' | 'disconnected',
+          error?: Error,
+        ) => void,
+      ) => {
+        harness.onChange = onChange
+        harness.onStatusChange = onStatusChange
+        return vi.fn()
+      },
+    ),
+  }
+  return harness
+})
 
 vi.mock('../components/dashboard/DashboardSidebar', () => ({
   default: () => <aside aria-label="Dashboard sidebar" />,
@@ -65,6 +84,8 @@ function renderPage(role: 'admin' | 'member' = 'member') {
 describe('AccountSubmissionPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    accountSubmissionsMock.onChange = null
+    accountSubmissionsMock.onStatusChange = null
     accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([])
     accountSubmissionsMock.submitAccountRequests.mockResolvedValue(undefined)
   })
@@ -240,5 +261,47 @@ describe('AccountSubmissionPage', () => {
       await screen.findByText('Remove duplicate email addresses from your submission.'),
     ).toBeInTheDocument()
     expect(accountSubmissionsMock.submitAccountRequests).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps newer history when the initial request resolves after a Realtime refresh', async () => {
+    let resolveInitial: ((result: AccountSubmissionBatch[]) => void) | undefined
+    accountSubmissionsMock.listAccountSubmissionBatches
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveInitial = resolve
+          }),
+      )
+      .mockResolvedValueOnce([batch])
+
+    renderPage()
+    await act(async () => {
+      accountSubmissionsMock.onChange?.()
+    })
+
+    const history = await screen.findByRole('table')
+    expect(
+      await within(history).findByRole('row', { name: /team_member/ }),
+    ).toBeInTheDocument()
+    await act(async () => {
+      resolveInitial?.([])
+    })
+    expect(within(history).getByRole('row', { name: /team_member/ })).toBeInTheDocument()
+  })
+
+  it('revalidates history after reconnect without duplicating its initial fetch', async () => {
+    renderPage()
+    await screen.findByText('No account submissions have been made yet.')
+    expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledOnce()
+
+    accountSubmissionsMock.onStatusChange?.('connected')
+    expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledOnce()
+
+    accountSubmissionsMock.onStatusChange?.('reconnected')
+    await waitFor(() =>
+      expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledTimes(
+        2,
+      ),
+    )
   })
 })

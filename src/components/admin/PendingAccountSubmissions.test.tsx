@@ -1,15 +1,34 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountSubmissionBatch } from '../../types/dashboard'
 import PendingAccountSubmissions from './PendingAccountSubmissions'
 
-const accountSubmissionsMock = vi.hoisted(() => ({
-  approveAccountSubmissionBatch: vi.fn(),
-  listAccountSubmissionBatches: vi.fn(),
-  rejectAccountSubmissionBatch: vi.fn(),
-  subscribeToAccountSubmissionChanges: vi.fn(() => vi.fn()),
-}))
+const accountSubmissionsMock = vi.hoisted(() => {
+  const harness = {
+    approveAccountSubmissionBatch: vi.fn(),
+    listAccountSubmissionBatches: vi.fn(),
+    onChange: null as null | (() => void),
+    onStatusChange: null as
+      | null
+      | ((status: 'connected' | 'reconnected' | 'disconnected', error?: Error) => void),
+    rejectAccountSubmissionBatch: vi.fn(),
+    subscribeToAccountSubmissionChanges: vi.fn(
+      (
+        onChange: () => void,
+        onStatusChange: (
+          status: 'connected' | 'reconnected' | 'disconnected',
+          error?: Error,
+        ) => void,
+      ) => {
+        harness.onChange = onChange
+        harness.onStatusChange = onStatusChange
+        return vi.fn()
+      },
+    ),
+  }
+  return harness
+})
 
 vi.mock('../../services/accountSubmissions', async (importOriginal) => {
   const actual =
@@ -33,6 +52,8 @@ const batch: AccountSubmissionBatch = {
 describe('PendingAccountSubmissions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    accountSubmissionsMock.onChange = null
+    accountSubmissionsMock.onStatusChange = null
     accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([])
     accountSubmissionsMock.approveAccountSubmissionBatch.mockResolvedValue(2)
     accountSubmissionsMock.rejectAccountSubmissionBatch.mockResolvedValue(2)
@@ -103,5 +124,45 @@ describe('PendingAccountSubmissions', () => {
         'Rejected all 2 pending accounts submitted by @team_member.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('does not let an older request replace data from a newer Realtime refresh', async () => {
+    let resolveInitial: ((result: AccountSubmissionBatch[]) => void) | undefined
+    accountSubmissionsMock.listAccountSubmissionBatches
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveInitial = resolve
+          }),
+      )
+      .mockResolvedValueOnce([batch])
+
+    render(<PendingAccountSubmissions />)
+    await act(async () => {
+      accountSubmissionsMock.onChange?.()
+    })
+
+    expect(await screen.findByRole('row', { name: /team_member/ })).toBeInTheDocument()
+    await act(async () => {
+      resolveInitial?.([])
+    })
+
+    expect(screen.getByRole('row', { name: /team_member/ })).toBeInTheDocument()
+  })
+
+  it('does not refetch on initial connection but reloads after reconnecting', async () => {
+    render(<PendingAccountSubmissions />)
+    await screen.findByText('There are no pending account submissions.')
+    expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledOnce()
+
+    accountSubmissionsMock.onStatusChange?.('connected')
+    expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledOnce()
+
+    accountSubmissionsMock.onStatusChange?.('reconnected')
+    await vi.waitFor(() =>
+      expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledTimes(
+        2,
+      ),
+    )
   })
 })

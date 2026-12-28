@@ -133,13 +133,12 @@ export default function LeaderboardPage() {
         setLoading(false)
       }
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
     mountedRef.current = true
-    let active = true
-    void Promise.resolve().then(() => {
-      if (active) void refreshLeaderboard()
+    queueMicrotask(() => {
+      if (mountedRef.current) void refreshLeaderboard()
     })
     const unsubscribe = subscribeToLeaderboardChanges(
       () => void refreshLeaderboard(),
@@ -150,16 +149,15 @@ export default function LeaderboardPage() {
             ? (connectionError?.message ?? 'Connection failed.')
             : '',
         )
-        if (status === 'connected') void refreshLeaderboard()
+        if (status === 'reconnected') void refreshLeaderboard()
       },
     )
     return () => {
-      active = false
       mountedRef.current = false
       requestIdRef.current += 1
       unsubscribe()
     }
-  }, [refreshLeaderboard, t])
+  }, [refreshLeaderboard])
 
   const rankedMembers = useMemo(
     () =>

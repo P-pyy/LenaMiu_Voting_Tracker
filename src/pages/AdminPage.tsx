@@ -9,7 +9,7 @@ import { listLeaderboardVotes } from '../services/leaderboard'
 import type { LeaderboardVote } from '../services/leaderboard'
 import {
   listRemovedVotingAccounts,
-  subscribeToVotingAccountChanges,
+  subscribeToAdminHistoryChanges,
 } from '../services/votingAccounts'
 import type { RemovedVotingAccount } from '../types/dashboard'
 import { useLanguage } from '../contexts/LanguageContext'
@@ -50,7 +50,7 @@ export default function AdminPage() {
         setVoteHistoryLoading(false)
       }
     }
-  }, [t])
+  }, [])
 
   const refreshHistory = useCallback(async () => {
     const requestId = ++historyRequestIdRef.current
@@ -73,7 +73,7 @@ export default function AdminPage() {
         setRemovalHistoryLoading(false)
       }
     }
-  }, [t])
+  }, [])
 
   useEffect(() => {
     const showScrollbar = () => {
@@ -98,50 +98,27 @@ export default function AdminPage() {
 
   useEffect(() => {
     mountedRef.current = true
-    const initialHistoryRequestId = ++historyRequestIdRef.current
-    void refreshVoteHistory()
-    void listRemovedVotingAccounts()
-      .then((removals) => {
-        if (
-          !mountedRef.current ||
-          initialHistoryRequestId !== historyRequestIdRef.current
-        )
-          return
-        setRemovalHistory(removals)
-        setRemovalHistoryError('')
-      })
-      .catch((loadFailure: unknown) => {
-        if (
-          !mountedRef.current ||
-          initialHistoryRequestId !== historyRequestIdRef.current
-        )
-          return
-        setRemovalHistoryError(
-          loadFailure instanceof Error
-            ? loadFailure.message
-            : 'Unable to load removed account history.',
-        )
-      })
-      .finally(() => {
-        if (
-          mountedRef.current &&
-          initialHistoryRequestId === historyRequestIdRef.current
-        ) {
-          setRemovalHistoryLoading(false)
-        }
-      })
+    queueMicrotask(() => {
+      if (!mountedRef.current) return
+      void refreshVoteHistory()
+      void refreshHistory()
+    })
 
-    const unsubscribe = subscribeToVotingAccountChanges(
-      () => {
-        void refreshHistory()
-        void refreshVoteHistory()
+    const unsubscribe = subscribeToAdminHistoryChanges(
+      (changedTables) => {
+        if (changedTables.includes('voting_account_vote_history')) {
+          void refreshVoteHistory()
+        }
+        if (changedTables.includes('voting_account_removal_history')) {
+          void refreshHistory()
+        }
       },
       (status, error) => {
         if (!mountedRef.current) return
         setRealtimeError(
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
-        if (status === 'connected') {
+        if (status === 'reconnected') {
           void refreshHistory()
           void refreshVoteHistory()
         }
@@ -150,9 +127,11 @@ export default function AdminPage() {
 
     return () => {
       mountedRef.current = false
+      historyRequestIdRef.current += 1
+      voteHistoryRequestIdRef.current += 1
       unsubscribe()
     }
-  }, [refreshHistory, refreshVoteHistory, t])
+  }, [refreshHistory, refreshVoteHistory])
 
   return (
     <main

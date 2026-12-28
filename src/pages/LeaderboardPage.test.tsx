@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -13,7 +13,8 @@ import LeaderboardPage from './LeaderboardPage'
 const realtimeHarness = vi.hoisted(() => ({
   onChange: null as (() => void) | null,
   onStatusChange: null as
-    ((status: 'connected' | 'disconnected', error?: Error) => void) | null,
+    | ((status: 'connected' | 'reconnected' | 'disconnected', error?: Error) => void)
+    | null,
 }))
 
 vi.mock('../components/dashboard/DashboardSidebar', () => ({
@@ -28,7 +29,10 @@ vi.mock('../services/leaderboard', () => ({
   subscribeToLeaderboardChanges: vi.fn(
     (
       onChange: () => void,
-      onStatusChange: (status: 'connected' | 'disconnected', error?: Error) => void,
+      onStatusChange: (
+        status: 'connected' | 'reconnected' | 'disconnected',
+        error?: Error,
+      ) => void,
     ) => {
       realtimeHarness.onChange = onChange
       realtimeHarness.onStatusChange = onStatusChange
@@ -235,5 +239,22 @@ describe('LeaderboardPage', () => {
     })
 
     expect(await screen.findByText('1 vote')).toBeInTheDocument()
+  })
+
+  it('does not refetch on the initial connection but refreshes after reconnecting', async () => {
+    render(<LeaderboardPage />)
+    await screen.findByRole('table')
+
+    expect(listLeaderboardVoteActivity).toHaveBeenCalledOnce()
+    expect(listLeaderboardSubmissions).toHaveBeenCalledOnce()
+    realtimeHarness.onStatusChange?.('connected')
+    expect(listLeaderboardVoteActivity).toHaveBeenCalledOnce()
+    expect(listLeaderboardSubmissions).toHaveBeenCalledOnce()
+
+    realtimeHarness.onStatusChange?.('reconnected')
+    await waitFor(() => {
+      expect(listLeaderboardVoteActivity).toHaveBeenCalledTimes(2)
+      expect(listLeaderboardSubmissions).toHaveBeenCalledTimes(2)
+    })
   })
 })

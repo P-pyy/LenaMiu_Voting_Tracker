@@ -12,6 +12,8 @@ import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './rea
 
 const ACCOUNT_PAGE_SIZE = 500
 const REMOVAL_HISTORY_PAGE_SIZE = 500
+const completedLineResetWindows = new Set<string>()
+const lineResetRequests = new Map<string, Promise<void>>()
 
 function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured for this application.')
@@ -51,8 +53,7 @@ export async function getVotingAccountTotals(): Promise<VotingAccountTotals> {
 
 export async function getVotingAccountSummary(): Promise<VotingAccountSummary> {
   const client = requireSupabase()
-  const { error: refreshError } = await client.rpc('refresh_daily_line_votes')
-  if (refreshError) throw refreshError
+  await refreshDailyLineVotes()
 
   const [totals, lineVotes, remainingVotes] = await Promise.all([
     getVotingAccountTotals(),
@@ -129,9 +130,59 @@ export async function getDailyVotingAccountActivity(): Promise<DailyVotingAccoun
 }
 
 export async function refreshDailyLineVotes(): Promise<void> {
-  const { error } = await requireSupabase().rpc('refresh_daily_line_votes')
+  const resetWindow = getManilaResetWindow(new Date())
+  if (completedLineResetWindows.has(resetWindow)) return
 
-  if (error) throw error
+  const pendingRequest = lineResetRequests.get(resetWindow)
+  if (pendingRequest) {
+    await pendingRequest
+    return
+  }
+
+  const request = (async () => {
+    const { error } = await requireSupabase().rpc('refresh_daily_line_votes')
+    if (error) throw error
+
+    for (const completedWindow of completedLineResetWindows) {
+      if (completedWindow < resetWindow) {
+        completedLineResetWindows.delete(completedWindow)
+      }
+    }
+    completedLineResetWindows.add(resetWindow)
+  })()
+  lineResetRequests.set(resetWindow, request)
+
+  try {
+    await request
+  } finally {
+    if (lineResetRequests.get(resetWindow) === request) {
+      lineResetRequests.delete(resetWindow)
+    }
+  }
+}
+
+function getManilaResetWindow(now: Date): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const getPart = (type: 'year' | 'month' | 'day' | 'hour') =>
+    Number(parts.find((part) => part.type === type)?.value)
+  const year = getPart('year')
+  const month = getPart('month')
+  const day = getPart('day')
+  const hour = getPart('hour')
+
+  if (![year, month, day, hour].every(Number.isInteger)) {
+    throw new Error('Unable to determine the Manila reset window.')
+  }
+
+  const resetDay = new Date(Date.UTC(year, month - 1, day - (hour < 1 ? 1 : 0)))
+  return resetDay.toISOString().slice(0, 10)
 }
 
 export async function submitVotingAccounts(
@@ -203,21 +254,24 @@ export function scheduleDailyLineVoteRefresh(onRollover: () => void): () => void
   return () => clearTimeout(timer)
 }
 
-export function subscribeToVotingAccountChanges(
-  onChange: () => void,
+export type AdminHistoryTable =
+  'voting_account_vote_history' | 'voting_account_removal_history'
+
+export function subscribeToAdminHistoryChanges(
+  onChange: (changedTables: readonly AdminHistoryTable[]) => void,
   onStatusChange: (status: VotingAccountRealtimeStatus, error?: Error) => void,
 ): () => void {
   return subscribeToRealtimeChanges(
-    'voting-account-data',
-    [
-      'voting_accounts',
-      'voting_account_totals',
-      'voting_account_vote_history',
-      'voting_account_submission_history',
-      'voting_account_removal_history',
-      'leaderboard_vote_baselines',
-    ],
-    onChange,
+    'admin-history-data',
+    ['voting_account_vote_history', 'voting_account_removal_history'],
+    (tables) => {
+      const historyTables = tables.filter(
+        (table): table is AdminHistoryTable =>
+          table === 'voting_account_vote_history' ||
+          table === 'voting_account_removal_history',
+      )
+      onChange(historyTables)
+    },
     onStatusChange,
   )
 }

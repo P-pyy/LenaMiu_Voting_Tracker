@@ -16,6 +16,9 @@ import { listApprovedVoterAccounts } from '../services/voterRegistrations'
 
 const realtimeHarness = vi.hoisted(() => ({
   onChange: null as null | (() => void),
+  onStatusChange: null as
+    | null
+    | ((status: 'connected' | 'reconnected' | 'disconnected', error?: Error) => void),
 }))
 
 const navigationHarness = vi.hoisted(() => ({
@@ -55,14 +58,19 @@ vi.mock('../services/votingAccounts', () => ({
   scheduleDailyLineVoteRefresh: vi.fn(() => vi.fn()),
   scheduleDailyVotingActivityRefresh: vi.fn(() => vi.fn()),
   refreshDailyLineVotes: vi.fn().mockResolvedValue(undefined),
-  subscribeToDashboardVotingAccountChanges: vi.fn((onChange: () => void) => {
-    realtimeHarness.onChange = onChange
-    return vi.fn()
-  }),
-  subscribeToVotingAccountChanges: vi.fn((onChange: () => void) => {
-    realtimeHarness.onChange = onChange
-    return vi.fn()
-  }),
+  subscribeToDashboardVotingAccountChanges: vi.fn(
+    (
+      onChange: () => void,
+      onStatusChange: (
+        status: 'connected' | 'reconnected' | 'disconnected',
+        error?: Error,
+      ) => void,
+    ) => {
+      realtimeHarness.onChange = onChange
+      realtimeHarness.onStatusChange = onStatusChange
+      return vi.fn()
+    },
+  ),
 }))
 
 const tboAccount: VotingAccount = {
@@ -88,6 +96,7 @@ describe('DashboardPage', () => {
     localStorage.removeItem('lenamiu-language')
     navigationHarness.location.pathname = '/dashboard'
     realtimeHarness.onChange = null
+    realtimeHarness.onStatusChange = null
     vi.mocked(listVotingAccounts).mockResolvedValue([])
     vi.mocked(getDailyVotingAccountActivity).mockResolvedValue({
       tboAddedToday: 0,
@@ -144,6 +153,8 @@ describe('DashboardPage', () => {
     expect(languageTrigger).toHaveTextContent('VI')
     expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument()
     expect(localStorage.getItem('lenamiu-language')).toBe('vi')
+    await waitFor(() => expect(listVotingAccounts).toHaveBeenCalledOnce())
+    expect(refreshDailyLineVotes).toHaveBeenCalledOnce()
   })
 
   it('shows registered usernames in the active-members panel', async () => {
@@ -502,6 +513,7 @@ describe('DashboardPage', () => {
     const tboTable = await screen.findByRole('table', {
       name: 'TBO Gmail account voting',
     })
+
     const lineTable = await screen.findByRole('table', {
       name: 'LINE Gmail account voting',
     })
@@ -533,6 +545,18 @@ describe('DashboardPage', () => {
         'Total Votes',
       ).nextElementSibling,
     ).toHaveTextContent('0')
+  })
+
+  it('does not repeat its initial data requests when Realtime first connects', async () => {
+    render(<DashboardPage />)
+    await screen.findByRole('table', { name: 'TBO Gmail account voting' })
+
+    expect(listVotingAccounts).toHaveBeenCalledOnce()
+    realtimeHarness.onStatusChange?.('connected')
+    expect(listVotingAccounts).toHaveBeenCalledOnce()
+
+    realtimeHarness.onStatusChange?.('reconnected')
+    await waitFor(() => expect(listVotingAccounts).toHaveBeenCalledTimes(2))
   })
 
   it('increments the TBO leaderboard total immediately after voting', async () => {

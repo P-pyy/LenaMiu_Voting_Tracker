@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,7 @@ import * as leaderboard from '../services/leaderboard'
 import * as accountSubmissions from '../services/accountSubmissions'
 import * as votingAccounts from '../services/votingAccounts'
 import * as voterRegistrations from '../services/voterRegistrations'
+import type { AdminHistoryTable } from '../services/votingAccounts'
 import type { LeaderboardVote } from '../services/leaderboard'
 import AdminLoginPage from './AdminLoginPage'
 import AdminPage from './AdminPage'
@@ -15,7 +16,7 @@ import AdminPage from './AdminPage'
 const realtimeHarness = vi.hoisted(() => ({
   pendingRegistrationsChanged: null as (() => void) | null,
   approvedVotersChanged: null as (() => void) | null,
-  votingAccountsChanged: null as (() => void) | null,
+  votingAccountsChanged: null as ((tables: readonly AdminHistoryTable[]) => void) | null,
   accountSubmissionsChanged: null as (() => void) | null,
 }))
 
@@ -64,7 +65,7 @@ function renderAdminPage({
   }
   vi.spyOn(leaderboard, 'listLeaderboardVotes').mockResolvedValue(voteHistory)
   vi.spyOn(votingAccounts, 'listRemovedVotingAccounts').mockResolvedValue(removalHistory)
-  vi.spyOn(votingAccounts, 'subscribeToVotingAccountChanges').mockImplementation(
+  vi.spyOn(votingAccounts, 'subscribeToAdminHistoryChanges').mockImplementation(
     (onChange) => {
       realtimeHarness.votingAccountsChanged = onChange
       return vi.fn()
@@ -219,7 +220,10 @@ describe('AdminPage', () => {
       },
     ])
     await act(async () => {
-      realtimeHarness.votingAccountsChanged?.()
+      realtimeHarness.votingAccountsChanged?.([
+        'voting_account_vote_history',
+        'voting_account_removal_history',
+      ])
     })
 
     const removalTable = await screen.findByRole('table', {
@@ -229,6 +233,28 @@ describe('AdminPage', () => {
 
     const voteList = await screen.findByRole('list', { name: 'Recent votes' })
     expect(within(voteList).getByText('voted@example.com')).toBeInTheDocument()
+  })
+
+  it('refreshes only the admin dataset affected by a history table change', async () => {
+    renderAdminPage()
+    await screen.findByText('No accounts have been removed.')
+    const initialVoteHistoryCalls = vi.mocked(leaderboard.listLeaderboardVotes).mock.calls
+      .length
+    const initialRemovalCalls = vi.mocked(votingAccounts.listRemovedVotingAccounts).mock
+      .calls.length
+
+    await act(async () => {
+      realtimeHarness.votingAccountsChanged?.(['voting_account_vote_history'])
+    })
+
+    await waitFor(() =>
+      expect(leaderboard.listLeaderboardVotes).toHaveBeenCalledTimes(
+        initialVoteHistoryCalls + 1,
+      ),
+    )
+    expect(votingAccounts.listRemovedVotingAccounts).toHaveBeenCalledTimes(
+      initialRemovalCalls,
+    )
   })
 
   it('refreshes pending registrations when a request changes in Realtime', async () => {

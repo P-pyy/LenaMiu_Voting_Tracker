@@ -39,16 +39,19 @@ export default function AccountSubmissionPage() {
   const [message, setMessage] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const mountedRef = useRef(false)
+  const requestIdRef = useRef(0)
 
   const refreshRequests = useCallback(async () => {
+    if (!mountedRef.current) return
+    const requestId = ++requestIdRef.current
     try {
       const result = await listAccountSubmissionBatches()
-      if (mountedRef.current) {
+      if (mountedRef.current && requestId === requestIdRef.current) {
         setBatches(result)
         setHistoryError('')
       }
     } catch (loadFailure: unknown) {
-      if (mountedRef.current) {
+      if (mountedRef.current && requestId === requestIdRef.current) {
         setHistoryError(
           accountSubmissionErrorMessage(
             loadFailure,
@@ -57,7 +60,9 @@ export default function AccountSubmissionPage() {
         )
       }
     } finally {
-      if (mountedRef.current) setLoading(false)
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false)
+      }
     }
   }, [])
 
@@ -75,15 +80,16 @@ export default function AccountSubmissionPage() {
             ? (connectionError?.message ?? 'Live updates are unavailable.')
             : '',
         )
-        if (status === 'connected') void refreshRequests()
+        if (status === 'reconnected') void refreshRequests()
       },
     )
 
     return () => {
       mountedRef.current = false
+      requestIdRef.current += 1
       unsubscribe()
     }
-  }, [refreshRequests, t])
+  }, [refreshRequests])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

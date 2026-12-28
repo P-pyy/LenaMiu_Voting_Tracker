@@ -60,7 +60,7 @@ export default function PendingMemberApprovals() {
             ? (connectionError?.message ?? 'Connection failed.')
             : '',
         )
-        if (status === 'connected') void refresh()
+        if (status === 'reconnected') void refresh()
       },
     )
 
@@ -68,7 +68,7 @@ export default function PendingMemberApprovals() {
       mounted = false
       unsubscribe()
     }
-  }, [t])
+  }, [])
 
   const verify = async (registration: PendingVoterRegistration) => {
     setError('')

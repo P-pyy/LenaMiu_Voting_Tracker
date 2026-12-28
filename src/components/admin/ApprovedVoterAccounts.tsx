@@ -51,7 +51,7 @@ export default function ApprovedVoterAccounts() {
             ? (connectionError?.message ?? 'Connection failed.')
             : '',
         )
-        if (status === 'connected') void refresh()
+        if (status === 'reconnected') void refresh()
       },
     )
 
@@ -59,7 +59,7 @@ export default function ApprovedVoterAccounts() {
       mounted = false
       unsubscribe()
     }
-  }, [t])
+  }, [])
 
   const replaceCode = async (voter: ApprovedVoterAccount) => {
     setError('')

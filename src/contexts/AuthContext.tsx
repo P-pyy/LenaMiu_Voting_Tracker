@@ -68,14 +68,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const session = authState.session
+  const userId = session?.user.id
 
   useEffect(() => {
     const client = supabase
-    if (!client || !session) return
+    if (!client || !userId) return
 
     let mounted = true
     let requestId = 0
-    setProfileRealtimeError('')
 
     const refreshProfile = async () => {
       const currentRequestId = ++requestId
@@ -83,13 +83,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: profile, error: profileError } = await client
           .from('profiles')
           .select('id, x_username, display_name, gumberbear_answer, role, is_approved')
-          .eq('id', session.user.id)
+          .eq('id', userId)
           .maybeSingle()
         if (profileError) throw profileError
         if (!mounted || currentRequestId !== requestId) return
         if (!profile) {
           setAuthState((current) =>
-            current.session?.user.id !== session.user.id
+            current.session?.user.id !== userId
               ? current
               : {
                   ...current,
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setProfileRealtimeError('')
         setAuthState((current) =>
-          current.session?.user.id !== session.user.id
+          current.session?.user.id !== userId
             ? current
             : { ...current, profile, loading: false, error: '' },
         )
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             : 'Unable to load your team profile.'
         if (currentRequestId === 1) {
           setAuthState((current) =>
-            current.session?.user.id !== session.user.id
+            current.session?.user.id !== userId
               ? current
               : {
                   ...current,
@@ -131,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void refreshProfile()
     const unsubscribe = subscribeToRealtimeChanges(
-      `auth-profile-${session.user.id}`,
+      `auth-profile-${userId}`,
       ['profiles'],
       () => void refreshProfile(),
       (status, error) => {
@@ -139,9 +139,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfileRealtimeError(
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
-        if (status === 'connected') void refreshProfile()
+        if (status === 'reconnected') void refreshProfile()
       },
-      { table: 'profiles', column: 'id', value: session.user.id },
+      { table: 'profiles', column: 'id', value: userId },
     )
 
     return () => {
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestId += 1
       unsubscribe()
     }
-  }, [session])
+  }, [userId])
 
   const signIn = useCallback(async (username: string, securityCode: string) => {
     if (!supabase) throw new Error('Supabase is not configured for this application.')

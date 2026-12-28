@@ -35,7 +35,7 @@ export function subscribeToAccountSubmissionChanges(
 ): () => void {
   return subscribeToRealtimeChanges(
     'account-submission-data',
-    ['voting_account_submission_requests', 'voting_accounts'],
+    ['voting_account_submission_requests'],
     onChange,
     onStatusChange,
   )

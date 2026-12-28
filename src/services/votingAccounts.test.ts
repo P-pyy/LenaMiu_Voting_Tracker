@@ -8,7 +8,7 @@ import {
   scheduleDailyVotingActivityRefresh,
   scheduleDailyLineVoteRefresh,
   subscribeToDashboardVotingAccountChanges,
-  subscribeToVotingAccountChanges,
+  subscribeToAdminHistoryChanges,
   submitVotingAccounts,
   removeVotingAccount,
 } from './votingAccounts'
@@ -127,9 +127,45 @@ describe('votingAccounts', () => {
   })
 
   it('runs the daily LINE reset only when explicitly requested', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-22T15:00:00.000Z'))
     await refreshDailyLineVotes()
 
     expect(supabaseMock.rpc).toHaveBeenCalledWith('refresh_daily_line_votes')
+  })
+
+  it('deduplicates reset calls within a reset window but runs again after 1 a.m. Manila time', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-23T16:59:00.000Z'))
+    let finishReset: ((result: { error: null }) => void) | undefined
+    supabaseMock.rpc.mockReturnValue(
+      new Promise((resolve) => {
+        finishReset = resolve
+      }),
+    )
+
+    const firstReset = refreshDailyLineVotes()
+    const concurrentReset = refreshDailyLineVotes()
+    expect(supabaseMock.rpc).toHaveBeenCalledTimes(1)
+    finishReset?.({ error: null })
+    await Promise.all([firstReset, concurrentReset])
+
+    vi.setSystemTime(new Date('2026-12-23T17:00:00.000Z'))
+    supabaseMock.rpc.mockResolvedValue({ error: null })
+    await refreshDailyLineVotes()
+    expect(supabaseMock.rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries a failed reset instead of caching the failure', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-25T17:00:00.000Z'))
+    supabaseMock.rpc
+      .mockResolvedValueOnce({ error: new Error('reset failed') })
+      .mockResolvedValueOnce({ error: null })
+
+    await expect(refreshDailyLineVotes()).rejects.toThrow('reset failed')
+    await expect(refreshDailyLineVotes()).resolves.toBeUndefined()
+    expect(supabaseMock.rpc).toHaveBeenCalledTimes(2)
   })
 
   it('subscribes the dashboard only to account changes', () => {
@@ -242,23 +278,16 @@ describe('votingAccounts', () => {
     )
   })
 
-  it('subscribes to account, totals, activity, and leaderboard baseline changes', () => {
+  it('subscribes admin history only to its vote and removal history tables', () => {
     const onChange = vi.fn()
     const onStatusChange = vi.fn()
 
-    subscribeToVotingAccountChanges(onChange, onStatusChange)
+    subscribeToAdminHistoryChanges(onChange, onStatusChange)
 
     expect(subscribeToRealtimeChanges).toHaveBeenCalledWith(
-      'voting-account-data',
-      [
-        'voting_accounts',
-        'voting_account_totals',
-        'voting_account_vote_history',
-        'voting_account_submission_history',
-        'voting_account_removal_history',
-        'leaderboard_vote_baselines',
-      ],
-      onChange,
+      'admin-history-data',
+      ['voting_account_vote_history', 'voting_account_removal_history'],
+      expect.any(Function),
       onStatusChange,
     )
   })

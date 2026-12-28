@@ -4,8 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import AccountVoteList from '../components/dashboard/AccountVoteList'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import VotingHistorySheet from '../components/dashboard/VotingHistorySheet'
-import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/useAuth'
+import { subscribeToDashboardPresence } from '../services/dashboardPresence'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
@@ -154,6 +154,7 @@ export default function DashboardPage() {
   const [voteTotalsLoadError, setVoteTotalsLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
+  const [presenceError, setPresenceError] = useState('')
   const [activeMembers, setActiveMembers] = useState<ApprovedVoterAccount[]>([])
   const [onlineMemberIds, setOnlineMemberIds] = useState<Set<string>>(new Set())
   const mountedRef = useRef(false)
@@ -222,12 +223,14 @@ export default function DashboardPage() {
         )
       }
     }
-    await refreshAccounts()
+    if (mountedRef.current) await refreshAccounts()
   }, [refreshAccounts])
 
   useEffect(() => {
     mountedRef.current = true
-    void Promise.resolve().then(refreshDashboardAfterDailyReset)
+    queueMicrotask(() => {
+      if (mountedRef.current) void refreshDashboardAfterDailyReset()
+    })
 
     const unsubscribe = subscribeToDashboardVotingAccountChanges(
       () => void refreshAccounts(),
@@ -236,7 +239,7 @@ export default function DashboardPage() {
         setRealtimeError(
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
-        if (status === 'connected') void refreshAccounts()
+        if (status === 'reconnected') void refreshAccounts()
       },
     )
     const stopDailyRefresh = scheduleDailyLineVoteRefresh(refreshDashboardAfterDailyReset)
@@ -246,86 +249,52 @@ export default function DashboardPage() {
 
     return () => {
       mountedRef.current = false
+      requestIdRef.current += 1
       unsubscribe()
       stopDailyRefresh()
       stopActivityRefresh()
     }
-  }, [refreshAccounts, refreshDashboardAfterDailyReset, t])
+  }, [refreshAccounts, refreshDashboardAfterDailyReset])
 
   useEffect(() => {
     let active = true
+    let requestId = 0
     const refreshMembers = async () => {
+      const currentRequestId = ++requestId
       try {
         const members = await listApprovedVoterAccounts()
-        if (active) setActiveMembers(members)
+        if (active && currentRequestId === requestId) setActiveMembers(members)
       } catch {
-        if (active) setActiveMembers([])
+        if (active && currentRequestId === requestId) setActiveMembers([])
       }
     }
 
     void refreshMembers()
     const unsubscribeProfiles = subscribeToApprovedVoterAccountChanges(
       () => void refreshMembers(),
-      () => {},
+      (status) => {
+        if (status === 'reconnected') void refreshMembers()
+      },
     )
 
     return () => {
       active = false
+      requestId += 1
       unsubscribeProfiles()
     }
   }, [])
 
+  const profileId = profile?.id
+  const profileUsername = profile?.x_username
   useEffect(() => {
-    const client = supabase
-    if (!client || !profile) return
+    if (!profileId || !profileUsername) return
 
-    let active = true
-    let syncTimer: number | undefined
-    const channel = client.channel('active-members-dashboard', {
-      config: { presence: { key: profile.id } },
-    })
-
-    const syncPresence = () => {
-      if (syncTimer) window.clearTimeout(syncTimer)
-      syncTimer = window.setTimeout(() => {
-        if (!active) return
-        const state = channel.presenceState() as Record<
-          string,
-          Array<{ profile_id?: string }>
-        >
-        const ids = new Set<string>()
-        for (const entries of Object.values(state)) {
-          for (const entry of entries) {
-            if (entry.profile_id) ids.add(entry.profile_id)
-          }
-        }
-        setOnlineMemberIds((current) => {
-          if (
-            current.size === ids.size &&
-            [...ids].every((memberId) => current.has(memberId))
-          ) {
-            return current
-          }
-          return ids
-        })
-      }, 500)
-    }
-
-    channel.on('presence', { event: 'sync' }, syncPresence)
-    channel.on('presence', { event: 'join' }, syncPresence)
-    channel.on('presence', { event: 'leave' }, syncPresence)
-    void channel.subscribe((status) => {
-      if (!active || status !== 'SUBSCRIBED') return
-      void channel.track({ profile_id: profile.id, username: profile.x_username })
-    })
-
-    return () => {
-      active = false
-      if (syncTimer) window.clearTimeout(syncTimer)
-      void channel.untrack()
-      void client.removeChannel(channel)
-    }
-  }, [profile])
+    return subscribeToDashboardPresence(
+      { id: profileId, x_username: profileUsername },
+      setOnlineMemberIds,
+      (error) => setPresenceError(error?.message ?? ''),
+    )
+  }, [profileId, profileUsername])
 
   const tboAccounts = accounts.filter(
     (account) => account.platform === 'tbo' && !account.vote_completed,
@@ -624,6 +593,13 @@ export default function DashboardPage() {
                   <p className="dashboard-data-error" role="alert">
                     {t('Live updates unavailable: {error}', {
                       error: t(realtimeError),
+                    })}
+                  </p>
+                )}
+                {presenceError && (
+                  <p className="dashboard-data-error" role="alert">
+                    {t('Live online-member updates unavailable: {error}', {
+                      error: t(presenceError),
                     })}
                   </p>
                 )}
