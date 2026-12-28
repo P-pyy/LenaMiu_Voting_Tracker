@@ -10,8 +10,8 @@ import type {
 import { supabase } from '../lib/supabase'
 import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './realtime'
 
-const ACCOUNT_PAGE_SIZE = 500
-const REMOVAL_HISTORY_PAGE_SIZE = 500
+export const VOTING_ACCOUNT_PAGE_SIZE = 35
+export const REMOVAL_HISTORY_PAGE_SIZE = 50
 const completedLineResetWindows = new Set<string>()
 const lineResetRequests = new Map<string, Promise<void>>()
 
@@ -20,20 +20,89 @@ function requireSupabase() {
   return supabase
 }
 
-export async function listVotingAccounts(): Promise<VotingAccountListItem[]> {
-  const client = requireSupabase()
-  const accounts: VotingAccountListItem[] = []
-  for (let offset = 0; ; offset += ACCOUNT_PAGE_SIZE) {
-    const { data, error } = await client
-      .from('voting_accounts')
-      .select('id, email, platform, review_status, vote_completed')
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(offset, offset + ACCOUNT_PAGE_SIZE - 1)
+export interface VotingAccountPageRequest {
+  platform: AccountPlatform
+  page: number
+  pageSize: number
+  searchTerm?: string
+}
 
-    if (error) throw error
-    accounts.push(...data)
-    if (data.length < ACCOUNT_PAGE_SIZE) return accounts
+export interface VotingAccountPage {
+  accounts: VotingAccountListItem[]
+  totalCount: number
+  accountCount: number
+  availableCount: number
+}
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&')
+}
+
+export async function listVotingAccountsPage({
+  platform,
+  page,
+  pageSize,
+  searchTerm = '',
+}: VotingAccountPageRequest): Promise<VotingAccountPage> {
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error('Voting account page must be a positive integer.')
+  }
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) {
+    throw new Error('Voting account page size must be a positive integer.')
+  }
+
+  const client = requireSupabase()
+  const normalizedSearch = searchTerm.trim()
+  let accountQuery = client
+    .from('voting_accounts')
+    .select('id, email, platform, review_status, vote_completed', { count: 'exact' })
+    .eq('platform', platform)
+    .eq('vote_completed', false)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+
+  if (normalizedSearch) {
+    accountQuery = accountQuery.ilike('email', `%${escapeLikePattern(normalizedSearch)}%`)
+  }
+
+  const offset = (page - 1) * pageSize
+  if (!Number.isSafeInteger(offset)) {
+    throw new Error('Voting account page is outside the supported range.')
+  }
+
+  const availableCountQuery = client
+    .from('voting_accounts')
+    .select('id', { count: 'exact', head: true })
+    .eq('platform', platform)
+    .eq('review_status', 'active')
+    .eq('vote_completed', false)
+
+  const accountCountQuery = normalizedSearch
+    ? client
+        .from('voting_accounts')
+        .select('id', { count: 'exact', head: true })
+        .eq('platform', platform)
+        .eq('vote_completed', false)
+    : null
+
+  const [pageResult, availableCountResult, accountCountResult] = await Promise.all([
+    accountQuery.range(offset, offset + pageSize - 1),
+    availableCountQuery,
+    accountCountQuery,
+  ])
+
+  if (pageResult.error) throw pageResult.error
+  if (availableCountResult.error) throw availableCountResult.error
+  if (accountCountResult?.error) throw accountCountResult.error
+  if (pageResult.count === null || availableCountResult.count === null) {
+    throw new Error('Unable to count voting accounts.')
+  }
+
+  return {
+    accounts: pageResult.data,
+    totalCount: pageResult.count,
+    accountCount: accountCountResult?.count ?? pageResult.count,
+    availableCount: availableCountResult.count,
   }
 }
 
@@ -323,20 +392,38 @@ export async function removeVotingAccount(
   if (error) throw error
 }
 
-export async function listRemovedVotingAccounts(): Promise<RemovedVotingAccount[]> {
-  const client = requireSupabase()
-  const removals: RemovedVotingAccount[] = []
+export interface RemovedVotingAccountPage {
+  removals: RemovedVotingAccount[]
+  totalCount: number
+}
 
-  for (let offset = 0; ; offset += REMOVAL_HISTORY_PAGE_SIZE) {
-    const { data, error } = await client
-      .from('voting_account_removal_history')
-      .select('id, account_id, email, platform, removed_by_username, reason, removed_at')
-      .order('removed_at', { ascending: false })
-      .order('id', { ascending: false })
-      .range(offset, offset + REMOVAL_HISTORY_PAGE_SIZE - 1)
-
-    if (error) throw error
-    removals.push(...data)
-    if (data.length < REMOVAL_HISTORY_PAGE_SIZE) return removals
+export async function listRemovedVotingAccountsPage(
+  page: number,
+  pageSize = REMOVAL_HISTORY_PAGE_SIZE,
+): Promise<RemovedVotingAccountPage> {
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error('Removed account history page must be a positive integer.')
   }
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) {
+    throw new Error('Removed account history page size must be a positive integer.')
+  }
+
+  const client = requireSupabase()
+  const offset = (page - 1) * pageSize
+  if (!Number.isSafeInteger(offset)) {
+    throw new Error('Removed account history page is outside the supported range.')
+  }
+
+  const { data, count, error } = await client
+    .from('voting_account_removal_history')
+    .select('id, account_id, email, platform, removed_by_username, reason, removed_at', {
+      count: 'exact',
+    })
+    .order('removed_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(offset, offset + pageSize - 1)
+
+  if (error) throw error
+  if (count === null) throw new Error('Unable to count removed account history.')
+  return { removals: data, totalCount: count }
 }

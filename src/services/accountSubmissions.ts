@@ -11,6 +11,8 @@ function requireSupabase() {
   return supabase
 }
 
+let submissionBatchRequest: Promise<AccountSubmissionBatch[]> | null = null
+
 export type AccountSubmissionRealtimeStatus = RealtimeConnectionStatus
 
 export function accountSubmissionErrorMessage(
@@ -42,11 +44,21 @@ export function subscribeToAccountSubmissionChanges(
 }
 
 export async function listAccountSubmissionBatches(): Promise<AccountSubmissionBatch[]> {
-  const client = requireSupabase()
-  const { data, error } = await client.rpc('list_voting_account_submission_batches')
+  if (submissionBatchRequest) return submissionBatchRequest
 
-  if (error) throw error
-  return data
+  const client = requireSupabase()
+  const request = (async () => {
+    const { data, error } = await client.rpc('list_voting_account_submission_batches')
+    if (error) throw error
+    return data
+  })()
+  submissionBatchRequest = request
+
+  try {
+    return await request
+  } finally {
+    if (submissionBatchRequest === request) submissionBatchRequest = null
+  }
 }
 
 export async function listPendingAccountSubmissionRequests(): Promise<

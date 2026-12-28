@@ -1,9 +1,10 @@
 import { History, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountPlatform } from '../../types/dashboard'
 import {
-  listMyVotingHistory,
+  listMyVotingHistoryPage,
   type PersonalVotingHistoryEntry,
+  type VotingHistoryCursor,
 } from '../../services/votingHistory'
 import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
@@ -15,8 +16,6 @@ const datePartsFormatter = new Intl.DateTimeFormat('en-US', {
   day: '2-digit',
   timeZone: 'Asia/Manila',
 })
-
-const todayKey = () => manilaDateKey(new Date())
 
 function manilaDateKey(date: Date): string {
   const parts = datePartsFormatter.formatToParts(date)
@@ -61,33 +60,103 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
   const [entries, setEntries] = useState<PersonalVotingHistoryEntry[]>([])
   const [filter, setFilter] = useState<HistoryFilter>('all')
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [nextCursor, setNextCursor] = useState<VotingHistoryCursor | null>(null)
+  const [todayCount, setTodayCount] = useState(0)
   const [error, setError] = useState('')
+  const activeRef = useRef(false)
+  const requestIdRef = useRef(0)
 
-  const loadHistory = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      setEntries(await listMyVotingHistory())
-    } catch (loadFailure: unknown) {
-      setError(
-        loadFailure instanceof Error
-          ? loadFailure.message
-          : 'Unable to load your voting history.',
-      )
-    } finally {
-      setLoading(false)
+  const loadHistory = useCallback(
+    async (
+      cursor: VotingHistoryCursor | null = null,
+      append = false,
+      includeTodayCount = false,
+    ) => {
+      const requestId = ++requestIdRef.current
+      try {
+        const result = await listMyVotingHistoryPage({
+          platform: filter === 'all' ? undefined : filter,
+          cursor,
+          includeTodayCount,
+        })
+        if (!activeRef.current || requestId !== requestIdRef.current) return
+        setError('')
+        setEntries((current) =>
+          append ? [...current, ...result.entries] : result.entries,
+        )
+        setHasMore(result.hasMore)
+        setNextCursor(result.nextCursor)
+        if (result.todayCount !== undefined) setTodayCount(result.todayCount)
+      } catch (loadFailure: unknown) {
+        if (!activeRef.current || requestId !== requestIdRef.current) return
+        setError(
+          loadFailure instanceof Error
+            ? loadFailure.message
+            : 'Unable to load your voting history.',
+        )
+      } finally {
+        if (activeRef.current && requestId === requestIdRef.current) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
+      }
+    },
+    [filter],
+  )
+
+  useEffect(() => {
+    activeRef.current = true
+    return () => {
+      activeRef.current = false
+      requestIdRef.current += 1
     }
   }, [])
 
   useEffect(() => {
-    let active = true
-    void Promise.resolve().then(() => {
-      if (active) void loadHistory()
-    })
-    return () => {
-      active = false
+    const requestId = ++requestIdRef.current
+    const loadFirstPage = async () => {
+      try {
+        const result = await listMyVotingHistoryPage({
+          platform: filter === 'all' ? undefined : filter,
+          includeTodayCount: true,
+        })
+        if (!activeRef.current || requestId !== requestIdRef.current) return
+        setError('')
+        setEntries(result.entries)
+        setHasMore(result.hasMore)
+        setNextCursor(result.nextCursor)
+        if (result.todayCount !== undefined) setTodayCount(result.todayCount)
+      } catch (loadFailure: unknown) {
+        if (!activeRef.current || requestId !== requestIdRef.current) return
+        setError(
+          loadFailure instanceof Error
+            ? loadFailure.message
+            : 'Unable to load your voting history.',
+        )
+      } finally {
+        if (activeRef.current && requestId === requestIdRef.current) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
+      }
     }
-  }, [loadHistory])
+
+    void loadFirstPage()
+    return () => {
+      if (requestIdRef.current === requestId) requestIdRef.current += 1
+    }
+  }, [filter])
+
+  const loadMore = () => {
+    if (!nextCursor || !hasMore || loadingMore) return
+    setLoadingMore(true)
+    void loadHistory(nextCursor, true)
+  }
+
+  const visibleEntries =
+    filter === 'all' ? entries : entries.filter((entry) => entry.platform === filter)
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -96,16 +165,6 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
-
-  const todayCount = useMemo(() => {
-    const today = todayKey()
-    return entries.filter(
-      (entry) =>
-        entry.status === 'voted' && manilaDateKey(new Date(entry.occurred_at)) === today,
-    ).length
-  }, [entries])
-  const visibleEntries =
-    filter === 'all' ? entries : entries.filter((entry) => entry.platform === filter)
 
   return (
     <div
@@ -155,7 +214,15 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
               aria-pressed={filter === value}
               className={filter === value ? 'is-active' : ''}
               key={value}
-              onClick={() => setFilter(value)}
+              onClick={() => {
+                if (filter === value) return
+                setError('')
+                setLoading(true)
+                setEntries([])
+                setNextCursor(null)
+                setHasMore(false)
+                setFilter(value)
+              }}
               type="button"
             >
               {label}
@@ -169,13 +236,25 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
               {t('Loading your voting history…')}
             </p>
           )}
-          {!loading && error && (
+          {!loading && error && entries.length === 0 && (
             <div className="voting-history-message voting-history-error">
               <p role="alert">{t(error)}</p>
-              <button onClick={() => void loadHistory()} type="button">
+              <button
+                onClick={() => {
+                  setError('')
+                  setLoading(true)
+                  void loadHistory(null, false, true)
+                }}
+                type="button"
+              >
                 {t('Try again')}
               </button>
             </div>
+          )}
+          {!loading && error && entries.length > 0 && (
+            <p className="voting-history-message voting-history-error" role="alert">
+              {t(error)}
+            </p>
           )}
           {!loading && !error && visibleEntries.length === 0 && (
             <p className="voting-history-message">
@@ -185,7 +264,6 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
             </p>
           )}
           {!loading &&
-            !error &&
             visibleEntries.map((entry) => (
               <article className="voting-history-row" key={entry.id}>
                 <img
@@ -218,6 +296,16 @@ export default function VotingHistorySheet({ onClose }: VotingHistorySheetProps)
                 </span>
               </article>
             ))}
+          {!loading && !error && hasMore && (
+            <button
+              className="voting-history-load-more"
+              disabled={loadingMore}
+              onClick={loadMore}
+              type="button"
+            >
+              {loadingMore ? t('Loading…') : t('Load more history')}
+            </button>
+          )}
         </div>
       </section>
     </div>

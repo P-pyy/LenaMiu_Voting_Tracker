@@ -3,7 +3,11 @@ import type {
   LeaderboardSubmission,
   LeaderboardVoteActivity,
 } from '../services/leaderboard'
-import { aggregateLeaderboard, getLeaderboardMetricValue } from './leaderboard'
+import {
+  aggregateLeaderboard,
+  getLeaderboardDateRange,
+  getLeaderboardMetricValue,
+} from './leaderboard'
 
 const vote: LeaderboardVoteActivity = {
   member_id: 'member-1',
@@ -13,18 +17,38 @@ const vote: LeaderboardVoteActivity = {
   vote_count: 1,
 }
 
+describe('getLeaderboardDateRange', () => {
+  it('matches the existing local-calendar month and week boundaries', () => {
+    const now = new Date('2026-06-12T12:00:00.000Z')
+    const monthStart = new Date(now)
+    monthStart.setDate(1)
+    monthStart.setHours(0, 0, 0, 0)
+    const weekStart = new Date(now)
+    weekStart.setHours(0, 0, 0, 0)
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
+
+    expect(getLeaderboardDateRange('This Month', now)).toEqual({
+      start: monthStart.toISOString(),
+      end: now.toISOString(),
+    })
+    expect(getLeaderboardDateRange('This Week', now)).toEqual({
+      start: weekStart.toISOString(),
+      end: now.toISOString(),
+    })
+    expect(getLeaderboardDateRange('All Time', now)).toBeUndefined()
+  })
+})
+
 describe('aggregateLeaderboard', () => {
   it('ranks members who submitted accounts even if they have no votes', () => {
     const submissions: LeaderboardSubmission[] = [
       {
-        account_id: 'account-2a',
         member_id: 'member-2',
         member_name: 'second_member',
         submitted_at: '2026-06-12T11:00:00.000Z',
         platform: 'tbo',
       },
       {
-        account_id: 'account-2b',
         member_id: 'member-2',
         member_name: 'second_member',
         submitted_at: '2026-06-12T12:00:00.000Z',
@@ -50,14 +74,12 @@ describe('aggregateLeaderboard', () => {
   it('filters submitted-account totals by the selected period', () => {
     const submissions: LeaderboardSubmission[] = [
       {
-        account_id: 'account-2a',
         member_id: 'member-2',
         member_name: 'second_member',
         submitted_at: '2026-06-12T11:00:00.000Z',
         platform: 'tbo',
       },
       {
-        account_id: 'account-2b',
         member_id: 'member-2',
         member_name: 'second_member',
         submitted_at: '2026-05-12T11:00:00.000Z',

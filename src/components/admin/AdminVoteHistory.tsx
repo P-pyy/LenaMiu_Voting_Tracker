@@ -1,41 +1,31 @@
-import { CalendarDays, History, Search } from 'lucide-react'
-import { useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, History, Search } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  ADMIN_VOTE_HISTORY_PAGE_SIZE,
+  listLeaderboardVotes,
+} from '../../services/leaderboard'
 import type { LeaderboardVote } from '../../services/leaderboard'
 import type { AccountPlatform } from '../../types/dashboard'
 import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 interface AdminVoteHistoryProps {
-  votes: LeaderboardVote[]
-  loading: boolean
-  error: string
-}
-
-const newestFirst = (left: string, right: string) =>
-  new Date(right).getTime() - new Date(left).getTime()
-
-const manilaDateKeyFormatter = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  timeZone: 'Asia/Manila',
-})
-
-const manilaDateKey = (timestamp: string) => {
-  const parts = manilaDateKeyFormatter.formatToParts(new Date(timestamp))
-  const year = parts.find((part) => part.type === 'year')?.value
-  const month = parts.find((part) => part.type === 'month')?.value
-  const day = parts.find((part) => part.type === 'day')?.value
-
-  return `${year}-${month}-${day}`
+  refreshVersion: number
+  page: number
+  onPageChange: (page: number) => void
 }
 
 export default function AdminVoteHistory({
-  votes,
-  loading,
-  error,
+  refreshVersion,
+  page,
+  onPageChange,
 }: AdminVoteHistoryProps) {
   const { language, t } = useLanguage()
   const locale = languageLocales[language]
+  const [votes, setVotes] = useState<LeaderboardVote[]>([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [recordCount, setRecordCount] = useState(0)
+  const [completedQueryKey, setCompletedQueryKey] = useState('')
+  const [error, setError] = useState('')
   const formatDateTime = (timestamp: string) =>
     new Intl.DateTimeFormat(locale, {
       weekday: 'short',
@@ -46,20 +36,94 @@ export default function AdminVoteHistory({
       minute: '2-digit',
       timeZone: 'Asia/Manila',
     }).format(new Date(timestamp))
-  const recentVotes = [...votes].sort((left, right) =>
-    newestFirst(left.completed_at, right.completed_at),
-  )
   const [memberSearch, setMemberSearch] = useState('')
+  const [settledMemberSearch, setSettledMemberSearch] = useState('')
   const [dateFilter, setDateFilter] = useState('')
   const [platformFilter, setPlatformFilter] = useState<AccountPlatform | 'all'>('all')
-  const normalizedMemberSearch = memberSearch.trim().replace(/^@/, '').toLowerCase()
-  const filteredVotes = recentVotes.filter(
-    (vote) =>
-      (!normalizedMemberSearch ||
-        vote.member_name.toLowerCase().includes(normalizedMemberSearch)) &&
-      (!dateFilter || manilaDateKey(vote.completed_at) === dateFilter) &&
-      (platformFilter === 'all' || vote.platform === platformFilter),
+  const queryKey = JSON.stringify([
+    page,
+    settledMemberSearch,
+    dateFilter,
+    platformFilter,
+    refreshVersion,
+  ])
+  const loading = completedQueryKey !== queryKey
+  const mountedRef = useRef(false)
+  const requestIdRef = useRef(0)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSettledMemberSearch(memberSearch)
+      onPageChange(1)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [memberSearch, onPageChange])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      requestIdRef.current += 1
+    }
+  }, [])
+
+  useEffect(() => {
+    const requestId = ++requestIdRef.current
+    const loadVotes = async () => {
+      try {
+        const result = await listLeaderboardVotes({
+          page,
+          pageSize: ADMIN_VOTE_HISTORY_PAGE_SIZE,
+          memberSearch: settledMemberSearch,
+          date: dateFilter || undefined,
+          platform: platformFilter,
+        })
+        if (!mountedRef.current || requestId !== requestIdRef.current) return
+        setTotalCount(result.totalCount)
+        setRecordCount(result.recordCount)
+        const lastPage = Math.max(
+          1,
+          Math.ceil(result.totalCount / ADMIN_VOTE_HISTORY_PAGE_SIZE),
+        )
+        if (page > lastPage) {
+          onPageChange(lastPage)
+          return
+        }
+        setVotes(result.votes)
+        setError('')
+      } catch (loadFailure: unknown) {
+        if (!mountedRef.current || requestId !== requestIdRef.current) return
+        setError(
+          loadFailure instanceof Error
+            ? loadFailure.message
+            : 'Unable to load vote history.',
+        )
+      } finally {
+        if (mountedRef.current && requestId === requestIdRef.current) {
+          setCompletedQueryKey(queryKey)
+        }
+      }
+    }
+
+    void loadVotes()
+    return () => {
+      if (requestIdRef.current === requestId) requestIdRef.current += 1
+    }
+  }, [
+    dateFilter,
+    onPageChange,
+    page,
+    platformFilter,
+    queryKey,
+    refreshVersion,
+    settledMemberSearch,
+  ])
+
+  const hasFilters = Boolean(
+    settledMemberSearch.trim() || dateFilter || platformFilter !== 'all',
   )
+  const firstRecord = totalCount === 0 ? 0 : (page - 1) * ADMIN_VOTE_HISTORY_PAGE_SIZE + 1
+  const lastRecord = Math.min(page * ADMIN_VOTE_HISTORY_PAGE_SIZE, totalCount)
 
   return (
     <section
@@ -72,7 +136,7 @@ export default function AdminVoteHistory({
           {t('Vote History')}
         </h2>
         <span className="admin-mobile-vote-history-count">
-          {recentVotes.length.toLocaleString('en-US')}
+          {recordCount.toLocaleString('en-US')}
         </span>
       </header>
 
@@ -89,7 +153,9 @@ export default function AdminVoteHistory({
             inputMode="search"
             placeholder={t('Search members')}
             value={memberSearch}
-            onChange={(event) => setMemberSearch(event.target.value)}
+            onChange={(event) => {
+              setMemberSearch(event.target.value)
+            }}
           />
         </label>
         <label className="admin-mobile-vote-filter admin-mobile-vote-date-filter">
@@ -99,7 +165,10 @@ export default function AdminVoteHistory({
             aria-label={t('Filter votes by date')}
             type="date"
             value={dateFilter}
-            onChange={(event) => setDateFilter(event.target.value)}
+            onChange={(event) => {
+              setDateFilter(event.target.value)
+              onPageChange(1)
+            }}
           />
         </label>
         <div
@@ -119,7 +188,10 @@ export default function AdminVoteHistory({
               type="button"
               aria-pressed={platformFilter === platform}
               className={platformFilter === platform ? 'is-selected' : ''}
-              onClick={() => setPlatformFilter(platform)}
+              onClick={() => {
+                setPlatformFilter(platform)
+                onPageChange(1)
+              }}
             >
               {label}
             </button>
@@ -133,13 +205,13 @@ export default function AdminVoteHistory({
           {t(error)}
         </p>
       )}
-      {!loading && !error && recentVotes.length === 0 && (
+      {!loading && !error && recordCount === 0 && !hasFilters && (
         <p className="admin-history-empty">{t('No completed votes are recorded yet.')}</p>
       )}
-      {!loading && !error && recentVotes.length > 0 && filteredVotes.length === 0 && (
+      {!loading && !error && totalCount === 0 && hasFilters && (
         <p className="admin-history-empty">{t('No votes match these filters.')}</p>
       )}
-      {!loading && !error && filteredVotes.length > 0 && (
+      {!loading && !error && votes.length > 0 && (
         <>
           <div className="admin-history-table-wrap admin-vote-history-table-wrap">
             <table
@@ -155,7 +227,7 @@ export default function AdminVoteHistory({
                 </tr>
               </thead>
               <tbody>
-                {filteredVotes.map((vote) => (
+                {votes.map((vote) => (
                   <tr key={`${vote.account_id}-${vote.completed_at}`}>
                     <td className="admin-vote-voter-cell">
                       @{vote.member_name}
@@ -183,7 +255,7 @@ export default function AdminVoteHistory({
             </table>
           </div>
           <ul className="admin-mobile-vote-list" aria-label={t('Recent votes')}>
-            {filteredVotes.map((vote) => (
+            {votes.map((vote) => (
               <li key={`${vote.account_id}-${vote.completed_at}`}>
                 <div className="admin-mobile-vote-member-line">
                   <span className="admin-mobile-vote-member">
@@ -208,6 +280,38 @@ export default function AdminVoteHistory({
               </li>
             ))}
           </ul>
+          <footer className="admin-history-pagination">
+            <p>
+              {t('Showing {start}–{end} of {count} matching votes', {
+                start: firstRecord,
+                end: lastRecord,
+                count: totalCount,
+              })}
+            </p>
+            <nav className="pagination" aria-label={t('Vote history pagination')}>
+              <button
+                type="button"
+                aria-label={t('Previous page')}
+                disabled={page === 1 || loading}
+                onClick={() => {
+                  onPageChange(Math.max(1, page - 1))
+                }}
+              >
+                <ChevronLeft size={14} aria-hidden="true" />
+              </button>
+              <span aria-current="page">{page}</span>
+              <button
+                type="button"
+                aria-label={t('Next page')}
+                disabled={lastRecord >= totalCount || loading}
+                onClick={() => {
+                  onPageChange(page + 1)
+                }}
+              >
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </nav>
+          </footer>
         </>
       )}
     </section>

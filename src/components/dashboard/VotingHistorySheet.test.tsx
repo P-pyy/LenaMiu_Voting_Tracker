@@ -1,11 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listMyVotingHistory } from '../../services/votingHistory'
+import {
+  listMyVotingHistoryPage,
+  type PersonalVotingHistoryEntry,
+  type PersonalVotingHistoryPage,
+} from '../../services/votingHistory'
 import VotingHistorySheet from './VotingHistorySheet'
 
 vi.mock('../../services/votingHistory', () => ({
-  listMyVotingHistory: vi.fn(),
+  listMyVotingHistoryPage: vi.fn(),
 }))
 
 const entries = [
@@ -23,12 +27,28 @@ const entries = [
     status: 'removed' as const,
     email: 'voter.line@gmail.com',
   },
-]
+] as const
+
+const historyPage = (
+  pageEntries: PersonalVotingHistoryEntry[] = [...entries],
+  options: Partial<PersonalVotingHistoryPage> = {},
+): PersonalVotingHistoryPage => ({
+  entries: pageEntries,
+  hasMore: false,
+  nextCursor: null,
+  todayCount: 2,
+  ...options,
+})
 
 describe('VotingHistorySheet', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(listMyVotingHistory).mockResolvedValue(entries)
+    vi.mocked(listMyVotingHistoryPage).mockImplementation(async (request = {}) => {
+      const { platform } = request
+      return historyPage(
+        platform ? entries.filter((entry) => entry.platform === platform) : [...entries],
+      )
+    })
   })
 
   it('shows each account email with its platform logo and filters by platform', async () => {
@@ -55,35 +75,57 @@ describe('VotingHistorySheet', () => {
   })
 
   it('shows empty, loading, and retryable error states', async () => {
-    vi.mocked(listMyVotingHistory).mockResolvedValueOnce([])
+    vi.mocked(listMyVotingHistoryPage).mockResolvedValueOnce(historyPage([]))
     const { unmount } = render(<VotingHistorySheet onClose={vi.fn()} />)
     expect(await screen.findByText('No votes are recorded yet.')).toBeInTheDocument()
     unmount()
 
-    vi.mocked(listMyVotingHistory).mockRejectedValueOnce(
+    vi.mocked(listMyVotingHistoryPage).mockRejectedValueOnce(
       new Error('History unavailable.'),
     )
     const user = userEvent.setup()
     render(<VotingHistorySheet onClose={vi.fn()} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('History unavailable.')
 
-    vi.mocked(listMyVotingHistory).mockResolvedValueOnce(entries)
+    vi.mocked(listMyVotingHistoryPage).mockResolvedValueOnce(historyPage([...entries]))
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('voter.tbo@gmail.com')).toBeInTheDocument()
   })
 
   it('announces loading while the history request is pending', async () => {
-    let resolveEntries: (value: typeof entries) => void = () => {}
-    const pending = new Promise<typeof entries>((resolve) => {
-      resolveEntries = resolve
+    let resolvePage: (value: PersonalVotingHistoryPage) => void = () => {}
+    const pending = new Promise<PersonalVotingHistoryPage>((resolve) => {
+      resolvePage = resolve
     })
-    vi.mocked(listMyVotingHistory).mockReturnValueOnce(pending)
+    vi.mocked(listMyVotingHistoryPage).mockReturnValueOnce(pending)
     render(<VotingHistorySheet onClose={vi.fn()} />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading your voting history')
 
-    await act(async () => resolveEntries([]))
+    await act(async () => resolvePage(historyPage([])))
     expect(await screen.findByText('No votes are recorded yet.')).toBeInTheDocument()
+  })
+
+  it('loads the next history page using the previous page cursor', async () => {
+    const nextCursor = {
+      id: 'vote-tbo',
+      occurred_at: entries[0].occurred_at,
+    }
+    vi.mocked(listMyVotingHistoryPage)
+      .mockResolvedValueOnce(historyPage([entries[0]], { hasMore: true, nextCursor }))
+      .mockResolvedValueOnce(historyPage([entries[1]]))
+    const user = userEvent.setup()
+    render(<VotingHistorySheet onClose={vi.fn()} />)
+
+    expect(await screen.findByText('voter.tbo@gmail.com')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Load more history' }))
+
+    expect(await screen.findByText('voter.line@gmail.com')).toBeInTheDocument()
+    expect(listMyVotingHistoryPage).toHaveBeenLastCalledWith({
+      platform: undefined,
+      cursor: nextCursor,
+      includeTodayCount: false,
+    })
   })
 
   it('closes with Escape', async () => {

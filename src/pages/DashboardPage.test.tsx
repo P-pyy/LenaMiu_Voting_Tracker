@@ -7,7 +7,7 @@ import DashboardPage from './DashboardPage'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
-  listVotingAccounts,
+  listVotingAccountsPage,
   markVoteCompleted,
   removeVotingAccount,
   refreshDailyLineVotes,
@@ -52,7 +52,7 @@ vi.mock('../services/leaderboard', () => ({
 
 vi.mock('../services/votingAccounts', () => ({
   getDailyVotingAccountActivity: vi.fn(),
-  listVotingAccounts: vi.fn(),
+  listVotingAccountsPage: vi.fn(),
   markVoteCompleted: vi.fn(),
   removeVotingAccount: vi.fn(),
   scheduleDailyLineVoteRefresh: vi.fn(() => vi.fn()),
@@ -90,6 +90,32 @@ const lineAccount: VotingAccount = {
   platform: 'line',
 }
 
+function mockVotingAccounts(accounts: VotingAccount[]) {
+  let currentAccounts = accounts
+  vi.mocked(listVotingAccountsPage).mockImplementation(
+    async ({ platform, page, pageSize, searchTerm }) => {
+      const platformAccounts = currentAccounts.filter(
+        (account) => account.platform === platform && !account.vote_completed,
+      )
+      const matchingAccounts = platformAccounts.filter((account) =>
+        account.email.toLowerCase().includes(searchTerm?.trim().toLowerCase() ?? ''),
+      )
+      const offset = (page - 1) * pageSize
+      return {
+        accounts: matchingAccounts.slice(offset, offset + pageSize),
+        totalCount: matchingAccounts.length,
+        accountCount: platformAccounts.length,
+        availableCount: platformAccounts.filter(
+          (account) => account.review_status === 'active',
+        ).length,
+      }
+    },
+  )
+  return (nextAccounts: VotingAccount[]) => {
+    currentAccounts = nextAccounts
+  }
+}
+
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -97,7 +123,7 @@ describe('DashboardPage', () => {
     navigationHarness.location.pathname = '/dashboard'
     realtimeHarness.onChange = null
     realtimeHarness.onStatusChange = null
-    vi.mocked(listVotingAccounts).mockResolvedValue([])
+    mockVotingAccounts([])
     vi.mocked(getDailyVotingAccountActivity).mockResolvedValue({
       tboAddedToday: 0,
       tboUsedToday: 0,
@@ -153,7 +179,7 @@ describe('DashboardPage', () => {
     expect(languageTrigger).toHaveTextContent('VI')
     expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument()
     expect(localStorage.getItem('lenamiu-language')).toBe('vi')
-    await waitFor(() => expect(listVotingAccounts).toHaveBeenCalledOnce())
+    await waitFor(() => expect(listVotingAccountsPage).toHaveBeenCalledTimes(2))
     expect(refreshDailyLineVotes).toHaveBeenCalledOnce()
   })
 
@@ -235,7 +261,7 @@ describe('DashboardPage', () => {
   })
 
   it('shows available account counts, daily usage, and all-time vote totals', async () => {
-    vi.mocked(listVotingAccounts).mockResolvedValue([
+    mockVotingAccounts([
       tboAccount,
       lineAccount,
       { ...lineAccount, id: 'account-line-used', vote_completed: true },
@@ -282,7 +308,7 @@ describe('DashboardPage', () => {
 
   it('searches TBO and LINE email addresses independently on desktop', async () => {
     const user = userEvent.setup()
-    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount, lineAccount])
+    mockVotingAccounts([tboAccount, lineAccount])
     render(<DashboardPage />)
 
     const tboTable = await screen.findByRole('table', {
@@ -311,19 +337,19 @@ describe('DashboardPage', () => {
     await user.clear(tboSearch)
     await user.type(tboSearch, 'missing')
     expect(
-      within(tboTable).getByText('No email addresses match your search.'),
+      await within(tboTable).findByText('No email addresses match your search.'),
     ).toBeInTheDocument()
     expect(within(lineTable).getByText('line@example.com')).toBeInTheDocument()
 
     await user.type(lineSearch, 'LINE@EXAMPLE.COM')
-    expect(within(lineTable).getByText('line@example.com')).toBeInTheDocument()
+    expect(await within(lineTable).findByText('line@example.com')).toBeInTheDocument()
     expect(
       within(tboTable).getByText('No email addresses match your search.'),
     ).toBeInTheDocument()
   })
 
   it('keeps account rows visible when the leaderboard view cannot load', async () => {
-    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount])
+    mockVotingAccounts([tboAccount])
     vi.mocked(getAllTimeLeaderboardVoteTotals).mockRejectedValue(
       new Error('column leaderboard_votes.vote_count does not exist'),
     )
@@ -352,7 +378,7 @@ describe('DashboardPage', () => {
 
   it('switches the mobile dashboard selector between TBO, LINE, and active members', async () => {
     const user = userEvent.setup()
-    vi.mocked(listVotingAccounts).mockResolvedValue([tboAccount, lineAccount])
+    mockVotingAccounts([tboAccount, lineAccount])
 
     render(<DashboardPage />)
     await screen.findByRole('table', { name: 'TBO Gmail account voting' })
@@ -366,10 +392,12 @@ describe('DashboardPage', () => {
     await user.click(lineTab)
     expect(lineTab).toHaveAttribute('aria-pressed', 'true')
     expect(tboTab).toHaveAttribute('aria-pressed', 'false')
+    expect(listVotingAccountsPage).toHaveBeenCalledTimes(2)
 
     await user.click(activeTab)
     expect(activeTab).toHaveAttribute('aria-pressed', 'true')
     expect(lineTab).toHaveAttribute('aria-pressed', 'false')
+    expect(listVotingAccountsPage).toHaveBeenCalledTimes(2)
     expect(
       activeTab.closest('.account-panel')?.querySelector('.mobile-active-members-panel'),
     ).not.toBeNull()
@@ -379,7 +407,7 @@ describe('DashboardPage', () => {
     const user = userEvent.setup()
     const previousWidth = window.innerWidth
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 })
-    vi.mocked(listVotingAccounts).mockResolvedValue(
+    mockVotingAccounts(
       Array.from({ length: 25 }, (_, index) => ({
         ...tboAccount,
         id: `account-tbo-${index}`,
@@ -392,7 +420,7 @@ describe('DashboardPage', () => {
 
     try {
       render(<DashboardPage />)
-      const tboTable = await screen.findByRole('table', {
+      let tboTable = await screen.findByRole('table', {
         name: 'TBO Gmail account voting',
       })
 
@@ -403,6 +431,13 @@ describe('DashboardPage', () => {
       ).toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: 'Next page' }))
+      await waitFor(() =>
+        expect(listVotingAccountsPage).toHaveBeenCalledWith(
+          expect.objectContaining({ platform: 'tbo', page: 2 }),
+        ),
+      )
+      expect(await screen.findByText('Showing 14–25 of 25 records')).toBeInTheDocument()
+      tboTable = screen.getByRole('table', { name: 'TBO Gmail account voting' })
       expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(12)
       expect(screen.getByText('Showing 14–25 of 25 records')).toBeInTheDocument()
     } finally {
@@ -417,7 +452,7 @@ describe('DashboardPage', () => {
     const user = userEvent.setup()
     const previousWidth = window.innerWidth
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
-    vi.mocked(listVotingAccounts).mockResolvedValue(
+    mockVotingAccounts(
       Array.from({ length: 25 }, (_, index) => ({
         ...tboAccount,
         id: `account-tbo-${index}`,
@@ -430,7 +465,7 @@ describe('DashboardPage', () => {
 
     try {
       render(<DashboardPage />)
-      const tboTable = await screen.findByRole('table', {
+      let tboTable = await screen.findByRole('table', {
         name: 'TBO Gmail account voting',
       })
 
@@ -445,6 +480,13 @@ describe('DashboardPage', () => {
       )
 
       await user.click(screen.getByRole('button', { name: 'Next page' }))
+      await waitFor(() =>
+        expect(listVotingAccountsPage).toHaveBeenCalledWith(
+          expect.objectContaining({ platform: 'tbo', page: 2 }),
+        ),
+      )
+      expect(await screen.findByText('Showing 21–25 of 25 records')).toBeInTheDocument()
+      tboTable = screen.getByRole('table', { name: 'TBO Gmail account voting' })
       expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(5)
       expect(screen.getByText('Showing 21–25 of 25 records')).toBeInTheDocument()
 
@@ -453,9 +495,10 @@ describe('DashboardPage', () => {
       })
       await user.type(search, 'voter24')
 
-      expect(await within(tboTable).findByText('voter24@example.com')).toBeInTheDocument()
+      expect(await screen.findByText('Showing 1–1 of 1 records')).toBeInTheDocument()
+      tboTable = screen.getByRole('table', { name: 'TBO Gmail account voting' })
+      expect(within(tboTable).getByText('voter24@example.com')).toBeInTheDocument()
       expect(tboTable.querySelectorAll('tbody tr')).toHaveLength(1)
-      expect(screen.getByText('Showing 1–1 of 1 records')).toBeInTheDocument()
     } finally {
       Object.defineProperty(window, 'innerWidth', {
         configurable: true,
@@ -527,7 +570,7 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('heading', { name: 'LINE Gmail (0)' })).toBeInTheDocument()
     expect(screen.queryByText('Live updates on')).not.toBeInTheDocument()
 
-    vi.mocked(listVotingAccounts).mockResolvedValue([
+    mockVotingAccounts([
       tboAccount,
       lineAccount,
       { ...lineAccount, id: 'line-account-completed', vote_completed: true },
@@ -551,19 +594,17 @@ describe('DashboardPage', () => {
     render(<DashboardPage />)
     await screen.findByRole('table', { name: 'TBO Gmail account voting' })
 
-    expect(listVotingAccounts).toHaveBeenCalledOnce()
+    expect(listVotingAccountsPage).toHaveBeenCalledTimes(2)
     realtimeHarness.onStatusChange?.('connected')
-    expect(listVotingAccounts).toHaveBeenCalledOnce()
+    expect(listVotingAccountsPage).toHaveBeenCalledTimes(2)
 
     realtimeHarness.onStatusChange?.('reconnected')
-    await waitFor(() => expect(listVotingAccounts).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(listVotingAccountsPage).toHaveBeenCalledTimes(4))
   })
 
   it('increments the TBO leaderboard total immediately after voting', async () => {
     const user = userEvent.setup()
-    vi.mocked(listVotingAccounts)
-      .mockResolvedValueOnce([tboAccount])
-      .mockResolvedValue([])
+    mockVotingAccounts([tboAccount])
     vi.mocked(getAllTimeLeaderboardVoteTotals)
       .mockResolvedValueOnce({ tbo: 8487, line: 0 })
       .mockResolvedValue({ tbo: 8488, line: 0 })
@@ -610,14 +651,10 @@ describe('DashboardPage', () => {
         finishVote = resolve
       }),
     )
-    vi.mocked(listVotingAccounts)
-      .mockResolvedValueOnce([lineAccount])
-      .mockResolvedValue([
-        {
-          ...lineAccount,
-          vote_completed: true,
-        },
-      ])
+    const setMockAccounts = mockVotingAccounts([lineAccount])
+    vi.mocked(markVoteCompleted).mockImplementation(async () => {
+      setMockAccounts([{ ...lineAccount, vote_completed: true }])
+    })
 
     render(<DashboardPage />)
     const lineTable = await screen.findByRole('table', {
@@ -649,9 +686,10 @@ describe('DashboardPage', () => {
 
   it('removes an account from the dashboard after submitting its reason', async () => {
     const user = userEvent.setup()
-    vi.mocked(listVotingAccounts)
-      .mockResolvedValueOnce([lineAccount])
-      .mockResolvedValue([])
+    const setMockAccounts = mockVotingAccounts([lineAccount])
+    vi.mocked(removeVotingAccount).mockImplementation(async () => {
+      setMockAccounts([])
+    })
 
     render(<DashboardPage />)
     const lineTable = await screen.findByRole('table', {

@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import AdminVoteHistory from '../components/admin/AdminVoteHistory'
 import RemovedAccountHistory from '../components/admin/RemovedAccountHistory'
 import PendingAccountSubmissions from '../components/admin/PendingAccountSubmissions'
 import PendingMemberApprovals from '../components/admin/PendingMemberApprovals'
 import ApprovedVoterAccounts from '../components/admin/ApprovedVoterAccounts'
-import { listLeaderboardVotes } from '../services/leaderboard'
-import type { LeaderboardVote } from '../services/leaderboard'
 import {
-  listRemovedVotingAccounts,
+  listRemovedVotingAccountsPage,
+  REMOVAL_HISTORY_PAGE_SIZE,
   subscribeToAdminHistoryChanges,
 } from '../services/votingAccounts'
 import type { RemovedVotingAccount } from '../types/dashboard'
@@ -16,48 +15,41 @@ import { useLanguage } from '../contexts/LanguageContext'
 
 export default function AdminPage() {
   const { t } = useLanguage()
-  const [voteHistory, setVoteHistory] = useState<LeaderboardVote[]>([])
-  const [voteHistoryLoading, setVoteHistoryLoading] = useState(true)
-  const [voteHistoryError, setVoteHistoryError] = useState('')
+  const [voteHistoryRefreshVersion, setVoteHistoryRefreshVersion] = useState(0)
+  const [voteHistoryPage, setVoteHistoryPage] = useState(1)
   const [removalHistory, setRemovalHistory] = useState<RemovedVotingAccount[]>([])
+  const [removalHistoryCount, setRemovalHistoryCount] = useState(0)
   const [removalHistoryLoading, setRemovalHistoryLoading] = useState(true)
   const [removalHistoryError, setRemovalHistoryError] = useState('')
+  const [removalHistoryPage, setRemovalHistoryPage] = useState(1)
   const [realtimeError, setRealtimeError] = useState('')
   const [isScrolling, setIsScrolling] = useState(false)
   const mountedRef = useRef(false)
   const historyRequestIdRef = useRef(0)
-  const voteHistoryRequestIdRef = useRef(0)
+  const removalHistoryPageRef = useRef(removalHistoryPage)
+  const removalHistoryPageEffectInitializedRef = useRef(false)
   const scrollTimeoutRef = useRef<number | null>(null)
 
-  const refreshVoteHistory = useCallback(async () => {
-    const requestId = ++voteHistoryRequestIdRef.current
-    try {
-      const votes = await listLeaderboardVotes()
-      if (mountedRef.current && requestId === voteHistoryRequestIdRef.current) {
-        setVoteHistory(votes)
-        setVoteHistoryError('')
-      }
-    } catch (loadFailure: unknown) {
-      if (mountedRef.current && requestId === voteHistoryRequestIdRef.current) {
-        setVoteHistoryError(
-          loadFailure instanceof Error
-            ? loadFailure.message
-            : 'Unable to load vote history.',
-        )
-      }
-    } finally {
-      if (mountedRef.current && requestId === voteHistoryRequestIdRef.current) {
-        setVoteHistoryLoading(false)
-      }
-    }
-  }, [])
+  useLayoutEffect(() => {
+    removalHistoryPageRef.current = removalHistoryPage
+  }, [removalHistoryPage])
 
-  const refreshHistory = useCallback(async () => {
+  const refreshHistory = useCallback(async (page = removalHistoryPageRef.current) => {
     const requestId = ++historyRequestIdRef.current
+    setRemovalHistoryLoading(true)
     try {
-      const removals = await listRemovedVotingAccounts()
+      const result = await listRemovedVotingAccountsPage(page)
       if (mountedRef.current && requestId === historyRequestIdRef.current) {
-        setRemovalHistory(removals)
+        setRemovalHistoryCount(result.totalCount)
+        const lastPage = Math.max(
+          1,
+          Math.ceil(result.totalCount / REMOVAL_HISTORY_PAGE_SIZE),
+        )
+        if (page > lastPage) {
+          setRemovalHistoryPage(lastPage)
+          return
+        }
+        setRemovalHistory(result.removals)
         setRemovalHistoryError('')
       }
     } catch (loadFailure: unknown) {
@@ -74,6 +66,14 @@ export default function AdminPage() {
       }
     }
   }, [])
+
+  const refreshRemovalHistoryAfterChange = useCallback(() => {
+    if (removalHistoryPageRef.current !== 1) {
+      setRemovalHistoryPage(1)
+      return
+    }
+    void refreshHistory(1)
+  }, [refreshHistory])
 
   useEffect(() => {
     const showScrollbar = () => {
@@ -100,17 +100,17 @@ export default function AdminPage() {
     mountedRef.current = true
     queueMicrotask(() => {
       if (!mountedRef.current) return
-      void refreshVoteHistory()
-      void refreshHistory()
+      void refreshHistory(removalHistoryPageRef.current)
     })
 
     const unsubscribe = subscribeToAdminHistoryChanges(
       (changedTables) => {
         if (changedTables.includes('voting_account_vote_history')) {
-          void refreshVoteHistory()
+          setVoteHistoryPage(1)
+          setVoteHistoryRefreshVersion((version) => version + 1)
         }
         if (changedTables.includes('voting_account_removal_history')) {
-          void refreshHistory()
+          refreshRemovalHistoryAfterChange()
         }
       },
       (status, error) => {
@@ -119,8 +119,9 @@ export default function AdminPage() {
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
         if (status === 'reconnected') {
-          void refreshHistory()
-          void refreshVoteHistory()
+          setVoteHistoryPage(1)
+          refreshRemovalHistoryAfterChange()
+          setVoteHistoryRefreshVersion((version) => version + 1)
         }
       },
     )
@@ -128,10 +129,17 @@ export default function AdminPage() {
     return () => {
       mountedRef.current = false
       historyRequestIdRef.current += 1
-      voteHistoryRequestIdRef.current += 1
       unsubscribe()
     }
-  }, [refreshHistory, refreshVoteHistory])
+  }, [refreshHistory, refreshRemovalHistoryAfterChange])
+
+  useEffect(() => {
+    if (!removalHistoryPageEffectInitializedRef.current) {
+      removalHistoryPageEffectInitializedRef.current = true
+      return
+    }
+    void refreshHistory(removalHistoryPage)
+  }, [refreshHistory, removalHistoryPage])
 
   return (
     <main
@@ -154,12 +162,16 @@ export default function AdminPage() {
         <ApprovedVoterAccounts />
 
         <AdminVoteHistory
-          votes={voteHistory}
-          loading={voteHistoryLoading}
-          error={voteHistoryError}
+          refreshVersion={voteHistoryRefreshVersion}
+          page={voteHistoryPage}
+          onPageChange={setVoteHistoryPage}
         />
         <RemovedAccountHistory
           removals={removalHistory}
+          totalCount={removalHistoryCount}
+          page={removalHistoryPage}
+          pageSize={REMOVAL_HISTORY_PAGE_SIZE}
+          onPageChange={setRemovalHistoryPage}
           loading={removalHistoryLoading}
           error={removalHistoryError}
         />

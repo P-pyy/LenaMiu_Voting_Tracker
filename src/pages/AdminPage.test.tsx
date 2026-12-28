@@ -10,6 +10,7 @@ import * as votingAccounts from '../services/votingAccounts'
 import * as voterRegistrations from '../services/voterRegistrations'
 import type { AdminHistoryTable } from '../services/votingAccounts'
 import type { LeaderboardVote } from '../services/leaderboard'
+import type { RemovedVotingAccount } from '../types/dashboard'
 import AdminLoginPage from './AdminLoginPage'
 import AdminPage from './AdminPage'
 
@@ -39,7 +40,7 @@ function renderAdminPage({
   removalHistory = [],
 }: {
   voteHistory?: LeaderboardVote[]
-  removalHistory?: Awaited<ReturnType<typeof votingAccounts.listRemovedVotingAccounts>>
+  removalHistory?: RemovedVotingAccount[]
 } = {}) {
   realtimeHarness.pendingRegistrationsChanged = null
   realtimeHarness.approvedVotersChanged = null
@@ -63,8 +64,26 @@ function renderAdminPage({
     signIn: async () => {},
     signOut,
   }
-  vi.spyOn(leaderboard, 'listLeaderboardVotes').mockResolvedValue(voteHistory)
-  vi.spyOn(votingAccounts, 'listRemovedVotingAccounts').mockResolvedValue(removalHistory)
+  vi.spyOn(leaderboard, 'listLeaderboardVotes').mockImplementation(
+    async ({ page, pageSize, memberSearch = '', platform = 'all' }) => {
+      const normalizedSearch = memberSearch.trim().replace(/^@/, '').toLowerCase()
+      const filteredVotes = voteHistory.filter(
+        (vote) =>
+          vote.member_name.toLowerCase().includes(normalizedSearch) &&
+          (platform === 'all' || vote.platform === platform),
+      )
+      const offset = (page - 1) * pageSize
+      return {
+        votes: filteredVotes.slice(offset, offset + pageSize),
+        totalCount: filteredVotes.length,
+        recordCount: voteHistory.length,
+      }
+    },
+  )
+  vi.spyOn(votingAccounts, 'listRemovedVotingAccountsPage').mockResolvedValue({
+    removals: removalHistory,
+    totalCount: removalHistory.length,
+  })
   vi.spyOn(votingAccounts, 'subscribeToAdminHistoryChanges').mockImplementation(
     (onChange) => {
       realtimeHarness.votingAccountsChanged = onChange
@@ -198,27 +217,34 @@ describe('AdminPage', () => {
   it('refreshes removed account history when shared account data changes', async () => {
     renderAdminPage()
     await screen.findByText('No accounts have been removed.')
-    vi.mocked(votingAccounts.listRemovedVotingAccounts).mockResolvedValue([
-      {
-        id: 'removed-1',
-        account_id: 'account-1',
-        email: 'removed@example.com',
-        platform: 'line',
-        removed_by_username: 'party_admin',
-        reason: 'verification_code_required',
-        removed_at: '2026-12-24T00:00:00.000Z',
-      },
-    ])
-    vi.mocked(leaderboard.listLeaderboardVotes).mockResolvedValue([
-      {
-        member_id: 'voter-1',
-        member_name: 'team_voter',
-        account_id: 'voted-account',
-        email: 'voted@example.com',
-        platform: 'tbo',
-        completed_at: '2026-12-24T00:00:00.000Z',
-      },
-    ])
+    vi.mocked(votingAccounts.listRemovedVotingAccountsPage).mockResolvedValue({
+      removals: [
+        {
+          id: 'removed-1',
+          account_id: 'account-1',
+          email: 'removed@example.com',
+          platform: 'line',
+          removed_by_username: 'party_admin',
+          reason: 'verification_code_required',
+          removed_at: '2026-12-24T00:00:00.000Z',
+        },
+      ],
+      totalCount: 1,
+    })
+    vi.mocked(leaderboard.listLeaderboardVotes).mockResolvedValue({
+      votes: [
+        {
+          member_id: 'voter-1',
+          member_name: 'team_voter',
+          account_id: 'voted-account',
+          email: 'voted@example.com',
+          platform: 'tbo',
+          completed_at: '2026-12-24T00:00:00.000Z',
+        },
+      ],
+      totalCount: 1,
+      recordCount: 1,
+    })
     await act(async () => {
       realtimeHarness.votingAccountsChanged?.([
         'voting_account_vote_history',
@@ -240,8 +266,8 @@ describe('AdminPage', () => {
     await screen.findByText('No accounts have been removed.')
     const initialVoteHistoryCalls = vi.mocked(leaderboard.listLeaderboardVotes).mock.calls
       .length
-    const initialRemovalCalls = vi.mocked(votingAccounts.listRemovedVotingAccounts).mock
-      .calls.length
+    const initialRemovalCalls = vi.mocked(votingAccounts.listRemovedVotingAccountsPage)
+      .mock.calls.length
 
     await act(async () => {
       realtimeHarness.votingAccountsChanged?.(['voting_account_vote_history'])
@@ -252,7 +278,7 @@ describe('AdminPage', () => {
         initialVoteHistoryCalls + 1,
       ),
     )
-    expect(votingAccounts.listRemovedVotingAccounts).toHaveBeenCalledTimes(
+    expect(votingAccounts.listRemovedVotingAccountsPage).toHaveBeenCalledTimes(
       initialRemovalCalls,
     )
   })
@@ -348,11 +374,11 @@ describe('AdminPage', () => {
       ],
     })
 
-    const voteTable = await screen.findByRole('table', { name: 'Vote history' })
+    let voteTable = await screen.findByRole('table', { name: 'Vote history' })
     expect(within(voteTable).getByText('@team_voter')).toBeInTheDocument()
     expect(within(voteTable).getByText('tbo@example.com')).toBeInTheDocument()
 
-    const voteList = await screen.findByRole('list', { name: 'Recent votes' })
+    let voteList = await screen.findByRole('list', { name: 'Recent votes' })
     expect(within(voteList).getByText('@team_voter')).toBeInTheDocument()
     expect(within(voteList).getByText('tbo@example.com')).toBeInTheDocument()
     expect(within(voteList).getByText('TBO')).toBeInTheDocument()
@@ -360,6 +386,16 @@ describe('AdminPage', () => {
       screen.getByRole('textbox', { name: 'Search vote history by member' }),
       { target: { value: 'another' } },
     )
+    await waitFor(() => {
+      const updatedTable = screen.getByRole('table', { name: 'Vote history' })
+      const updatedList = screen.getByRole('list', { name: 'Recent votes' })
+      expect(updatedTable).toHaveTextContent('@another_voter')
+      expect(updatedTable).not.toHaveTextContent('@team_voter')
+      expect(updatedList).toHaveTextContent('line@example.com')
+      expect(updatedList).not.toHaveTextContent('tbo@example.com')
+    })
+    voteTable = screen.getByRole('table', { name: 'Vote history' })
+    voteList = screen.getByRole('list', { name: 'Recent votes' })
     expect(within(voteTable).getByText('@another_voter')).toBeInTheDocument()
     expect(within(voteTable).queryByText('@team_voter')).not.toBeInTheDocument()
     expect(within(voteList).getByText('line@example.com')).toBeInTheDocument()
@@ -380,7 +416,7 @@ describe('AdminPage', () => {
     const voteTable = await screen.findByRole('table', { name: 'Vote history' })
     expect(within(voteTable).getAllByRole('row')).toHaveLength(13)
     expect(within(voteTable).getByText('@voter_12')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
     expect(voteTable.parentElement).toHaveClass('admin-vote-history-table-wrap')
   })
 

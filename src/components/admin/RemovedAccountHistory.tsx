@@ -1,18 +1,24 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { RemovedVotingAccount } from '../../types/dashboard'
 import { accountRemovalReasonLabels } from '../../types/dashboard'
 import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
 interface RemovedAccountHistoryProps {
   removals: RemovedVotingAccount[]
+  totalCount: number
+  page: number
+  pageSize: number
+  onPageChange: (page: number) => void
   loading: boolean
   error: string
 }
 
-const newestFirst = (left: string, right: string) =>
-  new Date(right).getTime() - new Date(left).getTime()
-
 export default function RemovedAccountHistory({
   removals,
+  totalCount,
+  page,
+  pageSize,
+  onPageChange,
   loading,
   error,
 }: RemovedAccountHistoryProps) {
@@ -27,9 +33,9 @@ export default function RemovedAccountHistory({
       minute: '2-digit',
       timeZone: 'Asia/Manila',
     }).format(new Date(timestamp))
-  const recentRemovals = [...removals].sort((left, right) =>
-    newestFirst(left.removed_at, right.removed_at),
-  )
+  const recentRemovals = removals
+  const firstRecord = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
+  const lastRecord = Math.min(page * pageSize, totalCount)
 
   return (
     <section
@@ -40,7 +46,7 @@ export default function RemovedAccountHistory({
         <div>
           <h2 id="removed-account-history-title">{t('Removed Account History')}</h2>
         </div>
-        <strong>{recentRemovals.length}</strong>
+        <strong>{totalCount}</strong>
       </header>
       {loading && <p role="status">{t('Loading removed account history…')}</p>}
       {error && (
@@ -82,6 +88,37 @@ export default function RemovedAccountHistory({
               ))}
             </tbody>
           </table>
+          <footer className="admin-history-pagination">
+            <p>
+              {t('Showing {start}–{end} of {count} records', {
+                start: firstRecord,
+                end: lastRecord,
+                count: totalCount,
+              })}
+            </p>
+            <nav
+              className="pagination"
+              aria-label={t('Removed account history pagination')}
+            >
+              <button
+                type="button"
+                aria-label={t('Previous page')}
+                disabled={page === 1 || loading}
+                onClick={() => onPageChange(Math.max(1, page - 1))}
+              >
+                <ChevronLeft size={14} aria-hidden="true" />
+              </button>
+              <span aria-current="page">{page}</span>
+              <button
+                type="button"
+                aria-label={t('Next page')}
+                disabled={lastRecord >= totalCount || loading}
+                onClick={() => onPageChange(page + 1)}
+              >
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </nav>
+          </footer>
         </div>
       )}
     </section>

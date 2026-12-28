@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, History, Search } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AccountVoteList from '../components/dashboard/AccountVoteList'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
@@ -9,7 +9,7 @@ import { subscribeToDashboardPresence } from '../services/dashboardPresence'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
-  listVotingAccounts,
+  listVotingAccountsPage,
   markVoteCompleted,
   refreshDailyLineVotes,
   removeVotingAccount,
@@ -91,17 +91,6 @@ function ActiveMembersPanelContent({
   )
 }
 
-function filterAccountsByEmail(
-  accounts: VotingAccountListItem[],
-  searchTerm: string,
-): VotingAccountListItem[] {
-  const normalizedSearchTerm = searchTerm.trim().toLowerCase()
-  if (!normalizedSearchTerm) return accounts
-  return accounts.filter((account) =>
-    account.email.toLowerCase().includes(normalizedSearchTerm),
-  )
-}
-
 function getFailureMessage(error: unknown, fallback: string): string {
   if (error instanceof Error) return error.message
   if (
@@ -136,12 +125,23 @@ export default function DashboardPage() {
   const [mobileSearchTerm, setMobileSearchTerm] = useState('')
   const [tboEmailSearch, setTboEmailSearch] = useState('')
   const [lineEmailSearch, setLineEmailSearch] = useState('')
+  const [settledTboSearchTerm, setSettledTboSearchTerm] = useState('')
+  const [settledLineSearchTerm, setSettledLineSearchTerm] = useState('')
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 640,
   )
   const [rowsPerPage, setRowsPerPage] = useState(13)
   const [page, setPage] = useState(1)
   const [accounts, setAccounts] = useState<VotingAccountListItem[]>([])
+  const [accountCounts, setAccountCounts] = useState({ tbo: 0, line: 0 })
+  const [filteredAccountCounts, setFilteredAccountCounts] = useState({
+    tbo: 0,
+    line: 0,
+  })
+  const [availableAccountCounts, setAvailableAccountCounts] = useState({
+    tbo: 0,
+    line: 0,
+  })
   const [dailyActivity, setDailyActivity] =
     useState<DailyVotingAccountActivity>(emptyDailyActivity)
   const [leaderboardVoteTotals, setLeaderboardVoteTotals] = useState({
@@ -159,6 +159,47 @@ export default function DashboardPage() {
   const [onlineMemberIds, setOnlineMemberIds] = useState<Set<string>>(new Set())
   const mountedRef = useRef(false)
   const requestIdRef = useRef(0)
+  const activityRequestIdRef = useRef(0)
+  const voteTotalsRequestIdRef = useRef(0)
+  const pageSize = isMobileViewport ? 20 : rowsPerPage
+  const tboSearchTerm = isMobileViewport ? mobileSearchTerm : tboEmailSearch
+  const lineSearchTerm = isMobileViewport ? mobileSearchTerm : lineEmailSearch
+  const accountQueryKey = JSON.stringify({
+    page,
+    pageSize,
+    isMobileViewport,
+    tboSearchTerm: settledTboSearchTerm,
+    lineSearchTerm: settledLineSearchTerm,
+  })
+  const accountQueryRef = useRef({
+    key: accountQueryKey,
+    page,
+    pageSize,
+    isMobileViewport,
+    mobileDashboardTab,
+    tboSearchTerm: settledTboSearchTerm,
+    lineSearchTerm: settledLineSearchTerm,
+  })
+  useLayoutEffect(() => {
+    accountQueryRef.current = {
+      key: accountQueryKey,
+      page,
+      pageSize,
+      isMobileViewport,
+      mobileDashboardTab,
+      tboSearchTerm: settledTboSearchTerm,
+      lineSearchTerm: settledLineSearchTerm,
+    }
+  }, [
+    accountQueryKey,
+    isMobileViewport,
+    mobileDashboardTab,
+    page,
+    pageSize,
+    settledLineSearchTerm,
+    settledTboSearchTerm,
+  ])
+  const accountQueryEffectInitializedRef = useRef(false)
 
   useEffect(() => {
     const handleViewportChange = () => {
@@ -172,42 +213,126 @@ export default function DashboardPage() {
     return () => window.removeEventListener('resize', handleViewportChange)
   }, [])
 
-  const refreshAccounts = useCallback(async () => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const searchChanged =
+        tboSearchTerm !== settledTboSearchTerm || lineSearchTerm !== settledLineSearchTerm
+      setSettledTboSearchTerm(tboSearchTerm)
+      setSettledLineSearchTerm(lineSearchTerm)
+      if (searchChanged) setPage(1)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [lineSearchTerm, settledLineSearchTerm, settledTboSearchTerm, tboSearchTerm])
+
+  const refreshAccounts = useCallback(async (requestedPage?: number) => {
+    const query = accountQueryRef.current
+    const pageToLoad = requestedPage ?? query.page
     const requestId = ++requestIdRef.current
-    const [accountsResult, activityResult, voteTotalsResult] = await Promise.allSettled([
-      listVotingAccounts(),
-      getDailyVotingAccountActivity(),
-      getAllTimeLeaderboardVoteTotals(),
+    setLoading(true)
+    const [tboAccountsResult, lineAccountsResult] = await Promise.allSettled([
+      listVotingAccountsPage({
+        platform: 'tbo',
+        page: pageToLoad,
+        pageSize: query.pageSize,
+        searchTerm: query.tboSearchTerm,
+      }),
+      listVotingAccountsPage({
+        platform: 'line',
+        page: pageToLoad,
+        pageSize: query.pageSize,
+        searchTerm: query.lineSearchTerm,
+      }),
     ])
 
-    if (!mountedRef.current || requestId !== requestIdRef.current) return
+    if (
+      !mountedRef.current ||
+      requestId !== requestIdRef.current ||
+      query.key !== accountQueryRef.current.key
+    ) {
+      return
+    }
 
-    if (accountsResult.status === 'fulfilled') {
-      setAccounts(accountsResult.value)
+    if (
+      tboAccountsResult.status === 'fulfilled' &&
+      lineAccountsResult.status === 'fulfilled'
+    ) {
+      const tboPage = tboAccountsResult.value
+      const linePage = lineAccountsResult.value
+      setAccountCounts({ tbo: tboPage.accountCount, line: linePage.accountCount })
+      setFilteredAccountCounts({
+        tbo: tboPage.totalCount,
+        line: linePage.totalCount,
+      })
+      setAvailableAccountCounts({
+        tbo: tboPage.availableCount,
+        line: linePage.availableCount,
+      })
+      const paginationCount = query.isMobileViewport
+        ? query.mobileDashboardTab === 'line'
+          ? linePage.totalCount
+          : query.mobileDashboardTab === 'active'
+            ? 0
+            : tboPage.totalCount
+        : Math.max(tboPage.totalCount, linePage.totalCount)
+      const finalPage = Math.max(1, Math.ceil(paginationCount / query.pageSize))
+      if (pageToLoad > finalPage) {
+        setPage(finalPage)
+      } else {
+        setAccounts([...tboPage.accounts, ...linePage.accounts])
+      }
       setLoadError('')
     } else {
-      setLoadError(
-        getFailureMessage(accountsResult.reason, 'Unable to load voting accounts.'),
-      )
+      const failure =
+        tboAccountsResult.status === 'rejected'
+          ? tboAccountsResult.reason
+          : lineAccountsResult.status === 'rejected'
+            ? lineAccountsResult.reason
+            : new Error('Unable to load voting accounts.')
+      setLoadError(getFailureMessage(failure, 'Unable to load voting accounts.'))
     }
 
-    if (activityResult.status === 'fulfilled') {
-      setDailyActivity(activityResult.value)
-      setActivityLoadError('')
-    } else {
-      setActivityLoadError(getDailyActivityFailureMessage(activityResult.reason))
-    }
-
-    if (voteTotalsResult.status === 'fulfilled') {
-      setLeaderboardVoteTotals(voteTotalsResult.value)
-      setVoteTotalsLoadError('')
-    } else {
-      setVoteTotalsLoadError(
-        getFailureMessage(voteTotalsResult.reason, 'Unable to load vote totals.'),
-      )
-    }
     setLoading(false)
   }, [])
+
+  const refreshDailyActivity = useCallback(async () => {
+    const requestId = ++activityRequestIdRef.current
+    try {
+      const activity = await getDailyVotingAccountActivity()
+      if (!mountedRef.current || requestId !== activityRequestIdRef.current) return
+      setDailyActivity(activity)
+      setActivityLoadError('')
+    } catch (activityError: unknown) {
+      if (!mountedRef.current || requestId !== activityRequestIdRef.current) return
+      setActivityLoadError(getDailyActivityFailureMessage(activityError))
+    }
+  }, [])
+
+  const refreshVoteTotals = useCallback(async () => {
+    const requestId = ++voteTotalsRequestIdRef.current
+    try {
+      const totals = await getAllTimeLeaderboardVoteTotals()
+      if (!mountedRef.current || requestId !== voteTotalsRequestIdRef.current) return
+      setLeaderboardVoteTotals(totals)
+      setVoteTotalsLoadError('')
+    } catch (totalsError: unknown) {
+      if (!mountedRef.current || requestId !== voteTotalsRequestIdRef.current) return
+      setVoteTotalsLoadError(
+        getFailureMessage(totalsError, 'Unable to load vote totals.'),
+      )
+    }
+  }, [])
+
+  const refreshDashboardSummary = useCallback(async () => {
+    await Promise.all([refreshDailyActivity(), refreshVoteTotals()])
+  }, [refreshDailyActivity, refreshVoteTotals])
+
+  const refreshAfterAccountChange = useCallback(async () => {
+    if (accountQueryRef.current.page !== 1) {
+      setPage(1)
+      return
+    }
+    await refreshAccounts(1)
+  }, [refreshAccounts])
 
   const refreshDashboardAfterDailyReset = useCallback(async () => {
     try {
@@ -223,8 +348,10 @@ export default function DashboardPage() {
         )
       }
     }
-    if (mountedRef.current) await refreshAccounts()
-  }, [refreshAccounts])
+    if (mountedRef.current) {
+      await Promise.all([refreshAfterAccountChange(), refreshDashboardSummary()])
+    }
+  }, [refreshAfterAccountChange, refreshDashboardSummary])
 
   useEffect(() => {
     mountedRef.current = true
@@ -233,28 +360,56 @@ export default function DashboardPage() {
     })
 
     const unsubscribe = subscribeToDashboardVotingAccountChanges(
-      () => void refreshAccounts(),
+      () => {
+        void refreshAfterAccountChange()
+        void refreshDashboardSummary()
+      },
       (status, error) => {
         if (!mountedRef.current) return
         setRealtimeError(
           status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
         )
-        if (status === 'reconnected') void refreshAccounts()
+        if (status === 'reconnected') {
+          void refreshAfterAccountChange()
+          void refreshDashboardSummary()
+        }
       },
     )
     const stopDailyRefresh = scheduleDailyLineVoteRefresh(refreshDashboardAfterDailyReset)
     const stopActivityRefresh = scheduleDailyVotingActivityRefresh(() => {
-      void refreshAccounts()
+      void refreshDailyActivity()
     })
 
     return () => {
       mountedRef.current = false
       requestIdRef.current += 1
+      activityRequestIdRef.current += 1
+      voteTotalsRequestIdRef.current += 1
       unsubscribe()
       stopDailyRefresh()
       stopActivityRefresh()
     }
-  }, [refreshAccounts, refreshDashboardAfterDailyReset])
+  }, [
+    refreshAfterAccountChange,
+    refreshDailyActivity,
+    refreshDashboardAfterDailyReset,
+    refreshDashboardSummary,
+  ])
+
+  useEffect(() => {
+    if (!accountQueryEffectInitializedRef.current) {
+      accountQueryEffectInitializedRef.current = true
+      return
+    }
+    void refreshAccounts()
+  }, [
+    isMobileViewport,
+    settledLineSearchTerm,
+    page,
+    pageSize,
+    refreshAccounts,
+    settledTboSearchTerm,
+  ])
 
   useEffect(() => {
     let active = true
@@ -296,34 +451,17 @@ export default function DashboardPage() {
     )
   }, [profileId, profileUsername])
 
-  const tboAccounts = accounts.filter(
-    (account) => account.platform === 'tbo' && !account.vote_completed,
-  )
-  const lineAccounts = accounts.filter(
-    (account) => account.platform === 'line' && !account.vote_completed,
-  )
-  const availableTboAccountCount = tboAccounts.filter(
-    (account) => account.review_status === 'active',
-  ).length
-  const availableLineAccountCount = lineAccounts.filter(
-    (account) => account.review_status === 'active',
-  ).length
-  const tboSearchTerm = isMobileViewport ? mobileSearchTerm : tboEmailSearch
-  const lineSearchTerm = isMobileViewport ? mobileSearchTerm : lineEmailSearch
-  const filteredTboAccounts = filterAccountsByEmail(tboAccounts, tboSearchTerm)
-  const filteredLineAccounts = filterAccountsByEmail(lineAccounts, lineSearchTerm)
-  const maxPlatformRows = Math.max(
-    filteredTboAccounts.length,
-    filteredLineAccounts.length,
-  )
+  const tboAccounts = accounts.filter((account) => account.platform === 'tbo')
+  const lineAccounts = accounts.filter((account) => account.platform === 'line')
+  const availableTboAccountCount = availableAccountCounts.tbo
+  const availableLineAccountCount = availableAccountCounts.line
   const mobilePageRows =
-    mobileDashboardTab === 'line' ? filteredLineAccounts : filteredTboAccounts
+    mobileDashboardTab === 'line' ? filteredAccountCounts.line : filteredAccountCounts.tbo
   const paginationCount = isMobileViewport
     ? mobileDashboardTab === 'active'
       ? 0
-      : mobilePageRows.length
-    : maxPlatformRows
-  const pageSize = isMobileViewport ? 20 : rowsPerPage
+      : mobilePageRows
+    : Math.max(filteredAccountCounts.tbo, filteredAccountCounts.line)
   const totalPages = Math.max(1, Math.ceil(paginationCount / pageSize))
   const safePage = Math.min(page, totalPages)
   const pageStart = (safePage - 1) * pageSize
@@ -335,8 +473,8 @@ export default function DashboardPage() {
     { length: Math.min(totalPages, maxVisiblePages) },
     (_, index) => firstVisiblePage + index,
   )
-  const tboVisible = filteredTboAccounts.slice(pageStart, pageStart + pageSize)
-  const lineVisible = filteredLineAccounts.slice(pageStart, pageStart + pageSize)
+  const tboVisible = tboAccounts
+  const lineVisible = lineAccounts
   const rangeStart = paginationCount === 0 ? 0 : pageStart + 1
   const rangeEnd = Math.min(pageStart + pageSize, paginationCount)
   const activeMemberCount = activeMembers.filter((member) =>
@@ -362,9 +500,11 @@ export default function DashboardPage() {
 
     try {
       await markVoteCompleted(id)
-      await refreshAccounts()
+      await refreshAfterAccountChange()
+      await refreshDashboardSummary()
     } catch (voteFailure: unknown) {
-      await refreshAccounts()
+      await refreshAfterAccountChange()
+      await refreshDashboardSummary()
       setActionError(
         voteFailure instanceof Error
           ? voteFailure.message
@@ -384,10 +524,10 @@ export default function DashboardPage() {
     try {
       await removeVotingAccount(id, reason)
       setAccounts((current) => current.filter((entry) => entry.id !== id))
-      await refreshAccounts()
+      await refreshAfterAccountChange()
       return true
     } catch (removeFailure: unknown) {
-      await refreshAccounts()
+      await refreshAfterAccountChange()
       setActionError(
         removeFailure instanceof Error
           ? removeFailure.message
@@ -524,10 +664,12 @@ export default function DashboardPage() {
                   onClick={() => {
                     setMobileDashboardTab('tbo')
                     setMobileSearchTerm('')
+                    setSettledTboSearchTerm('')
+                    setSettledLineSearchTerm('')
                     setPage(1)
                   }}
                 >
-                  TBO ({tboAccounts.length})
+                  TBO ({accountCounts.tbo})
                 </button>
                 <button
                   type="button"
@@ -535,10 +677,12 @@ export default function DashboardPage() {
                   onClick={() => {
                     setMobileDashboardTab('line')
                     setMobileSearchTerm('')
+                    setSettledTboSearchTerm('')
+                    setSettledLineSearchTerm('')
                     setPage(1)
                   }}
                 >
-                  LINE ({lineAccounts.length})
+                  LINE ({accountCounts.line})
                 </button>
                 <button
                   type="button"
@@ -546,6 +690,8 @@ export default function DashboardPage() {
                   onClick={() => {
                     setMobileDashboardTab('active')
                     setMobileSearchTerm('')
+                    setSettledTboSearchTerm('')
+                    setSettledLineSearchTerm('')
                     setPage(1)
                   }}
                 >
@@ -582,7 +728,6 @@ export default function DashboardPage() {
                     value={mobileSearchTerm}
                     onChange={(event) => {
                       setMobileSearchTerm(event.currentTarget.value)
-                      setPage(1)
                     }}
                   />
                 </label>
@@ -615,7 +760,7 @@ export default function DashboardPage() {
                   <div className="account-lists">
                     <AccountVoteList
                       title={t('TBO Gmail')}
-                      totalCount={tboAccounts.length}
+                      totalCount={accountCounts.tbo}
                       platform="tbo"
                       accounts={tboVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
@@ -625,7 +770,6 @@ export default function DashboardPage() {
                           ? undefined
                           : (value) => {
                               setTboEmailSearch(value)
-                              setPage(1)
                             }
                       }
                       emptyMessage={
@@ -639,7 +783,7 @@ export default function DashboardPage() {
                     />
                     <AccountVoteList
                       title={t('LINE Gmail')}
-                      totalCount={lineAccounts.length}
+                      totalCount={accountCounts.line}
                       platform="line"
                       accounts={lineVisible}
                       emailCharacterLimit={isMobileViewport ? 20 : undefined}
@@ -649,7 +793,6 @@ export default function DashboardPage() {
                           ? undefined
                           : (value) => {
                               setLineEmailSearch(value)
-                              setPage(1)
                             }
                       }
                       emptyMessage={

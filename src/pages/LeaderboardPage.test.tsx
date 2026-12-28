@@ -6,12 +6,13 @@ import {
   listLeaderboardVoteBaselines,
   listLeaderboardSubmissions,
   listLeaderboardVoteActivity,
+  type LeaderboardTable,
   type LeaderboardVoteActivity,
 } from '../services/leaderboard'
 import LeaderboardPage from './LeaderboardPage'
 
 const realtimeHarness = vi.hoisted(() => ({
-  onChange: null as (() => void) | null,
+  onChange: null as ((tables: readonly LeaderboardTable[]) => void) | null,
   onStatusChange: null as
     | ((status: 'connected' | 'reconnected' | 'disconnected', error?: Error) => void)
     | null,
@@ -28,7 +29,7 @@ vi.mock('../services/leaderboard', () => ({
   listLeaderboardVoteActivity: vi.fn(),
   subscribeToLeaderboardChanges: vi.fn(
     (
-      onChange: () => void,
+      onChange: (tables: readonly LeaderboardTable[]) => void,
       onStatusChange: (
         status: 'connected' | 'reconnected' | 'disconnected',
         error?: Error,
@@ -52,14 +53,12 @@ describe('LeaderboardPage', () => {
     vi.mocked(listLeaderboardVoteActivity).mockResolvedValue([])
     vi.mocked(listLeaderboardSubmissions).mockResolvedValue([
       {
-        account_id: 'submission-1',
         member_id: 'member-1',
         member_name: 'first_member',
         submitted_at: submittedAt,
         platform: 'tbo',
       },
       {
-        account_id: 'submission-2',
         member_id: 'member-1',
         member_name: 'first_member',
         submitted_at: submittedAt,
@@ -235,7 +234,7 @@ describe('LeaderboardPage', () => {
     expect(screen.getByText('0 votes')).toBeInTheDocument()
 
     await act(async () => {
-      realtimeHarness.onChange?.()
+      realtimeHarness.onChange?.(['voting_account_vote_history'])
     })
 
     expect(await screen.findByText('1 vote')).toBeInTheDocument()

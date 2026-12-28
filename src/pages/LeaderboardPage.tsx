@@ -28,6 +28,7 @@ import type {
 } from '../services/leaderboard'
 import {
   aggregateLeaderboard,
+  getLeaderboardDateRange,
   getLeaderboardMetricValue,
   type LeaderboardMetric,
   type LeaderboardPeriod,
@@ -101,47 +102,97 @@ export default function LeaderboardPage() {
   const [error, setError] = useState('')
   const [realtimeError, setRealtimeError] = useState('')
   const mountedRef = useRef(false)
-  const requestIdRef = useRef(0)
+  const activityRequestIdRef = useRef(0)
+  const voteBaselineRequestIdRef = useRef(0)
+  const submissionBaselineRequestIdRef = useRef(0)
+  const periodRef = useRef(period)
 
-  const refreshLeaderboard = useCallback(async () => {
-    const requestId = ++requestIdRef.current
+  const refreshActivity = useCallback(async (selectedPeriod: LeaderboardPeriod) => {
+    const requestId = ++activityRequestIdRef.current
     try {
-      const [voteResult, submissionResult, baselineResult, submissionBaselineResult] =
-        await Promise.all([
-          listLeaderboardVoteActivity(),
-          listLeaderboardSubmissions(),
-          listLeaderboardVoteBaselines(),
-          listLeaderboardSubmissionBaselines(),
-        ])
-      if (mountedRef.current && requestId === requestIdRef.current) {
+      const dateRange = getLeaderboardDateRange(selectedPeriod)
+      const [voteResult, submissionResult] = await Promise.all([
+        listLeaderboardVoteActivity(dateRange),
+        listLeaderboardSubmissions(dateRange),
+      ])
+      if (mountedRef.current && requestId === activityRequestIdRef.current) {
         setVotes(voteResult)
         setSubmissions(submissionResult)
-        setVoteBaselines(baselineResult)
-        setSubmissionBaselines(submissionBaselineResult)
         setError('')
       }
     } catch (loadError: unknown) {
-      if (mountedRef.current && requestId === requestIdRef.current) {
+      if (mountedRef.current && requestId === activityRequestIdRef.current) {
         setError(
           loadError instanceof Error
             ? loadError.message
             : 'Unable to load leaderboard data.',
         )
       }
-    } finally {
-      if (mountedRef.current && requestId === requestIdRef.current) {
-        setLoading(false)
+    }
+  }, [])
+
+  const refreshVoteBaselines = useCallback(async () => {
+    const requestId = ++voteBaselineRequestIdRef.current
+    try {
+      const result = await listLeaderboardVoteBaselines()
+      if (mountedRef.current && requestId === voteBaselineRequestIdRef.current) {
+        setVoteBaselines(result)
+        setError('')
+      }
+    } catch (loadError: unknown) {
+      if (mountedRef.current && requestId === voteBaselineRequestIdRef.current) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Unable to load leaderboard data.',
+        )
+      }
+    }
+  }, [])
+
+  const refreshSubmissionBaselines = useCallback(async () => {
+    const requestId = ++submissionBaselineRequestIdRef.current
+    try {
+      const result = await listLeaderboardSubmissionBaselines()
+      if (mountedRef.current && requestId === submissionBaselineRequestIdRef.current) {
+        setSubmissionBaselines(result)
+        setError('')
+      }
+    } catch (loadError: unknown) {
+      if (mountedRef.current && requestId === submissionBaselineRequestIdRef.current) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Unable to load leaderboard data.',
+        )
       }
     }
   }, [])
 
   useEffect(() => {
     mountedRef.current = true
-    queueMicrotask(() => {
-      if (mountedRef.current) void refreshLeaderboard()
+    void Promise.all([
+      refreshActivity(periodRef.current),
+      refreshVoteBaselines(),
+      refreshSubmissionBaselines(),
+    ]).finally(() => {
+      if (mountedRef.current) setLoading(false)
     })
     const unsubscribe = subscribeToLeaderboardChanges(
-      () => void refreshLeaderboard(),
+      (changedTables) => {
+        if (
+          changedTables.includes('voting_account_vote_history') ||
+          changedTables.includes('voting_account_submission_history')
+        ) {
+          void refreshActivity(periodRef.current)
+        }
+        if (changedTables.includes('leaderboard_vote_baselines')) {
+          void refreshVoteBaselines()
+        }
+        if (changedTables.includes('leaderboard_submission_baselines')) {
+          void refreshSubmissionBaselines()
+        }
+      },
       (status: LeaderboardRealtimeStatus, connectionError) => {
         if (!mountedRef.current) return
         setRealtimeError(
@@ -149,15 +200,23 @@ export default function LeaderboardPage() {
             ? (connectionError?.message ?? 'Connection failed.')
             : '',
         )
-        if (status === 'reconnected') void refreshLeaderboard()
+        if (status === 'reconnected') {
+          void Promise.all([
+            refreshActivity(periodRef.current),
+            refreshVoteBaselines(),
+            refreshSubmissionBaselines(),
+          ])
+        }
       },
     )
     return () => {
       mountedRef.current = false
-      requestIdRef.current += 1
+      activityRequestIdRef.current += 1
+      voteBaselineRequestIdRef.current += 1
+      submissionBaselineRequestIdRef.current += 1
       unsubscribe()
     }
-  }, [refreshLeaderboard])
+  }, [refreshActivity, refreshSubmissionBaselines, refreshVoteBaselines])
 
   const rankedMembers = useMemo(
     () =>
@@ -345,7 +404,14 @@ export default function LeaderboardPage() {
                         const nextPeriod = periods.find(
                           (option) => option === event.target.value,
                         )
-                        if (nextPeriod) setPeriod(nextPeriod)
+                        if (nextPeriod && nextPeriod !== periodRef.current) {
+                          periodRef.current = nextPeriod
+                          setPeriod(nextPeriod)
+                          setLoading(true)
+                          void refreshActivity(nextPeriod).finally(() => {
+                            if (mountedRef.current) setLoading(false)
+                          })
+                        }
                       }}
                     >
                       {periods.map((option) => (

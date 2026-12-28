@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getDailyVotingAccountActivity,
   getVotingAccountSummary,
-  listRemovedVotingAccounts,
-  listVotingAccounts,
+  listRemovedVotingAccountsPage,
+  listVotingAccountsPage,
   refreshDailyLineVotes,
   scheduleDailyVotingActivityRefresh,
   scheduleDailyLineVoteRefresh,
@@ -21,9 +21,12 @@ const realtimeMock = vi.hoisted(() => ({
 const supabaseMock = vi.hoisted(() => ({
   eq: vi.fn(),
   from: vi.fn(),
+  ilike: vi.fn(),
   insert: vi.fn(),
   rpc: vi.fn(),
   select: vi.fn(),
+  order: vi.fn(),
+  range: vi.fn(),
 }))
 
 vi.mock('../lib/supabase', () => ({
@@ -73,7 +76,7 @@ describe('votingAccounts', () => {
     ])
   })
 
-  it('pages through all voting accounts without running the daily reset', async () => {
+  it('loads only the requested account page and accurate server-side counts', async () => {
     const account = {
       id: 'account',
       email: 'voter@example.com',
@@ -83,47 +86,112 @@ describe('votingAccounts', () => {
       notes: '',
       created_at: '2026-12-24T00:00:00.000Z',
     }
-    const query = {
+    const pageQuery = {
       select: vi.fn(),
+      eq: vi.fn(),
       order: vi.fn(),
-      range: vi.fn(),
+      range: vi.fn().mockResolvedValue({
+        data: [{ ...account, id: 'account-36' }],
+        count: 46,
+        error: null,
+      }),
     }
-    query.select.mockReturnValue(query)
-    query.order.mockReturnValue(query)
-    query.range
-      .mockResolvedValueOnce({
-        data: Array.from({ length: 500 }, (_, index) => ({
-          ...account,
-          id: `account-${index}`,
-        })),
-        error: null,
-      })
-      .mockResolvedValueOnce({
-        data: Array.from({ length: 500 }, (_, index) => ({
-          ...account,
-          id: `account-${index + 500}`,
-        })),
-        error: null,
-      })
-      .mockResolvedValueOnce({
-        data: [{ ...account, id: 'account-1000' }],
-        error: null,
-      })
-    supabaseMock.from.mockReturnValue(query)
+    pageQuery.select.mockReturnValue(pageQuery)
+    pageQuery.eq.mockReturnValue(pageQuery)
+    pageQuery.order.mockReturnValue(pageQuery)
 
-    const accounts = await listVotingAccounts()
+    const availableCountQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+    }
+    availableCountQuery.select.mockReturnValue(availableCountQuery)
+    availableCountQuery.eq
+      .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(availableCountQuery)
+      .mockResolvedValue({ count: 17, error: null })
+    supabaseMock.from
+      .mockReturnValueOnce(pageQuery)
+      .mockReturnValueOnce(availableCountQuery)
+
+    const result = await listVotingAccountsPage({
+      platform: 'tbo',
+      page: 2,
+      pageSize: 35,
+    })
 
     expect(supabaseMock.rpc).not.toHaveBeenCalled()
     expect(supabaseMock.from).toHaveBeenCalledWith('voting_accounts')
-    expect(query.select).toHaveBeenCalledWith(
+    expect(pageQuery.select).toHaveBeenCalledWith(
       'id, email, platform, review_status, vote_completed',
+      { count: 'exact' },
     )
-    expect(accounts).toHaveLength(1001)
-    expect(query.order).toHaveBeenCalledWith('created_at', { ascending: false })
-    expect(query.order).toHaveBeenCalledWith('id', { ascending: false })
-    expect(query.range).toHaveBeenNthCalledWith(1, 0, 499)
-    expect(query.range).toHaveBeenNthCalledWith(2, 500, 999)
-    expect(query.range).toHaveBeenNthCalledWith(3, 1000, 1499)
+    expect(pageQuery.eq).toHaveBeenCalledWith('platform', 'tbo')
+    expect(pageQuery.eq).toHaveBeenCalledWith('vote_completed', false)
+    expect(pageQuery.order).toHaveBeenCalledWith('created_at', { ascending: false })
+    expect(pageQuery.order).toHaveBeenCalledWith('id', { ascending: false })
+    expect(pageQuery.range).toHaveBeenCalledWith(35, 69)
+    expect(result).toEqual({
+      accounts: [{ ...account, id: 'account-36' }],
+      totalCount: 46,
+      accountCount: 46,
+      availableCount: 17,
+    })
+  })
+
+  it('filters accounts by email on the server and returns zero-result pages', async () => {
+    const pageQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      order: vi.fn(),
+      ilike: vi.fn(),
+      range: vi.fn().mockResolvedValue({ data: [], count: 0, error: null }),
+    }
+    pageQuery.select.mockReturnValue(pageQuery)
+    pageQuery.eq.mockReturnValue(pageQuery)
+    pageQuery.order.mockReturnValue(pageQuery)
+    pageQuery.ilike.mockReturnValue(pageQuery)
+
+    const makeCountQuery = (
+      result: { count: number; error: null },
+      filterCount: number,
+    ) => {
+      const query = { select: vi.fn(), eq: vi.fn() }
+      query.select.mockReturnValue(query)
+      for (let index = 1; index < filterCount; index += 1) {
+        query.eq.mockReturnValueOnce(query)
+      }
+      query.eq.mockResolvedValue(result)
+      return query
+    }
+    const availableCountQuery = makeCountQuery({ count: 0, error: null }, 3)
+    const accountCountQuery = makeCountQuery({ count: 8, error: null }, 2)
+    supabaseMock.from
+      .mockReturnValueOnce(pageQuery)
+      .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(accountCountQuery)
+
+    await expect(
+      listVotingAccountsPage({
+        platform: 'line',
+        page: 1,
+        pageSize: 20,
+        searchTerm: 'mail_%',
+      }),
+    ).resolves.toEqual({
+      accounts: [],
+      totalCount: 0,
+      accountCount: 8,
+      availableCount: 0,
+    })
+    expect(pageQuery.ilike).toHaveBeenCalledWith('email', '%mail\\_\\%%')
+    expect(pageQuery.range).toHaveBeenCalledWith(0, 19)
+  })
+
+  it('rejects invalid account pagination instead of issuing an unbounded query', async () => {
+    await expect(
+      listVotingAccountsPage({ platform: 'tbo', page: 0, pageSize: 20 }),
+    ).rejects.toThrow('Voting account page must be a positive integer.')
+    expect(supabaseMock.from).not.toHaveBeenCalled()
   })
 
   it('runs the daily LINE reset only when explicitly requested', async () => {
@@ -301,7 +369,7 @@ describe('votingAccounts', () => {
     })
   })
 
-  it('loads all removed account history newest-first in pages', async () => {
+  it('loads only the requested removed-account history page newest-first', async () => {
     const removal = {
       id: 'removal-1',
       account_id: 'account-1',
@@ -318,24 +386,19 @@ describe('votingAccounts', () => {
     }
     query.select.mockReturnValue(query)
     query.order.mockReturnValue(query)
-    query.range
-      .mockResolvedValueOnce({
-        data: Array.from({ length: 500 }, (_, index) => ({
-          ...removal,
-          id: `removal-${index}`,
-        })),
-        error: null,
-      })
-      .mockResolvedValueOnce({ data: [removal], error: null })
+    query.range.mockResolvedValue({
+      data: [removal],
+      count: 501,
+      error: null,
+    })
     supabaseMock.from.mockReturnValue(query)
 
-    const result = await listRemovedVotingAccounts()
-    expect(result).toHaveLength(501)
+    const result = await listRemovedVotingAccountsPage(2)
+    expect(result).toEqual({ removals: [removal], totalCount: 501 })
     expect(supabaseMock.from).toHaveBeenCalledWith('voting_account_removal_history')
     expect(query.order).toHaveBeenCalledWith('removed_at', { ascending: false })
     expect(query.order).toHaveBeenCalledWith('id', { ascending: false })
-    expect(query.range).toHaveBeenNthCalledWith(1, 0, 499)
-    expect(query.range).toHaveBeenNthCalledWith(2, 500, 999)
+    expect(query.range).toHaveBeenCalledWith(50, 99)
   })
 
   it('schedules the LINE vote reset at 1 a.m. Manila time', () => {

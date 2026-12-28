@@ -21,6 +21,25 @@ export interface LeaderboardVoteTotals {
   line: number
 }
 
+export function getLeaderboardDateRange(
+  period: LeaderboardPeriod,
+  now = new Date(),
+): { start: string; end: string } | undefined {
+  if (period === 'All Time') return undefined
+
+  const start = new Date(now)
+  if (period === 'This Month') {
+    start.setDate(1)
+    start.setHours(0, 0, 0, 0)
+  } else {
+    start.setHours(0, 0, 0, 0)
+    const daysSinceMonday = (start.getDay() + 6) % 7
+    start.setDate(start.getDate() - daysSinceMonday)
+  }
+
+  return { start: start.toISOString(), end: now.toISOString() }
+}
+
 export function getLeaderboardVoteBaselineTotals(
   baselines: LeaderboardVoteBaseline[],
 ): LeaderboardVoteTotals {
