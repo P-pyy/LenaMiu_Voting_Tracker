@@ -193,9 +193,7 @@ export async function listLeaderboardVotes({
   }
   if (platform !== 'all') query = query.eq('platform', platform)
   if (dateRange) {
-    query = query
-      .gte('completed_at', dateRange.start)
-      .lt('completed_at', dateRange.end)
+    query = query.gte('completed_at', dateRange.start).lt('completed_at', dateRange.end)
   }
 
   const hasFilters = Boolean(normalizedSearch || date || platform !== 'all')

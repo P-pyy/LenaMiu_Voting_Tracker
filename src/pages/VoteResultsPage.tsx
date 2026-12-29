@@ -139,7 +139,7 @@ export default function VoteResultsPage() {
   }, [t])
 
   useEffect(() => {
-    void loadResults()
+    void Promise.resolve().then(() => loadResults())
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') void loadResults()
     }, 5 * 60_000)

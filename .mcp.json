@@ -3,9 +3,7 @@
     "google-stitch": {
       "type": "stdio",
       "command": "node",
-      "args": [
-        "scripts/stitch-mcp.mjs"
-      ],
+      "args": ["scripts/stitch-mcp.mjs"],
       "tools": ["*"],
       "env": {
         "GOOGLE_CLOUD_PROJECT": "daymark-510613"
