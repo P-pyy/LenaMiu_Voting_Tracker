@@ -360,4 +360,52 @@ describe('DashboardSidebar admin access', () => {
       await screen.findByRole('heading', { name: 'Email Generator' }),
     ).toBeInTheDocument()
   })
+
+  it('uses the original dashboard sidebar on the Email Generator page', () => {
+    const auth: AuthContextValue = {
+      session: adminSession,
+      profile: {
+        id: 'admin-1',
+        x_username: 'party_admin',
+        display_name: 'Admin',
+        gumberbear_answer: '',
+        role: 'admin',
+        is_approved: true,
+      },
+      loading: false,
+      configured: true,
+      error: '',
+      profileRealtimeError: '',
+      signIn: vi.fn<AuthContextValue['signIn']>().mockResolvedValue(undefined),
+      signOut: vi.fn<AuthContextValue['signOut']>().mockResolvedValue(undefined),
+    }
+
+    render(
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={['/dashboard/admin/bulk-inbox-generator']}>
+          <DashboardSidebar />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+
+    const navigation = screen.getByRole('navigation', { name: 'Dashboard navigation' })
+    expect(
+      screen.getByRole('button', { name: 'Translation language' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'LenaMiu Partylist' })).toHaveAttribute(
+      'src',
+      '/images/mascots/LenaMiu_Partylist_logo.png',
+    )
+    expect(screen.getByRole('img', { name: 'LUMI mascot' })).toHaveAttribute(
+      'src',
+      '/images/mascots/lumi-main.png',
+    )
+    expect(
+      within(navigation).queryByRole('button', { name: 'Voting History' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(navigation).getByRole('button', { name: 'Submit Accounts' }),
+    ).toBeInTheDocument()
+    expect(document.querySelector('.email-generator-sidebar')).toBeNull()
+  })
 })

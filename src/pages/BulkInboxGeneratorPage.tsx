@@ -348,7 +348,7 @@ export default function BulkInboxGeneratorPage() {
 
   return (
     <main className="dashboard-shell bulk-inbox-shell">
-      <DashboardSidebar variant="email-generator" />
+      <DashboardSidebar />
       <section className="dashboard-main bulk-inbox-main">
         <header className="admin-header bulk-inbox-header">
           <div className="admin-brand">

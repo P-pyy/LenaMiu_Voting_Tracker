@@ -9,22 +9,17 @@ import {
   Trophy,
   X,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/useAuth'
 import { useLanguage } from '../../contexts/LanguageContext'
 import LanguageSelector from '../shared/LanguageSelector'
 
-interface DashboardSidebarProps {
-  variant?: 'default' | 'email-generator'
-}
-
-export default function DashboardSidebar({ variant = 'default' }: DashboardSidebarProps) {
+export default function DashboardSidebar() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const { profile, profileRealtimeError, signOut } = useAuth()
-  const isEmailGeneratorVariant = variant === 'email-generator'
   const [open, setOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const isAdmin =
@@ -88,29 +83,11 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
       })
   }
 
-  const sidebarIcon = (asset: string, fallback: ReactNode) =>
-    isEmailGeneratorVariant ? (
-      <img
-        className="sidebar-design-icon"
-        src={`/images/email-generator/${asset}.svg`}
-        alt=""
-      />
-    ) : (
-      fallback
-    )
-
   return (
     <>
       <header className="dashboard-mobile-header">
         <div className="dashboard-mobile-member">
-          <img
-            src={
-              isEmailGeneratorVariant
-                ? '/images/email-generator/lumi-tea-mascot.png'
-                : '/images/mascots/lumi-main.png'
-            }
-            alt=""
-          />
+          <img src="/images/mascots/lumi-main.png" alt="" />
           <div>
             <strong>
               {profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`}
@@ -118,7 +95,7 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
             <span>{profile?.role === 'admin' ? t('Admin') : t('Member')}</span>
           </div>
         </div>
-        {!isAdmin && !isEmailGeneratorVariant && (
+        {!isAdmin && (
           <button
             className={
               isAccountSubmission
@@ -160,45 +137,25 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
         {open ? <X size={20} /> : <Menu size={20} />}
       </button>
 
-      <aside
-        className={[
-          'dashboard-sidebar',
-          open && 'is-open',
-          isEmailGeneratorVariant && 'email-generator-sidebar',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      >
+      <aside className={open ? 'dashboard-sidebar is-open' : 'dashboard-sidebar'}>
         <button className="sidebar-brand" type="button" onClick={goDashboard}>
           <img
-            src={
-              isEmailGeneratorVariant
-                ? '/images/email-generator/partylist-logo.png'
-                : '/images/mascots/LenaMiu_Partylist_logo.png'
-            }
+            src="/images/mascots/LenaMiu_Partylist_logo.png"
             alt={t('LenaMiu Partylist')}
           />
         </button>
-        {!isEmailGeneratorVariant && (
-          <div className="sidebar-language-selector">
-            <LanguageSelector />
-          </div>
-        )}
+        <div className="sidebar-language-selector">
+          <LanguageSelector />
+        </div>
 
         <div className="sidebar-member">
           <img
             className="sidebar-mascot"
-            src={
-              isEmailGeneratorVariant
-                ? '/images/email-generator/lumi-tea-mascot.png'
-                : '/images/mascots/lumi-main.png'
-            }
+            src="/images/mascots/lumi-main.png"
             alt={t('LUMI mascot')}
           />
           <strong>
-            {isEmailGeneratorVariant && profile?.x_username
-              ? `@${profile.x_username}`
-              : (profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`)}
+            {profile?.display_name ?? `@${profile?.x_username ?? 'Member'}`}
           </strong>
           <span>{profile?.role === 'admin' ? t('Admin') : t('Team member')}</span>
         </div>
@@ -212,20 +169,17 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
             aria-current={isAdminArea || isHistory ? undefined : 'page'}
             onClick={goDashboard}
           >
-            {sidebarIcon(
-              'nav-dashboard',
-              <LayoutDashboard size={18} aria-hidden="true" />,
-            )}
+            <LayoutDashboard size={18} aria-hidden="true" />
             <span>{t('Dashboard')}</span>
           </button>
-          {!isAdmin && !isEmailGeneratorVariant && (
+          {!isAdmin && profile?.role !== 'admin' && (
             <button
               className={isHistory ? 'sidebar-link is-active' : 'sidebar-link'}
               type="button"
               aria-current={isHistory ? 'page' : undefined}
               onClick={goHistory}
             >
-              {sidebarIcon('nav-dashboard', <History size={18} aria-hidden="true" />)}
+              <History size={18} aria-hidden="true" />
               <span>{t('Voting History')}</span>
             </button>
           )}
@@ -235,7 +189,7 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
             aria-current={isResults ? 'page' : undefined}
             onClick={goResults}
           >
-            {sidebarIcon('nav-results', <BarChart3 size={18} aria-hidden="true" />)}
+            <BarChart3 size={18} aria-hidden="true" />
             <span>{t('View Results')}</span>
           </button>
           <button
@@ -244,20 +198,17 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
             aria-current={isLeaderboard ? 'page' : undefined}
             onClick={goLeaderboard}
           >
-            {sidebarIcon('nav-leaderboard', <Trophy size={18} aria-hidden="true" />)}
+            <Trophy size={18} aria-hidden="true" />
             <span>{t('Leaderboard')}</span>
           </button>
-          {!isAdmin && !isEmailGeneratorVariant && (
+          {!isAdmin && (
             <button
               className={isAccountSubmission ? 'sidebar-link is-active' : 'sidebar-link'}
               type="button"
               aria-current={isAccountSubmission ? 'page' : undefined}
               onClick={goAccountSubmission}
             >
-              {sidebarIcon(
-                'nav-email-generator',
-                <MailPlus size={18} aria-hidden="true" />,
-              )}
+              <MailPlus size={18} aria-hidden="true" />
               <span>{t('Submit Accounts')}</span>
             </button>
           )}
@@ -267,7 +218,7 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
             aria-current={isAdmin ? 'page' : undefined}
             onClick={goAdmin}
           >
-            {sidebarIcon('nav-admin', <ShieldCheck size={18} aria-hidden="true" />)}
+            <ShieldCheck size={18} aria-hidden="true" />
             <span>{t('Admin')}</span>
           </button>
           {profile?.role === 'admin' && (isAdminPanel || isBulkInboxGenerator) && (
@@ -277,10 +228,7 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
               aria-current={isBulkInboxGenerator ? 'page' : undefined}
               onClick={goBulkInboxGenerator}
             >
-              {sidebarIcon(
-                'nav-email-generator',
-                <MailPlus size={18} aria-hidden="true" />,
-              )}
+              <MailPlus size={18} aria-hidden="true" />
               <span>{t('Email Generator')}</span>
             </button>
           )}
@@ -290,7 +238,7 @@ export default function DashboardSidebar({ variant = 'default' }: DashboardSideb
           type="button"
           onClick={signOutAndRedirect}
         >
-          {sidebarIcon('logout', <LogOut size={18} aria-hidden="true" />)}
+          <LogOut size={18} aria-hidden="true" />
           <span>{t('Logout')}</span>
         </button>
         {logoutError && (
