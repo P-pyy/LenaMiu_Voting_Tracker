@@ -95,7 +95,7 @@ export default function DashboardSidebar() {
             <span>{profile?.role === 'admin' ? t('Admin') : t('Member')}</span>
           </div>
         </div>
-        {!isAdmin && (
+        {!isAdmin && !isResults && !isLeaderboard && (
           <button
             className={
               isAccountSubmission

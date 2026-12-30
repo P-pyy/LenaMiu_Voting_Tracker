@@ -42,12 +42,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Search LINE email...': 'ค้นหาอีเมล LINE...',
     'No email addresses match your search.': 'ไม่พบอีเมลที่ตรงกับการค้นหา',
     'Loading voting accounts…': 'กำลังโหลดบัญชีสำหรับโหวต…',
-    'Live updates unavailable: {error}': 'การอัปเดตสดใช้งานไม่ได้: {error}',
     'Some dashboard totals could not be loaded.': 'ไม่สามารถโหลดสรุปข้อมูลแดชบอร์ดบางส่วนได้',
-    'Live account updates are temporarily unavailable.':
-      'การอัปเดตบัญชีแบบเรียลไทม์ไม่พร้อมใช้งานชั่วคราว',
-    'Live online-member updates are temporarily unavailable.':
-      'การอัปเดตสมาชิกออนไลน์แบบเรียลไทม์ไม่พร้อมใช้งานชั่วคราว',
     'The account update could not be completed.': 'ไม่สามารถอัปเดตบัญชีได้',
     'Showing {start}–{end} of {count} records': 'แสดง {start}–{end} จาก {count} รายการ',
     'Rows:': 'แถว:',
@@ -193,6 +188,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Create inboxes': 'สร้างกล่องจดหมาย',
     Count: 'จำนวน',
     Domain: 'โดเมน',
+    Random: 'สุ่ม',
+    'Random domain': 'โดเมนแบบสุ่ม',
     Username: 'ชื่อผู้ใช้',
     'Creating…': 'กำลังสร้าง…',
     Create: 'สร้าง',
@@ -271,7 +268,6 @@ const translations: Record<AppLanguage, Record<string, string>> = {
       'กรอกอีเมลที่ถูกต้อง โดยคั่นด้วยจุลภาค อัฒภาค เว้นวรรค หรือขึ้นบรรทัดใหม่',
     'Remove duplicate email addresses from your submission.': 'ลบที่อยู่อีเมลที่ซ้ำออกจากรายการ',
     'Unable to load live results.': 'ไม่สามารถโหลดผลคะแนนสดได้',
-    'Loading leaderboard…': 'กำลังโหลดตารางอันดับ…',
     'No votes or account submissions are available for this period yet.':
       'ยังไม่มีข้อมูลการโหวตหรือการส่งบัญชีในช่วงเวลานี้',
     'Rank {rank}: {name}, {score} {unit}': 'อันดับ {rank}: {name}, {score} {unit}',
@@ -299,10 +295,6 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Results overview': 'ภาพรวมผลคะแนน',
     'Category results': 'ผลคะแนนตามหมวดหมู่',
     'Combined Total': 'คะแนนรวม',
-    'Live history updates are unavailable: {error}':
-      'การอัปเดตประวัติแบบเรียลไทม์ใช้งานไม่ได้: {error}',
-    'Live profile updates are unavailable: {error}':
-      'การอัปเดตโปรไฟล์แบบเรียลไทม์ใช้งานไม่ได้: {error}',
     'Member profile unavailable': 'ไม่พบโปรไฟล์สมาชิก',
     'Team profile unavailable': 'ไม่พบโปรไฟล์ทีม',
     'Voter account awaiting approval': 'บัญชีผู้โหวตกำลังรออนุมัติ',
@@ -366,10 +358,6 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Replace this voter security code': 'เปลี่ยนรหัสความปลอดภัยของผู้โหวตนี้',
     'Unable to replace this voter security code.':
       'ไม่สามารถเปลี่ยนรหัสความปลอดภัยของผู้โหวตนี้ได้',
-    'Live registration updates are unavailable: {error}':
-      'การอัปเดตการลงทะเบียนแบบเรียลไทม์ใช้งานไม่ได้: {error}',
-    'Live voter-account updates are unavailable: {error}':
-      'การอัปเดตบัญชีผู้โหวตแบบเรียลไทม์ใช้งานไม่ได้: {error}',
     'Search vote history by member': 'ค้นหาประวัติการโหวตตามสมาชิก',
     'Removed account history': 'ประวัติบัญชีที่ถูกลบ',
     'Unable to load OpenInbox inboxes.': 'ไม่สามารถโหลดกล่องจดหมาย OpenInbox ได้',
@@ -418,13 +406,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'No email addresses match your search.':
       'Không có địa chỉ email phù hợp với tìm kiếm.',
     'Loading voting accounts…': 'Đang tải tài khoản bình chọn…',
-    'Live updates unavailable: {error}': 'Không thể cập nhật trực tiếp: {error}',
     'Some dashboard totals could not be loaded.':
       'Không thể tải một số số liệu tổng quan.',
-    'Live account updates are temporarily unavailable.':
-      'Cập nhật tài khoản trực tiếp tạm thời không khả dụng.',
-    'Live online-member updates are temporarily unavailable.':
-      'Cập nhật thành viên trực tuyến tạm thời không khả dụng.',
     'The account update could not be completed.':
       'Không thể hoàn tất cập nhật tài khoản.',
     'Showing {start}–{end} of {count} records':
@@ -575,6 +558,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Create inboxes': 'Tạo hộp thư',
     Count: 'Số lượng',
     Domain: 'Tên miền',
+    Random: 'Ngẫu nhiên',
+    'Random domain': 'Tên miền ngẫu nhiên',
     Username: 'Tên người dùng',
     'Creating…': 'Đang tạo…',
     Create: 'Tạo',
@@ -629,11 +614,7 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Search LINE email...': '搜索 LINE 邮箱…',
     'No email addresses match your search.': '没有匹配的邮箱地址。',
     'Loading voting accounts…': '正在加载投票账号…',
-    'Live updates unavailable: {error}': '实时更新不可用：{error}',
     'Some dashboard totals could not be loaded.': '部分仪表板统计数据无法加载。',
-    'Live account updates are temporarily unavailable.': '账户实时更新暂时不可用。',
-    'Live online-member updates are temporarily unavailable.':
-      '在线成员实时更新暂时不可用。',
     'The account update could not be completed.': '无法完成账户更新。',
     'Showing {start}–{end} of {count} records': '显示第 {start}–{end} 条，共 {count} 条',
     'Rows:': '行数：',
@@ -779,6 +760,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Create inboxes': '创建收件箱',
     Count: '数量',
     Domain: '域名',
+    Random: '随机',
+    'Random domain': '随机域名',
     Username: '用户名',
     'Creating…': '正在创建…',
     Create: '创建',
@@ -851,10 +834,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     'LUMI, the LenaMiu partylist mascot': 'LUMI มาสคอตของพรรค LenaMiu',
     'Leaderboard rankings': 'อันดับสมาชิก',
     'Leaderboard rankings by {metric}': 'อันดับสมาชิกตาม {metric}',
-    'Live account request updates failed.': 'การอัปเดตคำขอบัญชีแบบเรียลไทม์ล้มเหลว',
-    'Live leaderboard updates are unavailable: {error}':
-      'การอัปเดตตารางอันดับแบบเรียลไทม์ไม่พร้อมใช้งาน: {error}',
-    'Live updates are unavailable.': 'การอัปเดตแบบเรียลไทม์ไม่พร้อมใช้งาน',
     'Loading removed account history…': 'กำลังโหลดประวัติบัญชีที่ถูกลบ…',
     'Loading vote history…': 'กำลังโหลดประวัติการโหวต…',
     'Member rankings for {period} by {metric}': 'อันดับสมาชิกช่วง {period} ตาม {metric}',
@@ -991,20 +970,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     'Leaderboard rankings by {metric}': 'Xếp hạng thành viên theo {metric}',
     'LenaMiu Partylist': 'Đảng LenaMiu',
     'LenaMiu Partylist home': 'Trang chủ Đảng LenaMiu',
-    'Live account request updates failed.':
-      'Không thể cập nhật yêu cầu tài khoản trực tiếp.',
-    'Live history updates are unavailable: {error}':
-      'Cập nhật lịch sử trực tiếp không khả dụng: {error}',
-    'Live leaderboard updates are unavailable: {error}':
-      'Cập nhật bảng xếp hạng trực tiếp không khả dụng: {error}',
-    'Live profile updates are unavailable: {error}':
-      'Cập nhật hồ sơ trực tiếp không khả dụng: {error}',
-    'Live registration updates are unavailable: {error}':
-      'Cập nhật đăng ký trực tiếp không khả dụng: {error}',
-    'Live updates are unavailable.': 'Cập nhật trực tiếp không khả dụng.',
-    'Live voter-account updates are unavailable: {error}':
-      'Cập nhật tài khoản người bình chọn trực tiếp không khả dụng: {error}',
-    'Loading leaderboard…': 'Đang tải bảng xếp hạng…',
     'Loading pending submissions…': 'Đang tải các mục đang chờ…',
     'Loading removed account history…': 'Đang tải lịch sử tài khoản đã xóa…',
     'Loading vote history…': 'Đang tải lịch sử bình chọn…',
@@ -1225,15 +1190,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     'Leaderboard rankings by {metric}': '按{metric}排列的成员榜单',
     'LenaMiu Partylist': 'LenaMiu 党派',
     'LenaMiu Partylist home': 'LenaMiu 党派主页',
-    'Live account request updates failed.': '实时账号请求更新失败。',
-    'Live history updates are unavailable: {error}': '实时历史更新不可用：{error}',
-    'Live leaderboard updates are unavailable: {error}': '实时排行榜更新不可用：{error}',
-    'Live profile updates are unavailable: {error}': '实时个人资料更新不可用：{error}',
-    'Live registration updates are unavailable: {error}': '实时注册更新不可用：{error}',
-    'Live updates are unavailable.': '实时更新不可用。',
-    'Live voter-account updates are unavailable: {error}':
-      '实时投票者账号更新不可用：{error}',
-    'Loading leaderboard…': '正在加载排行榜…',
     'Loading pending submissions…': '正在加载待处理提交…',
     'Loading removed account history…': '正在加载已删除账号历史…',
     'Loading vote history…': '正在加载投票历史…',

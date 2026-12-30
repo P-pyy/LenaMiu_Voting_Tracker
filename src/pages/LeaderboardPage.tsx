@@ -12,6 +12,7 @@ import {
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import LeaderboardSkeleton from '../components/shared/LeaderboardSkeleton'
 import {
   listLeaderboardSubmissionBaselines,
   listLeaderboardVoteBaselines,
@@ -294,6 +295,7 @@ export default function LeaderboardPage() {
 
       <section className="dashboard-main leaderboard-main">
         <section className="leaderboard-content" aria-label={t('Leaderboard rankings')}>
+          {loading && <LeaderboardSkeleton label={t('Loading leaderboard')} />}
           {error && (
             <p className="dashboard-data-error" role="alert">
               {t(error)}

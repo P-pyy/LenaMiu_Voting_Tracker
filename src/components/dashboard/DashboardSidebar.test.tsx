@@ -171,6 +171,49 @@ describe('DashboardSidebar admin access', () => {
     )
   })
 
+  it.each(['/dashboard/results', '/dashboard/leaderboard'])(
+    'uses the shared mobile header without a submit shortcut on %s',
+    (route) => {
+      const auth: AuthContextValue = {
+        session: adminSession,
+        profile: {
+          id: 'member-1',
+          x_username: 'party_member',
+          display_name: 'Member',
+          gumberbear_answer: '',
+          role: 'member',
+          is_approved: true,
+        },
+        loading: false,
+        configured: true,
+        error: '',
+        profileRealtimeError: '',
+        signIn: async () => {},
+        signOut: async () => {},
+      }
+
+      render(
+        <AuthContext.Provider value={auth}>
+          <MemoryRouter initialEntries={[route]}>
+            <DashboardSidebar />
+          </MemoryRouter>
+        </AuthContext.Provider>,
+      )
+
+      const mobileHeader = screen.getByRole('banner')
+      expect(mobileHeader).toBeInTheDocument()
+      expect(mobileHeader).not.toHaveClass('dashboard-mobile-header--results')
+      expect(mobileHeader?.querySelector('.dashboard-mobile-brand')).toBeNull()
+      expect(
+        within(mobileHeader).queryByRole('button', { name: 'Submit Accounts' }),
+      ).not.toBeInTheDocument()
+      expect(mobileHeader?.querySelector('img')).toHaveAttribute(
+        'src',
+        '/images/mascots/lumi-main.png',
+      )
+    },
+  )
+
   it('does not show Email Generator on the admin login page', () => {
     const auth: AuthContextValue = {
       session: adminSession,

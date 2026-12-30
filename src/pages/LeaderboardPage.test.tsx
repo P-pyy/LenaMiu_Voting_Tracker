@@ -80,6 +80,31 @@ describe('LeaderboardPage', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('shows the leaderboard skeleton until the initial data load completes', async () => {
+    let resolveVoteBaselines: (() => void) | undefined
+    vi.mocked(listLeaderboardVoteBaselines).mockReturnValue(
+      new Promise((resolve) => {
+        resolveVoteBaselines = () => resolve([])
+      }),
+    )
+
+    render(<LeaderboardPage />)
+
+    expect(
+      screen.getByRole('status', { name: 'Loading leaderboard' }),
+    ).toBeInTheDocument()
+
+    await act(async () => {
+      resolveVoteBaselines?.()
+    })
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('status', { name: 'Loading leaderboard' }),
+      ).not.toBeInTheDocument()
+    })
+  })
+
   it('shows per-member account submissions and can rank by that total', async () => {
     const user = userEvent.setup()
     render(<LeaderboardPage />)
