@@ -64,6 +64,8 @@ type AccountSubmissionBatchRow = {
   rejected_accounts: number
   approved_by_admins: string[]
   rejected_by_admins: string[]
+  pending_availability_accounts: number
+  next_availability_at: string | null
 }
 
 type VotingAccountVoteHistoryRow = {

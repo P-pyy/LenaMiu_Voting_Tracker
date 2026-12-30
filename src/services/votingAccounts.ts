@@ -12,7 +12,7 @@ import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './rea
 
 export const VOTING_ACCOUNT_PAGE_SIZE = 35
 export const REMOVAL_HISTORY_PAGE_SIZE = 50
-export const VOTING_ACCOUNT_AVAILABILITY_DELAY_MS = 5 * 60 * 1_000
+export const VOTING_ACCOUNT_AVAILABILITY_DELAY_MS = 60 * 60 * 1_000
 const completedLineResetWindows = new Set<string>()
 const lineResetRequests = new Map<string, Promise<void>>()
 

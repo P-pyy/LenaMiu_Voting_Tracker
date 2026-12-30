@@ -95,16 +95,16 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Gap to #1': 'ตามอันดับ 1',
     'Rank status': 'สถานะอันดับ',
     Waiting: 'รอผล',
-    'Admin-submitted accounts appear on the dashboard 5 minutes after submission.':
-      'บัญชีที่ผู้ดูแลส่งจะปรากฏบนแดชบอร์ดหลังส่ง 5 นาที',
-    'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.':
-      'ส่งบัญชีโหวตให้ผู้ดูแลตรวจสอบ บัญชีที่อนุมัติจะปรากฏหลังการอนุมัติ 5 นาที',
-    'Accounts submitted. They will appear on the dashboard after 5 minutes.':
-      'ส่งบัญชีแล้ว บัญชีจะปรากฏบนแดชบอร์ดหลังจาก 5 นาที',
-    'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.':
-      'ส่งบัญชีให้ผู้ดูแลอนุมัติแล้ว บัญชีที่อนุมัติจะปรากฏหลังการอนุมัติ 5 นาที',
-    'Accepted. These accounts appear on the dashboard 5 minutes after approval.':
-      'อนุมัติแล้ว บัญชีเหล่านี้จะปรากฏบนแดชบอร์ดหลังการอนุมัติ 5 นาที',
+    'Admin-submitted accounts appear on the dashboard 60 minutes after submission.':
+      'บัญชีที่ผู้ดูแลส่งจะปรากฏบนแดชบอร์ดหลังส่ง 60 นาที',
+    'Send voting accounts to an admin for review. Accepted accounts appear 60 minutes after approval.':
+      'ส่งบัญชีโหวตให้ผู้ดูแลตรวจสอบ บัญชีที่อนุมัติจะปรากฏหลังการอนุมัติ 60 นาที',
+    'Accounts submitted. They will appear on the dashboard after 60 minutes.':
+      'ส่งบัญชีแล้ว บัญชีจะปรากฏบนแดชบอร์ดหลังจาก 60 นาที',
+    'Submission sent for admin approval. Accepted accounts appear 60 minutes after approval.':
+      'ส่งบัญชีให้ผู้ดูแลอนุมัติแล้ว บัญชีที่อนุมัติจะปรากฏหลังการอนุมัติ 60 นาที',
+    'Accepted. These accounts appear on the dashboard 60 minutes after approval.':
+      'อนุมัติแล้ว บัญชีเหล่านี้จะปรากฏบนแดชบอร์ดหลังการอนุมัติ 60 นาที',
     'Upcoming account availability could not be scheduled: {error}':
       'ไม่สามารถกำหนดเวลาแสดงบัญชีที่กำลังจะพร้อมใช้งานได้: {error}',
     'Submit Voting Account': 'ส่งบัญชีสำหรับโหวต',
@@ -123,6 +123,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Platform: 'แพลตฟอร์ม',
     Status: 'สถานะ',
     Pending: 'รอดำเนินการ',
+    '{minutes} mins': '{minutes} นาที',
+    '1 min': '1 นาที',
+    'Accounts available in {minutes} minutes': 'บัญชีจะพร้อมใช้งานใน {minutes} นาที',
+    'Availability time unavailable': 'ไม่สามารถระบุเวลาที่พร้อมใช้งานได้',
     Accepted: 'อนุมัติแล้ว',
     Rejected: 'ปฏิเสธแล้ว',
     'Admin Panel': 'แผงผู้ดูแล',
@@ -471,16 +475,16 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Gap to #1': 'Khoảng cách đến #1',
     'Rank status': 'Trạng thái xếp hạng',
     Waiting: 'Đang chờ',
-    'Admin-submitted accounts appear on the dashboard 5 minutes after submission.':
-      'Tài khoản do quản trị viên gửi sẽ xuất hiện trên bảng điều khiển sau 5 phút.',
-    'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.':
-      'Gửi tài khoản bình chọn cho quản trị viên xem xét. Tài khoản được chấp nhận sẽ xuất hiện sau 5 phút kể từ khi duyệt.',
-    'Accounts submitted. They will appear on the dashboard after 5 minutes.':
-      'Đã gửi tài khoản. Chúng sẽ xuất hiện trên bảng điều khiển sau 5 phút.',
-    'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.':
-      'Đã gửi tài khoản để quản trị viên duyệt. Tài khoản được chấp nhận sẽ xuất hiện sau 5 phút kể từ khi duyệt.',
-    'Accepted. These accounts appear on the dashboard 5 minutes after approval.':
-      'Đã chấp nhận. Các tài khoản này sẽ xuất hiện trên bảng điều khiển sau 5 phút kể từ khi duyệt.',
+    'Admin-submitted accounts appear on the dashboard 60 minutes after submission.':
+      'Tài khoản do quản trị viên gửi sẽ xuất hiện trên bảng điều khiển sau 60 phút.',
+    'Send voting accounts to an admin for review. Accepted accounts appear 60 minutes after approval.':
+      'Gửi tài khoản bình chọn cho quản trị viên xem xét. Tài khoản được chấp nhận sẽ xuất hiện sau 60 phút kể từ khi duyệt.',
+    'Accounts submitted. They will appear on the dashboard after 60 minutes.':
+      'Đã gửi tài khoản. Chúng sẽ xuất hiện trên bảng điều khiển sau 60 phút.',
+    'Submission sent for admin approval. Accepted accounts appear 60 minutes after approval.':
+      'Đã gửi tài khoản để quản trị viên duyệt. Tài khoản được chấp nhận sẽ xuất hiện sau 60 phút kể từ khi duyệt.',
+    'Accepted. These accounts appear on the dashboard 60 minutes after approval.':
+      'Đã chấp nhận. Các tài khoản này sẽ xuất hiện trên bảng điều khiển sau 60 phút kể từ khi duyệt.',
     'Upcoming account availability could not be scheduled: {error}':
       'Không thể lên lịch làm mới tài khoản sắp khả dụng: {error}',
     'Submit Voting Account': 'Gửi tài khoản bình chọn',
@@ -499,6 +503,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Platform: 'Nền tảng',
     Status: 'Trạng thái',
     Pending: 'Đang chờ',
+    '{minutes} mins': '{minutes} phút',
+    '1 min': '1 phút',
+    'Accounts available in {minutes} minutes': 'Tài khoản sẽ khả dụng sau {minutes} phút',
+    'Availability time unavailable': 'Không xác định được thời gian khả dụng',
     Accepted: 'Đã chấp nhận',
     Rejected: 'Đã từ chối',
     'Admin Panel': 'Bảng quản trị',
@@ -673,16 +681,16 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Gap to #1': '距第 1 名',
     'Rank status': '排名状态',
     Waiting: '等待中',
-    'Admin-submitted accounts appear on the dashboard 5 minutes after submission.':
-      '管理员提交的账号会在提交 5 分钟后显示在控制面板上。',
-    'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.':
-      '将投票账号发送给管理员审核。获批账号会在批准 5 分钟后显示。',
-    'Accounts submitted. They will appear on the dashboard after 5 minutes.':
-      '账号已提交，将在 5 分钟后显示在控制面板上。',
-    'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.':
-      '账号已提交给管理员审批。获批账号会在批准 5 分钟后显示。',
-    'Accepted. These accounts appear on the dashboard 5 minutes after approval.':
-      '已批准。这些账号会在批准 5 分钟后显示在控制面板上。',
+    'Admin-submitted accounts appear on the dashboard 60 minutes after submission.':
+      '管理员提交的账号会在提交 60 分钟后显示在控制面板上。',
+    'Send voting accounts to an admin for review. Accepted accounts appear 60 minutes after approval.':
+      '将投票账号发送给管理员审核。获批账号会在批准 60 分钟后显示。',
+    'Accounts submitted. They will appear on the dashboard after 60 minutes.':
+      '账号已提交，将在 60 分钟后显示在控制面板上。',
+    'Submission sent for admin approval. Accepted accounts appear 60 minutes after approval.':
+      '账号已提交给管理员审批。获批账号会在批准 60 分钟后显示。',
+    'Accepted. These accounts appear on the dashboard 60 minutes after approval.':
+      '已批准。这些账号会在批准 60 分钟后显示在控制面板上。',
     'Upcoming account availability could not be scheduled: {error}':
       '无法安排即将可用账号的刷新时间：{error}',
     'Submit Voting Account': '提交投票账号',
@@ -701,6 +709,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Platform: '平台',
     Status: '状态',
     Pending: '待处理',
+    '{minutes} mins': '{minutes} 分钟',
+    '1 min': '1 分钟',
+    'Accounts available in {minutes} minutes': '账号将在 {minutes} 分钟后可用',
+    'Availability time unavailable': '无法确定可用时间',
     Accepted: '已接受',
     Rejected: '已拒绝',
     'Admin Panel': '管理面板',

@@ -100,7 +100,7 @@ function mockVotingAccounts(accounts: VotingAccount[]) {
         (account) => account.platform === platform && !account.vote_completed,
       )
       const availableAccounts = platformAccounts.filter(
-        (account) => Date.parse(account.created_at) + 5 * 60 * 1_000 <= Date.now(),
+        (account) => Date.parse(account.created_at) + 60 * 60 * 1_000 <= Date.now(),
       )
       const matchingAccounts = availableAccounts.filter((account) =>
         account.email.toLowerCase().includes(searchTerm?.trim().toLowerCase() ?? ''),
@@ -740,13 +740,13 @@ describe('DashboardPage', () => {
     await waitFor(() => expect(listVotingAccountsPage).toHaveBeenCalledTimes(4))
   })
 
-  it('refreshes account lists when the 5-minute availability delay expires', async () => {
+  it('refreshes account lists when the 60-minute availability delay expires', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-30T12:00:00.000Z'))
     const availableAt = new Date(Date.now() + 30_000)
     const submittedAccount: VotingAccount = {
       ...tboAccount,
-      created_at: new Date(availableAt.getTime() - 5 * 60 * 1_000).toISOString(),
+      created_at: new Date(availableAt.getTime() - 60 * 60 * 1_000).toISOString(),
     }
     mockVotingAccounts([submittedAccount])
     vi.mocked(getNextVotingAccountAvailabilityAt)

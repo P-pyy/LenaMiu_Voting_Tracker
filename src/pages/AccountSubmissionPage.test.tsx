@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '../contexts/auth-context'
 import type { AccountSubmissionBatch } from '../types/dashboard'
 import AccountSubmissionPage from './AccountSubmissionPage'
@@ -51,6 +51,8 @@ const batch: AccountSubmissionBatch = {
   rejected_accounts: 0,
   approved_by_admins: ['dcislwys7'],
   rejected_by_admins: [],
+  pending_availability_accounts: 0,
+  next_availability_at: null,
 }
 
 function renderPage(role: 'admin' | 'member' = 'member') {
@@ -82,6 +84,10 @@ function renderPage(role: 'admin' | 'member' = 'member') {
 }
 
 describe('AccountSubmissionPage', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     accountSubmissionsMock.onChange = null
@@ -145,6 +151,54 @@ describe('AccountSubmissionPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('marks accepted accounts as pending availability until their release time', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-30T12:00:00.000Z'))
+    accountSubmissionsMock.listAccountSubmissionBatches
+      .mockResolvedValueOnce([
+        {
+          ...batch,
+          pending_accounts: 0,
+          pending_availability_accounts: 2,
+          next_availability_at: new Date(Date.now() + 60 * 60_000).toISOString(),
+        },
+      ])
+      .mockResolvedValue([
+        {
+          ...batch,
+          pending_accounts: 0,
+        },
+      ])
+    renderPage()
+
+    await act(async () => {
+      vi.runAllTicks()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(screen.getByText('Pending: 60 mins')).toBeInTheDocument()
+    expect(screen.queryByText('Accepted by admin dcislwys7')).not.toBeInTheDocument()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30 * 60_000)
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByText('Pending: 30 mins')).toBeInTheDocument()
+    expect(screen.queryByText('Accepted by admin dcislwys7')).not.toBeInTheDocument()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30 * 60_000 + 100)
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.queryByText('Pending: 60 mins')).not.toBeInTheDocument()
+    expect(screen.getByText('Accepted by admin dcislwys7')).toBeInTheDocument()
+    expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledTimes(2)
+  })
+
   it('shows compact mobile Gmail summaries with abbreviated platform names', async () => {
     accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([
       batch,
@@ -191,7 +245,7 @@ describe('AccountSubmissionPage', () => {
     )
     expect(
       await screen.findByText(
-        'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.',
+        'Submission sent for admin approval. Accepted accounts appear 60 minutes after approval.',
       ),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')
@@ -215,7 +269,7 @@ describe('AccountSubmissionPage', () => {
 
     expect(
       screen.getByText(
-        'Admin-submitted accounts appear on the dashboard 5 minutes after submission.',
+        'Admin-submitted accounts appear on the dashboard 60 minutes after submission.',
       ),
     ).toBeInTheDocument()
     await user.type(await screen.findByLabelText(/^Email Address/), 'admin@example.com')
@@ -228,7 +282,7 @@ describe('AccountSubmissionPage', () => {
     )
     expect(
       await screen.findByText(
-        'Accounts submitted. They will appear on the dashboard after 5 minutes.',
+        'Accounts submitted. They will appear on the dashboard after 60 minutes.',
       ),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')

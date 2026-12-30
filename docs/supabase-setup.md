@@ -37,6 +37,8 @@ After the project is ready, open **SQL Editor** and run these files in order:
 27. [`supabase/migrations/202612280001_realtime_and_dashboard_usage.sql`](../supabase/migrations/202612280001_realtime_and_dashboard_usage.sql)
 28. [`supabase/migrations/202612280002_reduce_database_io.sql`](../supabase/migrations/202612280002_reduce_database_io.sql)
 29. [`supabase/migrations/202612300001_account_availability_delay.sql`](../supabase/migrations/202612300001_account_availability_delay.sql)
+30. [`supabase/migrations/202612300002_submission_history_availability_status.sql`](../supabase/migrations/202612300002_submission_history_availability_status.sql)
+31. [`supabase/migrations/202612300003_restore_sixty_minute_account_delay.sql`](../supabase/migrations/202612300003_restore_sixty_minute_account_delay.sql)
 
 The second migration adds member approval and prevents unapproved members from viewing voting accounts or completing votes. The third creates the public registration-request table and the service-role-only function that finalizes administrator approvals. The fourth enables Realtime change events for voting accounts. The fifth keeps lifetime account and TBO completion totals and permanently removes a TBO account after voting. The sixth preserves leaderboard vote history without retaining deleted Gmail addresses. The seventh resets completed LINE votes at 1:00 a.m. Asia/Manila time without deleting the account rows.
 
@@ -74,7 +76,9 @@ The schema deliberately does not store TBO/LINE passwords or voter security code
 
 The latest database-I/O migration removes the profile heartbeat write policy, adds indexes for dashboard date-range counts and LINE vote resets, and combines daily activity counts into two indexed scans.
 
-The twenty-ninth migration sets an immutable database creation time for every voting-account row and delays visibility and use of each active account for 5 minutes. Admin submissions start the delay at submission; voter submissions start it when an admin accepts them. The dashboard reads only the next eligible timestamp and refreshes once at that boundary, while database row-level security and vote/removal functions enforce the delay for admins and approved members.
+The twenty-ninth migration initially sets an immutable database creation time for every voting-account row and adds a release delay. Admin submissions start the delay at submission; voter submissions start it when an admin accepts them. The thirty-first migration restores the intended 60-minute delay across dashboard access, counts, voting/removal actions, and submission history.
+
+The thirtieth migration adds an email-free aggregate of accepted accounts still waiting for dashboard release to submission-history batches, including the next release time. The submission history shows a pending-availability count and refreshes it once when that timer expires.
 
 ## 3. Configure the frontend
 

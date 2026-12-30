@@ -148,7 +148,7 @@ describe('votingAccounts', () => {
     )
     expect(pageQuery.eq).toHaveBeenCalledWith('platform', 'tbo')
     expect(pageQuery.eq).toHaveBeenCalledWith('vote_completed', false)
-    expect(pageQuery.lte).toHaveBeenCalledWith('created_at', '2026-12-30T11:55:00.000Z')
+    expect(pageQuery.lte).toHaveBeenCalledWith('created_at', '2026-12-30T11:00:00.000Z')
     expect(pageQuery.order).toHaveBeenCalledWith('created_at', { ascending: false })
     expect(pageQuery.order).toHaveBeenCalledWith('id', { ascending: false })
     expect(pageQuery.range).toHaveBeenCalledWith(35, 69)

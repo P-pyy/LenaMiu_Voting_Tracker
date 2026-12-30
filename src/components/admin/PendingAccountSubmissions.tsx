@@ -100,7 +100,7 @@ export default function PendingAccountSubmissions() {
       await refresh()
       setMessage(
         action === 'accept'
-          ? 'Accepted. These accounts appear on the dashboard 5 minutes after approval.'
+          ? 'Accepted. These accounts appear on the dashboard 60 minutes after approval.'
           : `Rejected all ${reviewedCount} pending accounts submitted by @${batch.submitter_name}.`,
       )
     } catch (reviewFailure: unknown) {
