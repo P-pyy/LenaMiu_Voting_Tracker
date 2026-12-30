@@ -27,7 +27,7 @@ import { languageLocales, useLanguage } from '../contexts/LanguageContext'
 const PAGE_SIZE = 20
 const API_PAGE_SIZE = 100
 const MAX_BATCH_SIZE = 100
-const MESSAGE_CHECK_INTERVAL_MS = 5 * 60 * 1000
+const MESSAGE_CHECK_INTERVAL_MS = 30 * 60 * 1000
 const CONCURRENT_CREATIONS = 10
 const OPENINBOX_DOMAINS = [
   'anybox.lat',
@@ -470,14 +470,29 @@ export default function BulkInboxGeneratorPage() {
   }
 
   return (
-    <main className="dashboard-shell">
+    <main className="dashboard-shell bulk-inbox-shell">
       <DashboardSidebar />
       <section className="dashboard-main bulk-inbox-main">
         <header className="admin-header bulk-inbox-header">
           <div className="admin-brand">
-            <div>
+            <div className="bulk-inbox-header-copy">
               <h1>{t('Email Generator')}</h1>
+              <p>{t('Creates temporary inboxes and read verification codes.')}</p>
             </div>
+          </div>
+          <div className="bulk-inbox-header-account" aria-live="polite">
+            {account ? (
+              <>
+                <span className="bulk-inbox-plan-badge">
+                  {t('Plan: {name}', { name: t(account.tier) })}
+                </span>
+                <span className="bulk-inbox-active-badge">
+                  {t('{count} Active', { count: account.inboxCount })}
+                </span>
+              </>
+            ) : (
+              <span>{t(accountError || 'Loading OpenInbox account limits…')}</span>
+            )}
           </div>
         </header>
 
@@ -609,58 +624,36 @@ export default function BulkInboxGeneratorPage() {
           <div className="bulk-inbox-section-heading">
             <div>
               <h2 id="inbox-list-title">{t('Generated inboxes')}</h2>
-              <p>{t('New messages auto-check every 5 minutes.')}</p>
+              <p>{t('New messages auto-check every 30 minutes.')}</p>
             </div>
-            <button
-              className="bulk-inbox-icon-button"
-              type="button"
-              aria-label={t('Refresh inbox list')}
-              onClick={() => void loadInboxChunk(chunkOffset)}
-              disabled={loading}
-            >
-              <RefreshCw size={17} aria-hidden="true" />
-            </button>
+            <div className="bulk-inbox-list-tools">
+              <label className="bulk-inbox-search">
+                <span className="sr-only">{t('Search this page of inboxes')}</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t('Search inboxes')}
+                />
+                <Search size={14} aria-hidden="true" />
+              </label>
+              <button
+                className="bulk-inbox-icon-button"
+                type="button"
+                aria-label={t('Refresh inbox list')}
+                onClick={() => void loadInboxChunk(chunkOffset)}
+                disabled={loading}
+              >
+                <RefreshCw size={17} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <div className="bulk-inbox-account-summary">
-            {account ? (
-              <>
-                <span>{t('Plan: {name}', { name: t(account.tier) })}</span>
-                <span>
-                  {t('Daily API requests: {remaining} remaining of {limit}', {
-                    remaining: account.remaining,
-                    limit: account.dailyLimit,
-                  })}
-                </span>
-                <span>
-                  {t('Active inboxes: {count}', {
-                    count:
-                      account.maxInboxes && account.maxInboxes > 0
-                        ? `${account.inboxCount} / ${account.maxInboxes}`
-                        : account.inboxCount,
-                  })}
-                </span>
-              </>
-            ) : (
-              <span>{t(accountError || 'Loading OpenInbox account limits…')}</span>
-            )}
-          </div>
           {accountError && (
             <p className="bulk-inbox-error" role="alert">
               {t(accountError)}
             </p>
           )}
-
-          <label className="bulk-inbox-search">
-            <Search size={16} aria-hidden="true" />
-            <span className="sr-only">{t('Search this page of inboxes')}</span>
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t('Search inboxes')}
-            />
-          </label>
 
           {listError && (
             <p className="bulk-inbox-error" role="alert">

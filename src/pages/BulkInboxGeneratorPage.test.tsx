@@ -210,6 +210,7 @@ describe('BulkInboxGeneratorPage', () => {
       limit: 30,
       hasMore: false,
     })
+
     renderPage()
 
     expect(await screen.findByText('Confirm your email')).toBeInTheDocument()
@@ -229,6 +230,41 @@ describe('BulkInboxGeneratorPage', () => {
       'email-1',
       expect.any(AbortSignal),
     )
+  })
+
+  it('shows TBO verification codes centered without raw TBO header or full email', async () => {
+    inboxes = [createInbox(1, 1)]
+    vi.mocked(openInboxAdmin.listOpenInboxEmails).mockResolvedValue({
+      emails: [
+        {
+          id: 'email-tbo',
+          from: 'TBO AWARDS Official',
+          subject: 'Verify your email for TBO AWARDS Official',
+          receivedAt: '2026-12-24T00:00:00.000Z',
+          isRead: false,
+          hasAttachments: true,
+          preview:
+            'Your verification code TBO AWARDS Official HEY NADIA7132737 Use this always',
+          codes: ['317402'],
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 30,
+      hasMore: false,
+    })
+    renderPage()
+
+    expect(await screen.findByText('317402')).toBeInTheDocument()
+    expect(screen.getByText('317402').closest('.bulk-inbox-tbo-code')).not.toBeNull()
+    expect(
+      screen.queryByText(
+        'Your verification code TBO AWARDS Official HEY NADIA7132737 Use this always',
+      ),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Read full email' }),
+    ).not.toBeInTheDocument()
   })
 
   it('auto-checks inbox counts and shows newly received messages', async () => {
@@ -258,7 +294,7 @@ describe('BulkInboxGeneratorPage', () => {
       await screen.findByText('test-1@openinbox.io')
       inboxes = [createInbox(1, 1)]
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
+        await vi.advanceTimersByTimeAsync(30 * 60 * 1000)
       })
 
       expect(await screen.findByText('New message received.')).toBeInTheDocument()

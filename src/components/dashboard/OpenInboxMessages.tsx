@@ -4,6 +4,7 @@ import {
   listOpenInboxEmails,
   type OpenInboxEmailDetails,
   type OpenInbox,
+  type OpenInboxEmail,
   type OpenInboxEmailPage,
 } from '../../services/openInboxAdmin'
 import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
@@ -19,6 +20,11 @@ function getErrorMessage(failure: unknown, fallback: string): string {
 function formatReceivedAt(value: string, locale: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? 'Unknown date' : date.toLocaleString(locale)
+}
+
+function isTboOfficialEmail(email: OpenInboxEmail): boolean {
+  const source = `${email.subject} ${email.from}`.toLowerCase()
+  return source.includes('tbo awards official')
 }
 
 export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
@@ -144,58 +150,72 @@ export default function OpenInboxMessages({ inbox }: OpenInboxMessagesProps) {
       {!loading && !listError && emailPage && emailPage.emails.length > 0 && (
         <>
           <div className="bulk-inbox-message-list">
-            {emailPage.emails.map((email) => (
-              <article className="bulk-inbox-message" key={email.id}>
-                <div className="bulk-inbox-message-heading">
-                  <div>
-                    <h4>{email.subject || t('(No subject)')}</h4>
-                    <p>
-                      {t('From {sender} · {date}', {
-                        sender: email.from,
-                        date: formatReceivedAt(email.receivedAt, locale),
-                      })}
-                    </p>
-                  </div>
-                  <span>{t(email.isRead ? 'Read' : 'Unread')}</span>
-                </div>
-                {email.preview && (
-                  <p className="bulk-inbox-message-preview">{email.preview}</p>
-                )}
-                {email.codes.length > 0 && (
-                  <div className="bulk-inbox-message-codes">
-                    <strong>{t('Detected codes')}</strong>
-                    {email.codes.map((code, index) => (
-                      <code key={`${email.id}-${index}`}>{code}</code>
-                    ))}
-                  </div>
-                )}
-                {email.hasAttachments && <p>{t('This email has attachments.')}</p>}
-                <button
-                  className="bulk-inbox-secondary-button"
-                  type="button"
-                  onClick={() => void toggleEmailDetails(email.id)}
-                  disabled={detailsLoading && expandedEmailId !== email.id}
-                >
-                  {detailsLoading && expandedEmailId === email.id
-                    ? t('Loading email…')
-                    : expandedEmailId === email.id
-                      ? t('Hide full email')
-                      : t('Read full email')}
-                </button>
-                {expandedEmailId === email.id && (
-                  <>
-                    {detailsError && (
-                      <p className="bulk-inbox-error" role="alert">
-                        {t(detailsError)}
+            {emailPage.emails.map((email) => {
+              const tboOfficial = isTboOfficialEmail(email)
+              const tboCode = tboOfficial ? email.codes[0] : undefined
+              return (
+                <article className="bulk-inbox-message" key={email.id}>
+                  <div className="bulk-inbox-message-heading">
+                    <div>
+                      <h4>{email.subject || t('(No subject)')}</h4>
+                      <p>
+                        {t('From {sender} · {date}', {
+                          sender: email.from,
+                          date: formatReceivedAt(email.receivedAt, locale),
+                        })}
                       </p>
-                    )}
-                    {emailDetails && (
-                      <pre className="bulk-inbox-message-body">{emailDetails.text}</pre>
-                    )}
-                  </>
-                )}
-              </article>
-            ))}
+                    </div>
+                    <span>{t(email.isRead ? 'Read' : 'Unread')}</span>
+                  </div>
+                  {!tboOfficial && email.preview && (
+                    <p className="bulk-inbox-message-preview">{email.preview}</p>
+                  )}
+                  {tboCode ? (
+                    <div className="bulk-inbox-tbo-code">
+                      <span>{t('Verification code')}</span>
+                      <strong>{tboCode}</strong>
+                      <small>{t('Use this code for TBO verification.')}</small>
+                    </div>
+                  ) : email.codes.length > 0 ? (
+                    <div className="bulk-inbox-message-codes">
+                      <strong>{t('Detected codes')}</strong>
+                      {email.codes.map((code, index) => (
+                        <code key={`${email.id}-${index}`}>{code}</code>
+                      ))}
+                    </div>
+                  ) : null}
+                  {!tboOfficial && email.hasAttachments && (
+                    <p>{t('This email has attachments.')}</p>
+                  )}
+                  {!tboOfficial && (
+                    <button
+                      className="bulk-inbox-secondary-button"
+                      type="button"
+                      onClick={() => void toggleEmailDetails(email.id)}
+                      disabled={detailsLoading && expandedEmailId !== email.id}
+                    >
+                      {detailsLoading && expandedEmailId === email.id
+                        ? t('Loading email…')
+                        : expandedEmailId === email.id
+                          ? t('Hide full email')
+                          : t('Read full email')}
+                    </button>
+                  )}
+                  {!tboOfficial && expandedEmailId === email.id && (
+                    <>
+                      {detailsError && (
+                        <p className="bulk-inbox-error" role="alert">
+                          {t(detailsError)}
+                        </p>
+                      )}
+                      {emailDetails && (
+                        <pre className="bulk-inbox-message-body">{emailDetails.text}</pre>
+                      )}
+                    </>
+                  )}
+                </article>
+              )
+            })}
           </div>
 
           <div className="bulk-inbox-message-pagination">

@@ -4469,8 +4469,21 @@ input {
 }
 
 .bulk-inbox-main {
+  display: grid;
+  grid-template-columns: 1fr;
   grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 14px;
   align-content: start;
+  width: calc(100% - 36px);
+  max-width: none;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 16px 18px 18px;
+  background: #fff9fa;
+}
+.bulk-inbox-shell {
+  min-height: 100vh;
+  background: #fff9fa;
 }
 .bulk-inbox-mascot {
   width: 44px;
@@ -4478,10 +4491,13 @@ input {
   object-fit: contain;
 }
 .bulk-inbox-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
   min-width: 0;
   border: 1px solid rgba(232, 139, 184, 0.18);
   border-radius: 18px;
-  padding: 18px;
+  padding: 12px;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 12px 30px rgba(168, 79, 122, 0.08);
 }
@@ -4490,19 +4506,19 @@ input {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 .bulk-inbox-section-heading h2 {
   margin: 0;
   color: #633b52;
-  font-size: 17px;
+  font-size: 24px;
   font-weight: 800;
 }
 .bulk-inbox-section-heading p {
   max-width: 760px;
   margin: 5px 0 0;
   color: #806b79;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .bulk-inbox-heading-icon {
@@ -4510,22 +4526,70 @@ input {
   color: #b56e91;
 }
 .bulk-inbox-header {
-  position: relative;
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 58px;
+  border: 1px solid #efdce4;
+  border-radius: 18px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 30px rgba(168, 79, 122, 0.08);
 }
 .bulk-inbox-header .admin-brand {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  justify-content: center;
+  position: static;
+  transform: none;
+  justify-content: flex-start;
   text-align: left;
 }
 .bulk-inbox-header .admin-brand h1 {
-  font-size: 28px;
+  margin: 0;
+  color: #633b52;
+  font-size: 36px;
+  line-height: 1.2;
+}
+.bulk-inbox-header-copy p {
+  margin: 5px 0 0;
+  color: #806b79;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.bulk-inbox-header-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #806b79;
+  font-size: 11px;
+}
+.bulk-inbox-plan-badge,
+.bulk-inbox-active-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.bulk-inbox-plan-badge {
+  color: #9a3f63;
+  background: #fce9f1;
+}
+.bulk-inbox-active-badge {
+  color: #276247;
+  background: #dff3e5;
 }
 .bulk-inbox-form {
   display: grid;
-  grid-template-columns: 120px minmax(180px, 420px) 220px auto;
-  gap: 12px;
+  grid-template-columns: 62px 180px minmax(160px, 1fr) 64px;
+  gap: 10px;
   align-items: start;
 }
 .bulk-inbox-form label {
@@ -4533,20 +4597,21 @@ input {
   display: grid;
   gap: 6px;
   color: #633b52;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 .bulk-inbox-form input,
 .bulk-inbox-form select,
 .bulk-inbox-search input {
   width: 100%;
-  min-height: 52px;
+  min-height: 44px;
   border: 1px solid #efdce4;
-  border-radius: 11px;
-  padding: 0 12px;
+  border-radius: 9px;
+  padding: 0 10px;
   color: #493a40;
   background: #fff;
   font: inherit;
+  font-size: 18px;
 }
 .bulk-inbox-form input:focus-visible,
 .bulk-inbox-form select:focus-visible,
@@ -4567,9 +4632,9 @@ input {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 52px;
+  min-height: 34px;
   border: 1px solid #efdce4;
-  border-radius: 11px;
+  border-radius: 9px;
   background: #fff;
 }
 .bulk-inbox-email-name > span {
@@ -4593,20 +4658,20 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 28px;
+  padding-top: 30px;
 }
 .bulk-inbox-primary-button,
 .bulk-inbox-secondary-button {
-  min-height: 52px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   border: 1px solid transparent;
-  border-radius: 11px;
-  padding: 0 14px;
+  border-radius: 9px;
+  padding: 0 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -4649,7 +4714,7 @@ input {
   flex-wrap: wrap;
   gap: 10px;
   color: #633b52;
-  font-size: 12px;
+  font-size: 14px;
 }
 .bulk-inbox-progress progress {
   width: 100%;
@@ -4670,17 +4735,37 @@ input {
   color: #76666c;
   font-size: 11px;
 }
+.bulk-inbox-account-summary {
+  display: none;
+}
+.bulk-inbox-list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .bulk-inbox-search {
-  width: min(360px, 100%);
-  min-height: 40px;
+  position: relative;
+  width: min(120px, 100%);
+  min-height: 28px;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
   color: #94758a;
 }
 .bulk-inbox-search input {
-  min-height: 38px;
+  min-height: 28px;
+  padding: 0 8px 0 26px;
+  font-size: 14px;
+}
+.bulk-inbox-search > svg {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 .bulk-inbox-copy-message {
   margin: 0 0 10px;
@@ -4693,17 +4778,43 @@ input {
   border: 1px solid #f1e2e6;
   border-radius: 12px;
 }
+.bulk-inbox-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .bulk-inbox-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12px;
+  font-size: 16px;
 }
 .bulk-inbox-table th,
 .bulk-inbox-table td {
   min-width: 120px;
-  padding: 11px 12px;
+  padding: 14px 10px;
   border-bottom: 1px solid #f5e9ed;
+}
+.bulk-inbox-table th:nth-child(1),
+.bulk-inbox-table td:nth-child(1) {
+  width: 250px;
+}
+.bulk-inbox-table th:nth-child(2),
+.bulk-inbox-table td:nth-child(2) {
+  width: 110px;
+}
+.bulk-inbox-table th:nth-child(3),
+.bulk-inbox-table td:nth-child(3) {
+  width: 70px;
+}
+.bulk-inbox-table th:nth-child(4),
+.bulk-inbox-table td:nth-child(4) {
+  width: 124px;
 }
 .bulk-inbox-table th {
   color: #76666c;
@@ -4724,7 +4835,7 @@ input {
   align-items: center;
   border-radius: 999px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -4742,12 +4853,13 @@ input {
   gap: 5px;
 }
 .bulk-inbox-message-cell {
+  padding: 0 !important;
   background: #fff9fa;
 }
 .bulk-inbox-messages {
   display: grid;
-  gap: 12px;
-  padding: 4px;
+  gap: 8px;
+  padding: 0;
 }
 .bulk-inbox-messages-heading,
 .bulk-inbox-message-heading,
@@ -4780,9 +4892,9 @@ input {
 }
 .bulk-inbox-message {
   display: grid;
-  gap: 9px;
+  gap: 3px;
   min-width: 0;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid #f1e2e6;
   border-radius: 12px;
   background: #fff;
@@ -4792,12 +4904,20 @@ input {
   color: #76666c;
   font-size: 10px;
 }
+.bulk-inbox-message-heading h4 {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.bulk-inbox-message-heading p {
+  font-size: 13px;
+  line-height: 1.2;
+}
 .bulk-inbox-message-preview,
 .bulk-inbox-message > p {
   margin: 0;
   color: #493a40;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .bulk-inbox-message-codes {
@@ -4806,15 +4926,37 @@ input {
   flex-wrap: wrap;
   gap: 7px;
   color: #633b52;
-  font-size: 11px;
+  font-size: 13px;
 }
 .bulk-inbox-message-codes code {
   padding: 4px 8px;
   border: 1px solid #f1e2e6;
   border-radius: 7px;
   background: #fff9fa;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+}
+.bulk-inbox-tbo-code {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 16px 12px;
+  border: 1px solid #f1e2e6;
+  border-radius: 12px;
+  background: #fff9fa;
+  text-align: center;
+}
+.bulk-inbox-tbo-code span,
+.bulk-inbox-tbo-code small {
+  color: #76666c;
+  font-size: 12px;
+}
+.bulk-inbox-tbo-code strong {
+  color: #633b52;
+  font-size: clamp(32px, 8vw, 52px);
+  line-height: 1;
+  letter-spacing: 0.08em;
 }
 .bulk-inbox-message-body {
   max-height: 320px;
@@ -4836,12 +4978,12 @@ input {
   gap: 8px;
 }
 .bulk-inbox-icon-button {
-  min-width: 34px;
-  min-height: 34px;
+  min-width: 28px;
+  min-height: 28px;
   display: inline-grid;
   place-items: center;
   border: 1px solid #efdce4;
-  border-radius: 9px;
+  border-radius: 8px;
   color: #8f5470;
   background: #fff;
   cursor: pointer;
@@ -4865,9 +5007,9 @@ input {
   gap: 8px;
 }
 .bulk-inbox-pagination .bulk-inbox-secondary-button {
-  min-height: 34px;
-  padding-inline: 10px;
-  font-size: 11px;
+  min-height: 28px;
+  padding-inline: 8px;
+  font-size: 13px;
 }
 .bulk-inbox-footnote {
   margin: 12px 0 0;
@@ -4884,34 +5026,59 @@ input {
 }
 
 @media (max-width: 900px) {
-  .bulk-inbox-header .admin-brand {
-    position: static;
-    transform: none;
-  }
   .bulk-inbox-header .admin-brand h1 {
-    font-size: 22px;
+    font-size: 30px;
   }
   .bulk-inbox-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 62px 180px minmax(160px, 1fr) 64px;
   }
   .bulk-inbox-form-actions {
     padding-top: 0;
   }
   .bulk-inbox-form label:last-of-type {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 }
 
 @media (max-width: 720px) {
   .bulk-inbox-main {
     grid-template-rows: auto auto minmax(0, 1fr);
-    padding: 62px 12px 16px;
+    padding: 16px 12px;
   }
   .bulk-inbox-panel {
     padding: 14px;
   }
+  .bulk-inbox-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .bulk-inbox-header-account {
+    justify-content: flex-start;
+  }
+  .bulk-inbox-section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .bulk-inbox-list-tools {
+    justify-content: flex-start;
+  }
+  .bulk-inbox-search {
+    width: 100%;
+  }
   .bulk-inbox-form {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 62px 180px minmax(160px, 1fr) 64px;
+  }
+
+  @media (max-width: 520px) {
+    .bulk-inbox-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bulk-inbox-form label:last-of-type {
+      grid-column: auto;
+    }
+    .bulk-inbox-form-actions {
+      grid-column: auto;
+    }
   }
   .bulk-inbox-form label:last-of-type {
     grid-column: auto;
