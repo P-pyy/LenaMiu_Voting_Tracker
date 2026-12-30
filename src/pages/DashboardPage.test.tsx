@@ -1,12 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VotingAccount } from '../types/dashboard'
 import { LanguageProvider } from '../contexts/LanguageContext'
 import DashboardPage from './DashboardPage'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
+  getNextVotingAccountAvailabilityAt,
   listVotingAccountsPage,
   markVoteCompleted,
   removeVotingAccount,
@@ -52,6 +53,7 @@ vi.mock('../services/leaderboard', () => ({
 
 vi.mock('../services/votingAccounts', () => ({
   getDailyVotingAccountActivity: vi.fn(),
+  getNextVotingAccountAvailabilityAt: vi.fn(),
   listVotingAccountsPage: vi.fn(),
   markVoteCompleted: vi.fn(),
   removeVotingAccount: vi.fn(),
@@ -80,7 +82,7 @@ const tboAccount: VotingAccount = {
   review_status: 'active',
   vote_completed: false,
   notes: '',
-  created_at: '2026-12-24T00:00:00.000Z',
+  created_at: '2020-12-24T00:00:00.000Z',
 }
 
 const lineAccount: VotingAccount = {
@@ -97,15 +99,18 @@ function mockVotingAccounts(accounts: VotingAccount[]) {
       const platformAccounts = currentAccounts.filter(
         (account) => account.platform === platform && !account.vote_completed,
       )
-      const matchingAccounts = platformAccounts.filter((account) =>
+      const availableAccounts = platformAccounts.filter(
+        (account) => Date.parse(account.created_at) + 5 * 60 * 1_000 <= Date.now(),
+      )
+      const matchingAccounts = availableAccounts.filter((account) =>
         account.email.toLowerCase().includes(searchTerm?.trim().toLowerCase() ?? ''),
       )
       const offset = (page - 1) * pageSize
       return {
         accounts: matchingAccounts.slice(offset, offset + pageSize),
         totalCount: matchingAccounts.length,
-        accountCount: platformAccounts.length,
-        availableCount: platformAccounts.filter(
+        accountCount: availableAccounts.length,
+        availableCount: availableAccounts.filter(
           (account) => account.review_status === 'active',
         ).length,
       }
@@ -117,6 +122,10 @@ function mockVotingAccounts(accounts: VotingAccount[]) {
 }
 
 describe('DashboardPage', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.removeItem('lenamiu-language')
@@ -124,6 +133,7 @@ describe('DashboardPage', () => {
     realtimeHarness.onChange = null
     realtimeHarness.onStatusChange = null
     mockVotingAccounts([])
+    vi.mocked(getNextVotingAccountAvailabilityAt).mockResolvedValue(null)
     vi.mocked(getDailyVotingAccountActivity).mockResolvedValue({
       tboAddedToday: 0,
       tboUsedToday: 0,
@@ -728,6 +738,36 @@ describe('DashboardPage', () => {
 
     realtimeHarness.onStatusChange?.('reconnected')
     await waitFor(() => expect(listVotingAccountsPage).toHaveBeenCalledTimes(4))
+  })
+
+  it('refreshes account lists when the 5-minute availability delay expires', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-30T12:00:00.000Z'))
+    const availableAt = new Date(Date.now() + 30_000)
+    const submittedAccount: VotingAccount = {
+      ...tboAccount,
+      created_at: new Date(availableAt.getTime() - 5 * 60 * 1_000).toISOString(),
+    }
+    mockVotingAccounts([submittedAccount])
+    vi.mocked(getNextVotingAccountAvailabilityAt)
+      .mockResolvedValueOnce(availableAt.toISOString())
+      .mockResolvedValue(null)
+
+    render(<DashboardPage />)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.queryByText('tbo@example.com')).not.toBeInTheDocument()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_100)
+    })
+
+    expect(screen.getByText('tbo@example.com')).toBeInTheDocument()
+    expect(listVotingAccountsPage).toHaveBeenCalledTimes(4)
   })
 
   it('increments the TBO leaderboard total immediately after voting', async () => {

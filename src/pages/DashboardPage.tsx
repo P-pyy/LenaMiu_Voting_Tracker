@@ -9,6 +9,7 @@ import { subscribeToDashboardPresence } from '../services/dashboardPresence'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
+  getNextVotingAccountAvailabilityAt,
   listVotingAccountsPage,
   markVoteCompleted,
   refreshDailyLineVotes,
@@ -142,6 +143,10 @@ export default function DashboardPage() {
     tbo: 0,
     line: 0,
   })
+  const [nextAccountAvailabilityAt, setNextAccountAvailabilityAt] = useState<
+    string | null
+  >(null)
+  const [availabilityError, setAvailabilityError] = useState('')
   const [loadedAccountQueryKey, setLoadedAccountQueryKey] = useState('')
   const [hasLoadedDailyActivity, setHasLoadedDailyActivity] = useState(false)
   const [hasLoadedVoteTotals, setHasLoadedVoteTotals] = useState(false)
@@ -230,26 +235,35 @@ export default function DashboardPage() {
   }, [lineSearchTerm, settledLineSearchTerm, settledTboSearchTerm, tboSearchTerm])
 
   const refreshAccounts = useCallback(
-    async (requestedPage?: number, showSkeleton = true) => {
+    async (requestedPage?: number, showSkeleton = true, refreshAvailability = true) => {
       const query = accountQueryRef.current
       const pageToLoad = requestedPage ?? query.page
       const requestId = ++requestIdRef.current
       setLoadError('')
       if (showSkeleton) setLoading(true)
-      const [tboAccountsResult, lineAccountsResult] = await Promise.allSettled([
-        listVotingAccountsPage({
-          platform: 'tbo',
-          page: pageToLoad,
-          pageSize: query.pageSize,
-          searchTerm: query.tboSearchTerm,
-        }),
-        listVotingAccountsPage({
-          platform: 'line',
-          page: pageToLoad,
-          pageSize: query.pageSize,
-          searchTerm: query.lineSearchTerm,
-        }),
-      ])
+      const availabilityRequest = refreshAvailability
+        ? Promise.allSettled([getNextVotingAccountAvailabilityAt()]).then(
+            ([result]) => result,
+          )
+        : Promise.resolve(undefined)
+      const [[tboAccountsResult, lineAccountsResult], nextAvailabilityResult] =
+        await Promise.all([
+          Promise.allSettled([
+            listVotingAccountsPage({
+              platform: 'tbo',
+              page: pageToLoad,
+              pageSize: query.pageSize,
+              searchTerm: query.tboSearchTerm,
+            }),
+            listVotingAccountsPage({
+              platform: 'line',
+              page: pageToLoad,
+              pageSize: query.pageSize,
+              searchTerm: query.lineSearchTerm,
+            }),
+          ]),
+          availabilityRequest,
+        ])
 
       if (
         !mountedRef.current ||
@@ -257,6 +271,21 @@ export default function DashboardPage() {
         query.key !== accountQueryRef.current.key
       ) {
         return
+      }
+
+      if (nextAvailabilityResult) {
+        if (nextAvailabilityResult.status === 'fulfilled') {
+          setNextAccountAvailabilityAt(nextAvailabilityResult.value)
+          setAvailabilityError('')
+        } else {
+          setNextAccountAvailabilityAt(null)
+          setAvailabilityError(
+            getFailureMessage(
+              nextAvailabilityResult.reason,
+              'Unable to schedule the next account availability refresh.',
+            ),
+          )
+        }
       }
 
       if (
@@ -303,6 +332,23 @@ export default function DashboardPage() {
     },
     [],
   )
+
+  useEffect(() => {
+    if (!nextAccountAvailabilityAt) return
+
+    const availableAt = Date.parse(nextAccountAvailabilityAt)
+    if (!Number.isFinite(availableAt)) return
+
+    const timer = window.setTimeout(
+      () => {
+        setNextAccountAvailabilityAt(null)
+        void refreshAccounts(undefined, false)
+      },
+      Math.max(1_000, availableAt - Date.now() + 100),
+    )
+
+    return () => window.clearTimeout(timer)
+  }, [nextAccountAvailabilityAt, refreshAccounts])
 
   const refreshDailyActivity = useCallback(async (showSkeleton = false) => {
     const requestId = ++activityRequestIdRef.current
@@ -430,7 +476,7 @@ export default function DashboardPage() {
       accountQueryEffectInitializedRef.current = true
       return
     }
-    void refreshAccounts()
+    void refreshAccounts(undefined, true, false)
   }, [
     isMobileViewport,
     settledLineSearchTerm,
@@ -789,6 +835,16 @@ export default function DashboardPage() {
                 {presenceError && (
                   <p className="dashboard-data-status" role="status">
                     {t('Live online-member updates are temporarily unavailable.')}
+                  </p>
+                )}
+                {availabilityError && (
+                  <p className="dashboard-data-status" role="alert">
+                    {t('Upcoming account availability could not be scheduled: {error}', {
+                      error: availabilityError,
+                    })}
+                    <button onClick={() => void refreshAccounts()} type="button">
+                      {t('Try again')}
+                    </button>
                   </p>
                 )}
 

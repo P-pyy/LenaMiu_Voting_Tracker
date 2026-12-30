@@ -95,9 +95,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Gap to #1': 'ตามอันดับ 1',
     'Rank status': 'สถานะอันดับ',
     Waiting: 'รอผล',
-    'Admin-submitted accounts are added to the voting lists immediately.':
-      'บัญชีที่ผู้ดูแลส่งจะถูกเพิ่มในรายการโหวตทันที',
-    'Send voting accounts to an admin for review.': 'ส่งบัญชีโหวตให้ผู้ดูแลตรวจสอบ',
+    'Admin-submitted accounts appear on the dashboard 5 minutes after submission.':
+      'บัญชีที่ผู้ดูแลส่งจะปรากฏบนแดชบอร์ดหลังส่ง 5 นาที',
+    'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.':
+      'ส่งบัญชีโหวตให้ผู้ดูแลตรวจสอบ บัญชีที่อนุมัติจะปรากฏหลังการอนุมัติ 5 นาที',
+    'Accounts submitted. They will appear on the dashboard after 5 minutes.':
+      'ส่งบัญชีแล้ว บัญชีจะปรากฏบนแดชบอร์ดหลังจาก 5 นาที',
+    'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.':
+      'ส่งบัญชีให้ผู้ดูแลอนุมัติแล้ว บัญชีที่อนุมัติจะปรากฏหลังการอนุมัติ 5 นาที',
+    'Accepted. These accounts appear on the dashboard 5 minutes after approval.':
+      'อนุมัติแล้ว บัญชีเหล่านี้จะปรากฏบนแดชบอร์ดหลังการอนุมัติ 5 นาที',
+    'Upcoming account availability could not be scheduled: {error}':
+      'ไม่สามารถกำหนดเวลาแสดงบัญชีที่กำลังจะพร้อมใช้งานได้: {error}',
     'Submit Voting Account': 'ส่งบัญชีสำหรับโหวต',
     Individual: 'รายบุคคล',
     'Bulk Submit': 'ส่งหลายรายการ',
@@ -462,10 +471,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Gap to #1': 'Khoảng cách đến #1',
     'Rank status': 'Trạng thái xếp hạng',
     Waiting: 'Đang chờ',
-    'Admin-submitted accounts are added to the voting lists immediately.':
-      'Tài khoản do quản trị viên gửi sẽ được thêm ngay vào danh sách bình chọn.',
-    'Send voting accounts to an admin for review.':
-      'Gửi tài khoản bình chọn cho quản trị viên xem xét.',
+    'Admin-submitted accounts appear on the dashboard 5 minutes after submission.':
+      'Tài khoản do quản trị viên gửi sẽ xuất hiện trên bảng điều khiển sau 5 phút.',
+    'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.':
+      'Gửi tài khoản bình chọn cho quản trị viên xem xét. Tài khoản được chấp nhận sẽ xuất hiện sau 5 phút kể từ khi duyệt.',
+    'Accounts submitted. They will appear on the dashboard after 5 minutes.':
+      'Đã gửi tài khoản. Chúng sẽ xuất hiện trên bảng điều khiển sau 5 phút.',
+    'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.':
+      'Đã gửi tài khoản để quản trị viên duyệt. Tài khoản được chấp nhận sẽ xuất hiện sau 5 phút kể từ khi duyệt.',
+    'Accepted. These accounts appear on the dashboard 5 minutes after approval.':
+      'Đã chấp nhận. Các tài khoản này sẽ xuất hiện trên bảng điều khiển sau 5 phút kể từ khi duyệt.',
+    'Upcoming account availability could not be scheduled: {error}':
+      'Không thể lên lịch làm mới tài khoản sắp khả dụng: {error}',
     'Submit Voting Account': 'Gửi tài khoản bình chọn',
     Individual: 'Từng tài khoản',
     'Bulk Submit': 'Gửi hàng loạt',
@@ -656,9 +673,18 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Gap to #1': '距第 1 名',
     'Rank status': '排名状态',
     Waiting: '等待中',
-    'Admin-submitted accounts are added to the voting lists immediately.':
-      '管理员提交的账号会立即加入投票列表。',
-    'Send voting accounts to an admin for review.': '将投票账号发送给管理员审核。',
+    'Admin-submitted accounts appear on the dashboard 5 minutes after submission.':
+      '管理员提交的账号会在提交 5 分钟后显示在控制面板上。',
+    'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.':
+      '将投票账号发送给管理员审核。获批账号会在批准 5 分钟后显示。',
+    'Accounts submitted. They will appear on the dashboard after 5 minutes.':
+      '账号已提交，将在 5 分钟后显示在控制面板上。',
+    'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.':
+      '账号已提交给管理员审批。获批账号会在批准 5 分钟后显示。',
+    'Accepted. These accounts appear on the dashboard 5 minutes after approval.':
+      '已批准。这些账号会在批准 5 分钟后显示在控制面板上。',
+    'Upcoming account availability could not be scheduled: {error}':
+      '无法安排即将可用账号的刷新时间：{error}',
     'Submit Voting Account': '提交投票账号',
     Individual: '单个提交',
     'Bulk Submit': '批量提交',
@@ -786,8 +812,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     Pro: 'โปร',
     '{status} by admin {reviewers}': '{status} โดยผู้ดูแล {reviewers}',
     '{status} by admins {reviewers}': '{status} โดยผู้ดูแล {reviewers}',
-    '1 account added to voting accounts immediately.': 'เพิ่มบัญชี 1 รายการในรายการโหวตทันที',
-    '1 account sent for admin approval.': 'ส่งบัญชี 1 รายการให้ผู้ดูแลอนุมัติ',
     '1 submission': 'ส่ง 1 รายการ',
     '{count} submissions': 'ส่งแล้ว {count} รายการ',
     '{count} inboxes received new messages.': 'กล่องจดหมาย {count} กล่องได้รับข้อความใหม่',
@@ -859,9 +883,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     'Vote history filters': 'ตัวกรองประวัติการโหวต',
     You: 'คุณ',
     'Your little guide to the portal': 'คู่มือตัวน้อยสำหรับพอร์ทัลนี้',
-    '{count} accounts added to voting accounts immediately.':
-      'เพิ่มบัญชี {count} รายการในรายการโหวตทันที',
-    '{count} accounts sent for admin approval.': 'ส่งบัญชี {count} รายการให้ผู้ดูแลอนุมัติ',
     '{count}d ago': '{count} วันที่แล้ว',
     '{count}h ago': '{count} ชั่วโมงที่แล้ว',
     '{count}m ago': '{count} นาทีที่แล้ว',
@@ -891,9 +912,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     Pro: 'Chuyên nghiệp',
     '{status} by admin {reviewers}': '{status} bởi quản trị viên {reviewers}',
     '{status} by admins {reviewers}': '{status} bởi các quản trị viên {reviewers}',
-    '1 account added to voting accounts immediately.':
-      'Đã thêm ngay 1 tài khoản vào danh sách bình chọn.',
-    '1 account sent for admin approval.': 'Đã gửi 1 tài khoản để quản trị viên duyệt.',
     '1 submission': '1 mục đã gửi',
     '{count} submissions': 'Đã gửi {count} mục',
     '{count} inboxes received new messages.': '{count} hộp thư đã nhận tin nhắn mới.',
@@ -1102,10 +1120,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     'Your voter account has been created. An administrator must approve it before you can access the voting dashboard.':
       'Tài khoản người bình chọn đã được tạo. Quản trị viên cần duyệt trước khi bạn truy cập bảng điều khiển.',
     'just now': 'vừa xong',
-    '{count} accounts added to voting accounts immediately.':
-      'Đã thêm ngay {count} tài khoản vào danh sách bình chọn.',
-    '{count} accounts sent for admin approval.':
-      'Đã gửi {count} tài khoản để quản trị viên duyệt.',
     '{count}d ago': '{count} ngày trước',
     '{count}h ago': '{count} giờ trước',
     '{count}m ago': '{count} phút trước',
@@ -1135,8 +1149,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     Pro: '专业版',
     '{status} by admin {reviewers}': '{status}（管理员：{reviewers}）',
     '{status} by admins {reviewers}': '{status}（管理员：{reviewers}）',
-    '1 account added to voting accounts immediately.': '已立即将 1 个账号加入投票列表。',
-    '1 account sent for admin approval.': '已提交 1 个账号供管理员审批。',
     '1 submission': '已提交 1 项',
     '{count} submissions': '已提交 {count} 项',
     '{count} inboxes received new messages.': '{count} 个收件箱收到新消息。',
@@ -1325,9 +1337,6 @@ const supplementalTranslations: Partial<Record<AppLanguage, Record<string, strin
     'Your voter account has been created. An administrator must approve it before you can access the voting dashboard.':
       '投票者账号已创建。管理员批准后，你才能访问投票控制面板。',
     'just now': '刚刚',
-    '{count} accounts added to voting accounts immediately.':
-      '已立即将 {count} 个账号加入投票列表。',
-    '{count} accounts sent for admin approval.': '已提交 {count} 个账号供管理员审批。',
     '{count}d ago': '{count} 天前',
     '{count}h ago': '{count} 小时前',
     '{count}m ago': '{count} 分钟前',

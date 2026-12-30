@@ -123,12 +123,8 @@ export default function AccountSubmissionPage() {
       setBulkEmails('')
       setMessage(
         isAdmin
-          ? normalizedEmails.length === 1
-            ? '1 account added to voting accounts immediately.'
-            : `${normalizedEmails.length} accounts added to voting accounts immediately.`
-          : normalizedEmails.length === 1
-            ? '1 account sent for admin approval.'
-            : `${normalizedEmails.length} accounts sent for admin approval.`,
+          ? 'Accounts submitted. They will appear on the dashboard after 5 minutes.'
+          : 'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.',
       )
     } catch (submitFailure: unknown) {
       setFormError(
@@ -155,9 +151,11 @@ export default function AccountSubmissionPage() {
               <p>
                 {isAdmin
                   ? t(
-                      'Admin-submitted accounts are added to the voting lists immediately.',
+                      'Admin-submitted accounts appear on the dashboard 5 minutes after submission.',
                     )
-                  : t('Send voting accounts to an admin for review.')}
+                  : t(
+                      'Send voting accounts to an admin for review. Accepted accounts appear 5 minutes after approval.',
+                    )}
               </p>
             </div>
           </div>

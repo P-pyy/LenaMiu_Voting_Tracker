@@ -12,12 +12,24 @@ import { subscribeToRealtimeChanges, type RealtimeConnectionStatus } from './rea
 
 export const VOTING_ACCOUNT_PAGE_SIZE = 35
 export const REMOVAL_HISTORY_PAGE_SIZE = 50
+export const VOTING_ACCOUNT_AVAILABILITY_DELAY_MS = 5 * 60 * 1_000
 const completedLineResetWindows = new Set<string>()
 const lineResetRequests = new Map<string, Promise<void>>()
 
 function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured for this application.')
   return supabase
+}
+
+export async function getNextVotingAccountAvailabilityAt(): Promise<string | null> {
+  const { data, error } = await requireSupabase().rpc(
+    'get_next_voting_account_availability',
+  )
+  if (error) throw error
+  if (data !== null && (typeof data !== 'string' || !Number.isFinite(Date.parse(data)))) {
+    throw new Error('Unable to read the next voting account availability time.')
+  }
+  return data
 }
 
 export interface VotingAccountPageRequest {
@@ -53,11 +65,15 @@ export async function listVotingAccountsPage({
 
   const client = requireSupabase()
   const normalizedSearch = searchTerm.trim()
+  const availabilityCutoff = new Date(
+    Date.now() - VOTING_ACCOUNT_AVAILABILITY_DELAY_MS,
+  ).toISOString()
   let accountQuery = client
     .from('voting_accounts')
     .select('id, email, platform, review_status, vote_completed', { count: 'exact' })
     .eq('platform', platform)
     .eq('vote_completed', false)
+    .lte('created_at', availabilityCutoff)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
 
@@ -76,12 +92,14 @@ export async function listVotingAccountsPage({
     .eq('platform', platform)
     .eq('review_status', 'active')
     .eq('vote_completed', false)
+    .lte('created_at', availabilityCutoff)
 
   const accountCountQuery = client
     .from('voting_accounts')
     .select('id', { count: 'exact', head: true })
     .eq('platform', platform)
     .eq('vote_completed', false)
+    .lte('created_at', availabilityCutoff)
 
   const totalCountQuery = normalizedSearch
     ? client
@@ -89,6 +107,7 @@ export async function listVotingAccountsPage({
         .select('id', { count: 'exact', head: true })
         .eq('platform', platform)
         .eq('vote_completed', false)
+        .lte('created_at', availabilityCutoff)
         .ilike('email', `%${escapeLikePattern(normalizedSearch)}%`)
     : null
 
@@ -373,7 +392,7 @@ export function subscribeToDashboardVotingAccountChanges(
 ): () => void {
   return subscribeToRealtimeChanges(
     'dashboard-voting-account-data',
-    ['voting_accounts'],
+    ['voting_accounts', 'voting_account_submission_history'],
     onChange,
     onStatusChange,
   )

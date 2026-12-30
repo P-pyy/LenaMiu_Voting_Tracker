@@ -99,7 +99,7 @@ describe('PendingAccountSubmissions', () => {
     )
     expect(
       await screen.findByText(
-        'Accepted all 2 pending accounts submitted by @team_member.',
+        'Accepted. These accounts appear on the dashboard 5 minutes after approval.',
       ),
     ).toBeInTheDocument()
   })

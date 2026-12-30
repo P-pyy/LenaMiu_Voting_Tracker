@@ -190,14 +190,16 @@ describe('AccountSubmissionPage', () => {
       '',
     )
     expect(
-      await screen.findByText('1 account sent for admin approval.'),
+      await screen.findByText(
+        'Submission sent for admin approval. Accepted accounts appear 5 minutes after approval.',
+      ),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')
     expect(await within(history).findByText('@team_member')).toBeInTheDocument()
     expect(within(history).getByText('Pending: 2')).toBeInTheDocument()
   })
 
-  it('adds admin-submitted accounts immediately without pending review', async () => {
+  it('delays admin-submitted accounts without pending review', async () => {
     const user = userEvent.setup()
     const approvedBatch: AccountSubmissionBatch = {
       ...batch,
@@ -213,7 +215,7 @@ describe('AccountSubmissionPage', () => {
 
     expect(
       screen.getByText(
-        'Admin-submitted accounts are added to the voting lists immediately.',
+        'Admin-submitted accounts appear on the dashboard 5 minutes after submission.',
       ),
     ).toBeInTheDocument()
     await user.type(await screen.findByLabelText(/^Email Address/), 'admin@example.com')
@@ -225,7 +227,9 @@ describe('AccountSubmissionPage', () => {
       '',
     )
     expect(
-      await screen.findByText('1 account added to voting accounts immediately.'),
+      await screen.findByText(
+        'Accounts submitted. They will appear on the dashboard after 5 minutes.',
+      ),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')
     expect(within(history).getByText('Accepted by admin dcislwys7')).toBeInTheDocument()

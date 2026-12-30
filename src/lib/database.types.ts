@@ -431,6 +431,10 @@ export interface Database {
           line: number
         }[]
       }
+      get_next_voting_account_availability: {
+        Args: Record<PropertyKey, never>
+        Returns: string | null
+      }
       complete_voter_registration_request: {
         Args: {
           p_request_id: string
