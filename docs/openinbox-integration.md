@@ -2,7 +2,7 @@
 
 ## Scope and architecture
 
-**Bulk Inbox Generator** is an admin-only page at `/dashboard/admin/bulk-inbox-generator`. It is separate from voter accounts, voting-account records, vote history, and leaderboard features. It creates test inboxes and automatically opens message panels when OpenInbox reports that an inbox has email. While the page is visible, it checks inbox counts every five minutes and refreshes the panel when a count increases. Message summaries, detected codes, and requested plain-text bodies stay in page memory and are not written to the voting app's database or browser storage.
+**Bulk Inbox Generator** is an admin-only page at `/dashboard/admin/bulk-inbox-generator`. It is separate from voter accounts, voting-account records, vote history, and leaderboard features. It creates test inboxes and loads the current 20-inbox page on demand. Inbox message panels stay closed until the administrator opens one. Automatic polling is disabled; the administrator can use the inbox and message refresh controls when needed. Message summaries, detected codes, and requested plain-text bodies stay in page memory and are not written to the voting app's database or browser storage.
 
 The React page calls the `openinbox-admin` Supabase Edge Function. The function independently verifies the Supabase bearer token and checks that the associated `profiles.role` is `admin` before making any provider request. It reads `OPENINBOX_API_KEY` from the Edge Function environment and sends it only as OpenInbox's `X-API-Key` header. The key is never sent to or stored in browser code.
 
@@ -13,7 +13,7 @@ The function uses these documented OpenInbox operations:
 - `POST /v1/inboxes` for one inbox at a time.
 - `GET /v1/inboxes/:inboxId` to refresh status.
 - `emailCount` from the inbox list response to detect new messages without polling each inbox individually.
-- `GET /v1/inboxes/:inboxId/emails?page=…&limit=30` to list the newest messages in an opened inbox.
+- `GET /v1/inboxes/:inboxId/emails?page=…&limit=10` to list the newest messages in an opened inbox.
 - `GET /v1/emails/:emailId` to retrieve plain-text content when an administrator selects a message.
 - `DELETE /v1/inboxes/:inboxId` to remove an inbox and its emails.
 
@@ -47,8 +47,8 @@ The API key is only required by the server function. The backend returns only me
 - OpenInbox documents 3,000 requests/day for the 7-Day Pass and Pro, and 10,000 requests/day for Business and Premium. The page displays the account's live provider-reported remaining requests and daily limit. The provider remains authoritative: the UI stops the batch on `429`, avoids automatic retries, and does not attempt remaining inboxes after a rate-limit response.
 - OpenInbox's account response supplies the current active-inbox count and plan capacity. A positive finite capacity is checked before starting; the provider also validates each creation.
 - Cancellation aborts the active Edge Function request and prevents the next request from starting. If the provider accepted a creation just before cancellation, the page refreshes the list afterward to reconcile confirmed inboxes.
-- Inbox counts are checked once every five minutes while the admin page is visible (one list request per check, about 288 requests/day if left open all day). If an inbox count increases, its message panel opens automatically and loads the newest summaries and detected codes. Existing inboxes with messages also open their panels when listed. The provider's documented daily API limit remains authoritative; automatic checks pause after a `429` response.
-- Message lists use 30 messages per page, as capped by OpenInbox. Full plain-text content is fetched only when the administrator selects a message. Message fetch errors are shown in the viewer without retry loops.
+- No inbox-count polling runs in the background. Opening the page loads account usage and the first 20 inboxes; pagination and the refresh control fetch only the requested inbox page. Message summaries are fetched only after the administrator opens an inbox, at 10 messages per page, with previews capped at 160 characters. Full plain-text content is fetched only when the administrator selects a message.
+- TBO messages with detected verification codes are hidden from the viewer five minutes after their provider-reported receipt time; OpenInbox retains them because the current API integration supports deleting whole inboxes, not individual messages. The provider's documented daily API limit remains authoritative, and manual refreshes, inbox generation, and message opens still make requests.
 - Provider errors are mapped to safe messages. API keys and provider response bodies are not logged or returned.
 
 The deployed Edge Function must include the `emails` and `email` operations. If the page reports that it needs the latest `openinbox-admin` function, deploy the current `supabase/functions/openinbox-admin` source using the setup command above.

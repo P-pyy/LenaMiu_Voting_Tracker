@@ -111,7 +111,7 @@ describe('OpenInbox Edge Function handler', () => {
             receivedAt: '2026-12-24T00:00:00.000Z',
             isRead: false,
             hasAttachments: false,
-            preview: 'Your code is 516402',
+            preview: 'x'.repeat(200),
             extracted: { codes: ['516402'], links: [] },
             htmlBody: '<script>should not be returned</script>',
             headers: { authorization: apiKey },
@@ -121,7 +121,7 @@ describe('OpenInbox Edge Function handler', () => {
           total: 1,
           inboxId: 'inbox-1',
           page: 1,
-          limit: 30,
+          limit: 10,
           hasMore: false,
         },
       }),
@@ -135,7 +135,7 @@ describe('OpenInbox Edge Function handler', () => {
 
     expect(response.status).toBe(200)
     expect(providerFetch.mock.calls[0]?.[0]).toBe(
-      'https://api.openinbox.io/api/v1/inboxes/inbox-1/emails?page=1&limit=30',
+      'https://api.openinbox.io/api/v1/inboxes/inbox-1/emails?page=1&limit=10',
     )
     expect(payload.emails).toEqual([
       {
@@ -145,7 +145,7 @@ describe('OpenInbox Edge Function handler', () => {
         receivedAt: '2026-12-24T00:00:00.000Z',
         isRead: false,
         hasAttachments: false,
-        preview: 'Your code is 516402',
+        preview: `${'x'.repeat(157)}...`,
         codes: ['516402'],
       },
     ])
@@ -170,7 +170,7 @@ describe('OpenInbox Edge Function handler', () => {
         meta: {
           total: 1,
           page: 1,
-          limit: 30,
+          limit: 10,
           hasMore: false,
         },
       }),

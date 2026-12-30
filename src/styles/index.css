@@ -4468,22 +4468,146 @@ input {
   }
 }
 
+@font-face {
+  font-family: 'Radio Canada Big';
+  src: url('/fonts/email-generator/radio-canada-big-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Red Hat Text';
+  src: url('/fonts/email-generator/red-hat-text-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Fira Code';
+  src: url('/fonts/email-generator/fira-code-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 .bulk-inbox-main {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 14px;
-  align-content: start;
-  width: calc(100% - 36px);
-  max-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1360px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 16px 18px 18px;
-  background: #fff9fa;
+  padding: 24px;
+  background: transparent;
 }
 .bulk-inbox-shell {
+  --dashboard-sidebar: 240px;
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background: #fff9fa;
+  color: #340a2a;
+  background: #fff8f9;
+  font-family: 'Radio Canada Big', 'Segoe UI', sans-serif;
+}
+.bulk-inbox-shell::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 405px;
+  background-image: url('/images/email-generator/backdrop.png');
+  background-size: 100% 197.18%;
+  background-position: center 48.59%;
+  transform: none;
+  opacity: 0.25;
+  pointer-events: none;
+}
+.bulk-inbox-shell > .email-generator-sidebar {
+  align-items: stretch;
+  gap: 20px;
+  min-height: 1024px;
+  border-right: 1px solid #ddbfc8;
+  padding: 16px;
+  background: rgba(255, 240, 246, 0.95);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.email-generator-sidebar .sidebar-brand {
+  height: 48px;
+  padding-top: 4px;
+}
+.email-generator-sidebar .sidebar-brand img {
+  width: 92.3px;
+  height: 48px;
+}
+.email-generator-sidebar .sidebar-language-selector {
+  display: none;
+}
+.email-generator-sidebar .sidebar-member {
+  border: 1px solid #ddbfc8;
+  border-radius: 24px;
+  padding: 17px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+.email-generator-sidebar .sidebar-mascot {
+  width: 122.73px;
+  height: 144px;
+  filter: none;
+}
+.email-generator-sidebar .sidebar-member strong {
+  margin-top: 8px;
+  color: #a10b5f;
+  font-family: 'Red Hat Text', 'Segoe UI', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.email-generator-sidebar .sidebar-member span {
+  color: #574148;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1px;
+}
+.email-generator-sidebar .sidebar-nav {
+  gap: 8px;
+  margin-top: 0;
+}
+.email-generator-sidebar .sidebar-link {
+  min-height: 40px;
+  gap: 12px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  padding: 0 16px;
+  color: #340a2a;
+  background: #fff;
+  font-family: 'Radio Canada Big', 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+.email-generator-sidebar .sidebar-link.is-active {
+  border-color: transparent;
+  color: #fff;
+  background: #a10b5f;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+.email-generator-sidebar .sidebar-link:focus-visible,
+.bulk-inbox-shell .dashboard-menu-button:focus-visible {
+  outline: 3px solid rgba(161, 11, 95, 0.28);
+  outline-offset: 2px;
+}
+.email-generator-sidebar .sidebar-design-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.email-generator-sidebar .sidebar-logout {
+  min-height: 40px;
+  margin: auto 0 0;
+  border-color: #ddbfc8;
 }
 .bulk-inbox-mascot {
   width: 44px;
@@ -4491,54 +4615,63 @@ input {
   object-fit: contain;
 }
 .bulk-inbox-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   width: 100%;
   max-width: none;
   margin: 0 auto;
   min-width: 0;
-  border: 1px solid rgba(232, 139, 184, 0.18);
-  border-radius: 18px;
-  padding: 12px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 12px 30px rgba(168, 79, 122, 0.08);
+  border: 1px solid #ddbfc8;
+  border-radius: 24px;
+  padding: 21px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
 }
 .bulk-inbox-section-heading {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 .bulk-inbox-section-heading h2 {
   margin: 0;
-  color: #633b52;
-  font-size: 24px;
+  color: #340a2a;
+  font-family: 'Red Hat Text', 'Segoe UI', sans-serif;
+  font-size: 20px;
   font-weight: 800;
+  line-height: 26px;
 }
 .bulk-inbox-section-heading p {
   max-width: 760px;
-  margin: 5px 0 0;
-  color: #806b79;
-  font-size: 14px;
-  line-height: 1.5;
+  margin: 0;
+  color: #574148;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1px;
 }
 .bulk-inbox-heading-icon {
   flex: 0 0 auto;
-  color: #b56e91;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 .bulk-inbox-header {
   width: 100%;
   max-width: none;
   margin: 0 auto;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 58px;
-  border: 1px solid #efdce4;
-  border-radius: 18px;
-  padding: 6px 14px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 12px 30px rgba(168, 79, 122, 0.08);
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  border: 1px solid #ddbfc8;
+  border-radius: 24px;
+  padding: 17px 25px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
 }
 .bulk-inbox-header .admin-brand {
   position: static;
@@ -4548,70 +4681,94 @@ input {
 }
 .bulk-inbox-header .admin-brand h1 {
   margin: 0;
-  color: #633b52;
-  font-size: 36px;
-  line-height: 1.2;
+  color: #340a2a;
+  font-family: 'Red Hat Text', 'Segoe UI', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.25px;
 }
 .bulk-inbox-header-copy p {
-  margin: 5px 0 0;
-  color: #806b79;
+  margin: 0;
+  color: #574148;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 20px;
 }
 .bulk-inbox-header-account {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 8px;
-  color: #806b79;
-  font-size: 11px;
+  gap: 10px;
+  color: #574148;
+  font-size: 12px;
 }
 .bulk-inbox-plan-badge,
+.bulk-inbox-api-badge,
 .bulk-inbox-active-badge {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: 28px;
   border-radius: 999px;
-  padding: 0 9px;
-  font-size: 14px;
-  font-weight: 750;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.25px;
   white-space: nowrap;
 }
 .bulk-inbox-plan-badge {
-  color: #9a3f63;
-  background: #fce9f1;
+  color: #a10b5f;
+  background: #ffe8f3;
+}
+.bulk-inbox-api-badge {
+  color: #574148;
+  background: #ffe8f3;
 }
 .bulk-inbox-active-badge {
-  color: #276247;
-  background: #dff3e5;
+  color: #004b08;
+  background: #d8f8d2;
 }
 .bulk-inbox-form {
   display: grid;
-  grid-template-columns: 62px 180px minmax(160px, 1fr) 64px;
-  gap: 10px;
-  align-items: start;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
 }
 .bulk-inbox-form label {
   min-width: 0;
   display: grid;
   gap: 6px;
-  color: #633b52;
-  font-size: 14px;
-  font-weight: 700;
+  color: #340a2a;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.25px;
+}
+.bulk-inbox-form > label:nth-child(1) {
+  grid-column: span 2;
+}
+.bulk-inbox-form > label:nth-child(2) {
+  grid-column: span 5;
+}
+.bulk-inbox-form > label:nth-child(3) {
+  grid-column: span 3;
+}
+.bulk-inbox-form .bulk-inbox-form-actions {
+  grid-column: span 2;
 }
 .bulk-inbox-form input,
 .bulk-inbox-form select,
 .bulk-inbox-search input {
   width: 100%;
-  min-height: 44px;
-  border: 1px solid #efdce4;
-  border-radius: 9px;
-  padding: 0 10px;
-  color: #493a40;
-  background: #fff;
+  min-height: 40px;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
+  padding: 0 13px;
+  color: #340a2a;
+  background: rgba(255, 240, 246, 0.5);
   font: inherit;
-  font-size: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
 .bulk-inbox-form input:focus-visible,
 .bulk-inbox-form select:focus-visible,
@@ -4623,23 +4780,31 @@ input {
   outline-offset: 2px;
 }
 .bulk-inbox-form label small {
-  color: #806b79;
+  color: #574148;
   font-size: 11px;
   font-weight: 400;
   line-height: 1.4;
+}
+.bulk-inbox-form select {
+  appearance: none;
+  padding-right: 42px;
+  background-image: url('/images/email-generator/chevron-down.svg');
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 21px 21px;
 }
 .bulk-inbox-email-name {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 34px;
-  border: 1px solid #efdce4;
-  border-radius: 9px;
-  background: #fff;
+  min-height: 40px;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
+  background: rgba(255, 240, 246, 0.5);
 }
 .bulk-inbox-email-name > span {
-  padding-left: 12px;
-  color: #94758a;
+  padding-left: 13px;
+  color: #574148;
   font-weight: 700;
 }
 .bulk-inbox-email-name input {
@@ -4651,45 +4816,48 @@ input {
   outline: none;
 }
 .bulk-inbox-email-name:focus-within {
-  outline: 3px solid rgba(185, 138, 152, 0.35);
+  outline: 3px solid rgba(161, 11, 95, 0.24);
   outline-offset: 2px;
 }
 .bulk-inbox-form-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 30px;
+  gap: 6px;
+  width: 100%;
+  padding-top: 0;
 }
 .bulk-inbox-primary-button,
 .bulk-inbox-secondary-button {
-  min-height: 44px;
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  padding: 0 8px;
+  gap: 8px;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
+  padding: 0 14px;
   font: inherit;
-  font-size: 10px;
-  font-weight: 750;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 .bulk-inbox-primary-button {
+  flex: 1 1 0;
+  width: 100%;
   color: #fff;
-  background: #a87887;
+  background: #a10b5f;
 }
 .bulk-inbox-primary-button:hover:not(:disabled) {
-  background: #966a78;
+  background: #870a50;
 }
 .bulk-inbox-secondary-button {
-  border-color: #efdce4;
-  color: #633b52;
+  border-color: #ddbfc8;
+  color: #574148;
   background: #fff;
 }
 .bulk-inbox-secondary-button:hover:not(:disabled),
 .bulk-inbox-icon-button:hover:not(:disabled) {
-  background: #fff4f8;
+  background: #fff0f6;
 }
 .bulk-inbox-primary-button:disabled,
 .bulk-inbox-secondary-button:disabled,
@@ -4700,11 +4868,11 @@ input {
 .bulk-inbox-progress {
   display: grid;
   gap: 8px;
-  margin-top: 16px;
-  border: 1px solid #f1e2e6;
-  border-radius: 12px;
+  margin-top: 0;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
   padding: 12px;
-  background: #fff9fa;
+  background: #fff8f9;
 }
 .bulk-inbox-progress-heading,
 .bulk-inbox-counters {
@@ -4713,17 +4881,17 @@ input {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  color: #633b52;
+  color: #340a2a;
   font-size: 14px;
 }
 .bulk-inbox-progress progress {
   width: 100%;
   height: 10px;
-  accent-color: #a87887;
+  accent-color: #a10b5f;
 }
 .bulk-inbox-error {
   margin: 10px 0 0;
-  color: #a33e57;
+  color: #a10b5f;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -4740,92 +4908,111 @@ input {
 }
 .bulk-inbox-list-tools {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 12px;
+}
+.bulk-inbox-list-tools .bulk-inbox-icon-button {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+  border-radius: 9999px;
+  background: #fff0f6;
 }
 .bulk-inbox-search {
-  position: relative;
-  width: min(120px, 100%);
-  min-height: 28px;
+  width: min(256px, 100%);
+  flex: 0 0 256px;
+  min-height: 34px;
   display: flex;
   align-items: center;
-  gap: 8px;
   margin-bottom: 0;
-  color: #94758a;
+  color: #574148;
 }
 .bulk-inbox-search input {
-  min-height: 28px;
-  padding: 0 8px 0 26px;
+  min-height: 34px;
+  padding: 0 14px;
   font-size: 14px;
-}
-.bulk-inbox-search > svg {
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  z-index: 1;
-  transform: translateY(-50%);
-  pointer-events: none;
 }
 .bulk-inbox-copy-message {
   margin: 0 0 10px;
-  color: #357753;
+  color: #00610e;
   font-size: 12px;
 }
 .bulk-inbox-table-scroll {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid #f1e2e6;
-  border-radius: 12px;
+  border: 0;
+  border-radius: 0;
 }
 .bulk-inbox-table thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
 }
 .bulk-inbox-table {
   width: 100%;
+  min-width: 0;
   table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
-  font-size: 16px;
+  font-size: 12px;
 }
 .bulk-inbox-table th,
 .bulk-inbox-table td {
-  min-width: 120px;
-  padding: 14px 10px;
-  border-bottom: 1px solid #f5e9ed;
+  min-width: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid #ddbfc8;
 }
 .bulk-inbox-table th:nth-child(1),
 .bulk-inbox-table td:nth-child(1) {
-  width: 250px;
+  width: 36.68%;
 }
 .bulk-inbox-table th:nth-child(2),
 .bulk-inbox-table td:nth-child(2) {
-  width: 110px;
+  width: 23.15%;
 }
 .bulk-inbox-table th:nth-child(3),
 .bulk-inbox-table td:nth-child(3) {
-  width: 70px;
+  width: 17.05%;
 }
 .bulk-inbox-table th:nth-child(4),
 .bulk-inbox-table td:nth-child(4) {
-  width: 124px;
+  width: 23.12%;
 }
 .bulk-inbox-table th {
-  color: #76666c;
-  background: #fff9fa;
-  font-size: 11px;
-  font-weight: 750;
+  color: #a10b5f;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.25px;
   white-space: nowrap;
 }
 .bulk-inbox-table td {
-  color: #493a40;
+  padding-top: 19px;
+  padding-bottom: 19px;
+  color: #574148;
   overflow-wrap: anywhere;
+}
+.bulk-inbox-table td:nth-child(1) {
+  padding-left: 1px;
+  color: #340a2a;
+  font-family: 'Fira Code', Consolas, monospace;
+  font-size: 13px;
+  line-height: 18px;
+}
+.bulk-inbox-table td:nth-child(2) {
+  font-size: 12px;
+  letter-spacing: 0.1px;
+  white-space: nowrap;
+}
+.bulk-inbox-table td:nth-child(4) {
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 .bulk-inbox-table tbody tr:last-child td {
   border-bottom: 0;
@@ -4834,32 +5021,46 @@ input {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  padding: 4px 8px;
-  font-size: 13px;
-  font-weight: 750;
+  gap: 4px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.25px;
   white-space: nowrap;
 }
 .bulk-inbox-status.is-active {
-  color: #276247;
-  background: #e8f4ec;
+  color: #004b08;
+  background: #d8f8d2;
 }
 .bulk-inbox-status.is-expired {
   color: #775b33;
-  background: #f8efdf;
+  background: #fff0d9;
+}
+.bulk-inbox-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #00610e;
+}
+.bulk-inbox-status.is-expired .bulk-inbox-status-dot {
+  background: #a87828;
 }
 .bulk-inbox-row-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: flex-end;
+  gap: 6px;
 }
 .bulk-inbox-message-cell {
   padding: 0 !important;
-  background: #fff9fa;
+  background: #fff8f9;
 }
 .bulk-inbox-messages {
   display: grid;
-  gap: 8px;
-  padding: 0;
+  gap: 12px;
+  padding: 16px;
 }
 .bulk-inbox-messages-heading,
 .bulk-inbox-message-heading,
@@ -4877,45 +5078,57 @@ input {
 }
 .bulk-inbox-messages-heading h3,
 .bulk-inbox-message-heading h4 {
-  color: #493a40;
-  font-size: 13px;
+  color: #340a2a;
+  font-size: 14px;
+  line-height: 20px;
 }
 .bulk-inbox-messages-heading p,
 .bulk-inbox-message-heading p,
 .bulk-inbox-message-pagination {
-  color: #76666c;
-  font-size: 11px;
+  color: #574148;
+  font-size: 12px;
+  line-height: 16px;
 }
 .bulk-inbox-message-list {
   display: grid;
   gap: 10px;
 }
+.bulk-inbox-expiration-note {
+  margin: 0;
+  border-left: 3px solid #a10b5f;
+  border-radius: 0 12px 12px 0;
+  padding: 8px 12px;
+  color: #574148;
+  background: #fff0f6;
+  font-size: 12px;
+  line-height: 16px;
+}
 .bulk-inbox-message {
   display: grid;
-  gap: 3px;
+  gap: 8px;
   min-width: 0;
-  padding: 8px;
-  border: 1px solid #f1e2e6;
-  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
   background: #fff;
 }
 .bulk-inbox-message-heading > span {
   flex: 0 0 auto;
-  color: #76666c;
-  font-size: 10px;
+  color: #574148;
+  font-size: 12px;
 }
 .bulk-inbox-message-heading h4 {
-  font-size: 16px;
-  line-height: 1.2;
+  font-size: 14px;
+  line-height: 20px;
 }
 .bulk-inbox-message-heading p {
-  font-size: 13px;
-  line-height: 1.2;
+  font-size: 12px;
+  line-height: 16px;
 }
 .bulk-inbox-message-preview,
 .bulk-inbox-message > p {
   margin: 0;
-  color: #493a40;
+  color: #574148;
   font-size: 14px;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -4925,14 +5138,16 @@ input {
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-  color: #633b52;
+  color: #340a2a;
   font-size: 13px;
 }
 .bulk-inbox-message-codes code {
-  padding: 4px 8px;
-  border: 1px solid #f1e2e6;
-  border-radius: 7px;
-  background: #fff9fa;
+  padding: 5px 13px;
+  border: 1px solid #ddbfc8;
+  border-radius: 14px;
+  color: #a10b5f;
+  background: #fff0f6;
+  font-family: 'Fira Code', Consolas, monospace;
   font-size: 13px;
   font-weight: 700;
 }
@@ -4942,18 +5157,19 @@ input {
   gap: 5px;
   margin: 8px 0;
   padding: 16px 12px;
-  border: 1px solid #f1e2e6;
-  border-radius: 12px;
-  background: #fff9fa;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
+  background: #fff0f6;
   text-align: center;
 }
 .bulk-inbox-tbo-code span,
 .bulk-inbox-tbo-code small {
-  color: #76666c;
+  color: #574148;
   font-size: 12px;
 }
 .bulk-inbox-tbo-code strong {
-  color: #633b52;
+  color: #a10b5f;
+  font-family: 'Fira Code', Consolas, monospace;
   font-size: clamp(32px, 8vw, 52px);
   line-height: 1;
   letter-spacing: 0.08em;
@@ -4963,9 +5179,9 @@ input {
   margin: 0;
   padding: 10px;
   overflow: auto;
-  border-radius: 8px;
-  color: #493a40;
-  background: #fff9fa;
+  border-radius: 12px;
+  color: #340a2a;
+  background: #fff;
   font: inherit;
   font-size: 12px;
   line-height: 1.5;
@@ -4978,28 +5194,39 @@ input {
   gap: 8px;
 }
 .bulk-inbox-icon-button {
-  min-width: 28px;
-  min-height: 28px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   display: inline-grid;
   place-items: center;
-  border: 1px solid #efdce4;
-  border-radius: 8px;
-  color: #8f5470;
+  border: 1px solid #ddbfc8;
+  border-radius: 18px;
+  color: #574148;
   background: #fff;
   cursor: pointer;
 }
 .bulk-inbox-icon-button.is-danger {
-  color: #a33e57;
+  color: #a10b5f;
+}
+.bulk-inbox-action-icon,
+.bulk-inbox-button-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }
 .bulk-inbox-pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
-  color: #76666c;
-  font-size: 11px;
+  gap: 12px;
+  margin-top: 0;
+  border-top: 1px solid #ddbfc8;
+  padding-top: 9px;
+  color: #574148;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.1px;
 }
 .bulk-inbox-pagination > div {
   display: flex;
@@ -5007,14 +5234,11 @@ input {
   gap: 8px;
 }
 .bulk-inbox-pagination .bulk-inbox-secondary-button {
-  min-height: 28px;
-  padding-inline: 8px;
-  font-size: 13px;
-}
-.bulk-inbox-footnote {
-  margin: 12px 0 0;
-  color: #806b79;
-  font-size: 11px;
+  min-height: 36px;
+  padding-inline: 15px;
+  border-radius: 999px;
+  background: #fff0f6;
+  font-size: 12px;
 }
 .bulk-inbox-spinner {
   animation: bulk-inbox-spin 1s linear infinite;
@@ -5027,68 +5251,215 @@ input {
 
 @media (max-width: 900px) {
   .bulk-inbox-header .admin-brand h1 {
-    font-size: 30px;
+    font-size: 22px;
   }
-  .bulk-inbox-form {
-    grid-template-columns: 62px 180px minmax(160px, 1fr) 64px;
+  .bulk-inbox-table {
+    table-layout: fixed;
+    min-width: 900px;
   }
-  .bulk-inbox-form-actions {
-    padding-top: 0;
+  .bulk-inbox-table th,
+  .bulk-inbox-table td {
+    min-width: 0;
+    padding: 12px;
   }
-  .bulk-inbox-form label:last-of-type {
-    grid-column: auto;
+}
+
+@media (max-width: 1140px) {
+  .bulk-inbox-shell {
+    --dashboard-sidebar: 92px;
+  }
+  .bulk-inbox-shell > .email-generator-sidebar {
+    gap: 16px;
+    padding-inline: 8px;
+  }
+  .email-generator-sidebar .sidebar-brand img {
+    width: 72px;
+    height: 42px;
+  }
+  .email-generator-sidebar .sidebar-mascot {
+    width: 72px;
+    height: 106px;
+  }
+  .email-generator-sidebar .sidebar-member strong,
+  .email-generator-sidebar .sidebar-member span,
+  .email-generator-sidebar .sidebar-link span {
+    display: none;
+  }
+  .email-generator-sidebar .sidebar-link {
+    justify-content: center;
+    padding: 0;
   }
 }
 
 @media (max-width: 720px) {
   .bulk-inbox-main {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    padding: 16px 12px;
+    width: 100%;
+    padding: 64px 14px 16px;
+    gap: 14px;
   }
   .bulk-inbox-panel {
-    padding: 14px;
+    padding: 16px;
+    border-radius: 20px;
   }
   .bulk-inbox-header {
-    align-items: flex-start;
+    min-height: 0;
+    align-items: stretch;
     flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+  .bulk-inbox-header .admin-brand h1 {
+    font-size: 22px;
+  }
+  .bulk-inbox-header-copy p {
+    margin-top: 2px;
+    font-size: 12px;
   }
   .bulk-inbox-header-account {
     justify-content: flex-start;
+    gap: 8px;
+  }
+  .bulk-inbox-plan-badge,
+  .bulk-inbox-api-badge,
+  .bulk-inbox-active-badge {
+    min-height: 26px;
+    padding: 5px 10px;
+    font-size: 11px;
   }
   .bulk-inbox-section-heading {
-    align-items: stretch;
+    align-items: flex-start;
     flex-direction: column;
   }
   .bulk-inbox-list-tools {
+    align-items: center;
+    width: 100%;
     justify-content: flex-start;
+    margin-bottom: 0;
+  }
+  .bulk-inbox-section-heading h2 {
+    font-size: 18px;
+    line-height: 24px;
+  }
+  .bulk-inbox-section-heading p {
+    font-size: 12px;
+  }
+  .bulk-inbox-list-tools {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .bulk-inbox-list-tools {
+    gap: 8px;
   }
   .bulk-inbox-search {
     width: 100%;
+    flex: 1 1 auto;
   }
   .bulk-inbox-form {
-    grid-template-columns: 62px 180px minmax(160px, 1fr) 64px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
-
-  @media (max-width: 520px) {
-    .bulk-inbox-form {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .bulk-inbox-form label:last-of-type {
-      grid-column: auto;
-    }
-    .bulk-inbox-form-actions {
-      grid-column: auto;
-    }
+  .bulk-inbox-form label {
+    min-width: 0;
+    gap: 6px;
+    font-size: 12px;
   }
-  .bulk-inbox-form label:last-of-type {
-    grid-column: auto;
+  .bulk-inbox-form > label:nth-child(1),
+  .bulk-inbox-form > label:nth-child(2) {
+    grid-column: span 1;
+  }
+  .bulk-inbox-form > label:nth-child(3),
+  .bulk-inbox-form .bulk-inbox-form-actions {
+    grid-column: 1 / -1;
+  }
+  .bulk-inbox-form input,
+  .bulk-inbox-form select,
+  .bulk-inbox-search input {
+    min-height: 34px;
+    border-radius: 16px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .bulk-inbox-email-name {
+    min-height: 34px;
   }
   .bulk-inbox-form-actions {
-    grid-column: auto;
+    min-width: 0;
+    padding-top: 0;
+    justify-content: flex-start;
+  }
+  .bulk-inbox-primary-button,
+  .bulk-inbox-secondary-button {
+    min-height: 38px;
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .bulk-inbox-table-scroll {
+    max-height: none;
+    overflow-y: hidden;
+  }
+  .bulk-inbox-table {
+    table-layout: fixed;
+    min-width: 900px;
   }
   .bulk-inbox-table th,
   .bulk-inbox-table td {
-    min-width: 135px;
+    min-width: 0;
+    padding: 12px;
+  }
+  .bulk-inbox-status {
+    font-size: 12px;
+  }
+  .bulk-inbox-row-actions {
+    gap: 6px;
+  }
+  .bulk-inbox-shell > .email-generator-sidebar {
+    min-height: 100vh;
+  }
+  .email-generator-sidebar .sidebar-mascot {
+    width: 122.73px;
+    height: 144px;
+  }
+  .email-generator-sidebar .sidebar-member strong,
+  .email-generator-sidebar .sidebar-member span,
+  .email-generator-sidebar .sidebar-link span {
+    display: block;
+  }
+  .email-generator-sidebar .sidebar-link {
+    justify-content: flex-start;
+    padding-inline: 16px;
+  }
+  .bulk-inbox-message {
+    padding: 12px;
+  }
+  .bulk-inbox-message-heading h4 {
+    font-size: 14px;
+  }
+  .bulk-inbox-message-heading p {
+    font-size: 12px;
+  }
+  .bulk-inbox-message-preview,
+  .bulk-inbox-message > p {
+    font-size: 13px;
+  }
+  .bulk-inbox-message-codes,
+  .bulk-inbox-message-codes code {
+    font-size: 12px;
+  }
+  .bulk-inbox-tbo-code strong {
+    font-size: 34px;
+  }
+  .bulk-inbox-message .bulk-inbox-secondary-button {
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .bulk-inbox-pagination {
+    align-items: flex-start;
+    font-size: 12px;
+  }
+  .bulk-inbox-pagination .bulk-inbox-secondary-button {
+    min-height: 34px;
+    font-size: 12px;
   }
   .bulk-inbox-message-heading,
   .bulk-inbox-message-pagination {
@@ -5096,12 +5467,35 @@ input {
   }
 }
 
+@media (max-width: 520px) {
+  .bulk-inbox-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bulk-inbox-form > label:nth-child(3),
+  .bulk-inbox-form .bulk-inbox-form-actions {
+    grid-column: 1 / -1;
+  }
+  .bulk-inbox-form-actions {
+    padding-top: 0;
+  }
+  .bulk-inbox-status {
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 380px) {
   .bulk-inbox-panel {
-    padding: 12px;
+    padding: 10px;
   }
   .bulk-inbox-section-heading h2 {
     font-size: 15px;
+  }
+  .bulk-inbox-list-tools {
+    gap: 5px;
+  }
+  .bulk-inbox-search {
+    width: min(126px, 100%);
+    flex: 0 1 126px;
   }
   .bulk-inbox-pagination > div {
     width: 100%;

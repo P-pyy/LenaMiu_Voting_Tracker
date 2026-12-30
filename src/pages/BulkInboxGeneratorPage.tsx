@@ -1,13 +1,4 @@
-import {
-  Clipboard,
-  Inbox,
-  LoaderCircle,
-  MailPlus,
-  RefreshCw,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { LoaderCircle, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardSidebar from '../components/dashboard/DashboardSidebar'
 import OpenInboxMessages from '../components/dashboard/OpenInboxMessages'
@@ -25,9 +16,7 @@ import { copyTextToClipboard } from '../utils/clipboard'
 import { languageLocales, useLanguage } from '../contexts/LanguageContext'
 
 const PAGE_SIZE = 20
-const API_PAGE_SIZE = 100
 const MAX_BATCH_SIZE = 100
-const MESSAGE_CHECK_INTERVAL_MS = 30 * 60 * 1000
 const CONCURRENT_CREATIONS = 10
 const OPENINBOX_DOMAINS = [
   'anybox.lat',
@@ -85,9 +74,6 @@ export default function BulkInboxGeneratorPage() {
   const [successCount, setSuccessCount] = useState(0)
   const [failureCount, setFailureCount] = useState(0)
   const [progress, setProgress] = useState(0)
-  const [messageNotice, setMessageNotice] = useState('')
-  const [messageCheckError, setMessageCheckError] = useState('')
-  const [messageCheckPaused, setMessageCheckPaused] = useState(false)
   const [generationError, setGenerationError] = useState('')
   const [rateLimitReached, setRateLimitReached] = useState(false)
   const [cancelled, setCancelled] = useState(false)
@@ -101,21 +87,15 @@ export default function BulkInboxGeneratorPage() {
   const generationLockRef = useRef(false)
   const cancelRequestedRef = useRef(false)
   const listRequestIdRef = useRef(0)
-  const messageCountsRef = useRef(new Map<string, number>())
 
   const loadInboxChunk = useCallback(async (offset: number, signal?: AbortSignal) => {
     const requestId = ++listRequestIdRef.current
     setLoading(true)
     setListError('')
     try {
-      const result = await listOpenInboxes(API_PAGE_SIZE, offset, signal)
+      const result = await listOpenInboxes(PAGE_SIZE, offset, signal)
       if (requestId !== listRequestIdRef.current) return
       setInboxes(result.inboxes)
-      for (const inbox of result.inboxes) {
-        if (typeof inbox.emailCount === 'number') {
-          messageCountsRef.current.set(inbox.id, inbox.emailCount)
-        }
-      }
       setTotal(result.total)
       setChunkOffset(offset)
     } catch (failure: unknown) {
@@ -125,103 +105,6 @@ export default function BulkInboxGeneratorPage() {
       if (requestId === listRequestIdRef.current) setLoading(false)
     }
   }, [])
-
-  useEffect(() => {
-    if (inboxes.length === 0 || messageCheckPaused) return
-
-    let active = true
-    let checking = false
-    let controller: AbortController | null = null
-
-    const checkForMessages = async () => {
-      if (
-        !active ||
-        checking ||
-        generationLockRef.current ||
-        document.visibilityState !== 'visible'
-      ) {
-        return
-      }
-
-      checking = true
-      controller = new AbortController()
-      try {
-        const result = await listOpenInboxes(
-          API_PAGE_SIZE,
-          chunkOffset,
-          controller.signal,
-        )
-        if (!active || controller.signal.aborted) return
-
-        const updatedInboxes = new Map(result.inboxes.map((inbox) => [inbox.id, inbox]))
-        const newMessageInboxIds: string[] = []
-        for (const inbox of result.inboxes) {
-          if (typeof inbox.emailCount !== 'number') continue
-          const previousCount = messageCountsRef.current.get(inbox.id)
-          if (previousCount !== undefined && inbox.emailCount > previousCount) {
-            newMessageInboxIds.push(inbox.id)
-          }
-          messageCountsRef.current.set(inbox.id, inbox.emailCount)
-        }
-
-        setInboxes((current) =>
-          current.map((inbox) => {
-            const updated = updatedInboxes.get(inbox.id)
-            return updated
-              ? {
-                  ...inbox,
-                  ...updated,
-                  emailCount: updated.emailCount ?? inbox.emailCount,
-                }
-              : inbox
-          }),
-        )
-
-        if (newMessageInboxIds.length > 0) {
-          const newIds = new Set(newMessageInboxIds)
-          setMessageVisibilityOverrides((current) => {
-            const next = new Map(current)
-            for (const inboxId of newIds) next.delete(inboxId)
-            return next
-          })
-          setMessageNotice(
-            newMessageInboxIds.length === 1
-              ? 'New message received.'
-              : `${newMessageInboxIds.length} inboxes received new messages.`,
-          )
-          setMessageCheckError('')
-        }
-      } catch (failure: unknown) {
-        if (!active || controller.signal.aborted) return
-        if (failure instanceof OpenInboxAdminError && failure.status === 429) {
-          setMessageCheckPaused(true)
-          setMessageCheckError('OpenInbox limit reached. Automatic checks paused.')
-        } else {
-          setMessageCheckError(
-            getErrorMessage(failure, 'Unable to check for new messages.'),
-          )
-        }
-      } finally {
-        checking = false
-      }
-    }
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') void checkForMessages()
-    }
-    const intervalId = window.setInterval(
-      () => void checkForMessages(),
-      MESSAGE_CHECK_INTERVAL_MS,
-    )
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      active = false
-      window.clearInterval(intervalId)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      controller?.abort()
-    }
-  }, [chunkOffset, inboxes.length, messageCheckPaused, t])
 
   const loadAccount = useCallback(async (signal?: AbortSignal) => {
     setAccountError('')
@@ -238,8 +121,7 @@ export default function BulkInboxGeneratorPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const pageChunkOffset =
-    Math.floor(((safePage - 1) * PAGE_SIZE) / API_PAGE_SIZE) * API_PAGE_SIZE
+  const pageChunkOffset = (safePage - 1) * PAGE_SIZE
 
   useEffect(() => {
     const controller = new AbortController()
@@ -267,14 +149,10 @@ export default function BulkInboxGeneratorPage() {
   )
 
   const pageInboxes = useMemo(() => {
-    const start = ((safePage - 1) * PAGE_SIZE) % API_PAGE_SIZE
-    const currentPage = inboxes.slice(start, start + PAGE_SIZE)
     const normalizedSearch = search.trim().toLowerCase()
-    if (!normalizedSearch) return currentPage
-    return currentPage.filter((inbox) =>
-      inbox.email.toLowerCase().includes(normalizedSearch),
-    )
-  }, [inboxes, safePage, search])
+    if (!normalizedSearch) return inboxes
+    return inboxes.filter((inbox) => inbox.email.toLowerCase().includes(normalizedSearch))
+  }, [inboxes, search])
 
   const handleGenerate = async () => {
     if (generationLockRef.current) return
@@ -439,7 +317,6 @@ export default function BulkInboxGeneratorPage() {
     try {
       await deleteOpenInbox(inbox.id)
       setInboxes((current) => current.filter((entry) => entry.id !== inbox.id))
-      messageCountsRef.current.delete(inbox.id)
       setMessageVisibilityOverrides((current) => {
         const next = new Map(current)
         next.delete(inbox.id)
@@ -471,13 +348,17 @@ export default function BulkInboxGeneratorPage() {
 
   return (
     <main className="dashboard-shell bulk-inbox-shell">
-      <DashboardSidebar />
+      <DashboardSidebar variant="email-generator" />
       <section className="dashboard-main bulk-inbox-main">
         <header className="admin-header bulk-inbox-header">
           <div className="admin-brand">
             <div className="bulk-inbox-header-copy">
               <h1>{t('Email Generator')}</h1>
-              <p>{t('Creates temporary inboxes and read verification codes.')}</p>
+              <p>
+                {t(
+                  'Create temporary voting inboxes and check incoming verification codes',
+                )}
+              </p>
             </div>
           </div>
           <div className="bulk-inbox-header-account" aria-live="polite">
@@ -486,8 +367,14 @@ export default function BulkInboxGeneratorPage() {
                 <span className="bulk-inbox-plan-badge">
                   {t('Plan: {name}', { name: t(account.tier) })}
                 </span>
+                <span className="bulk-inbox-api-badge">
+                  {t('API: {remaining} / {dailyLimit} remaining', {
+                    remaining: account.remaining.toLocaleString(locale),
+                    dailyLimit: account.dailyLimit.toLocaleString(locale),
+                  })}
+                </span>
                 <span className="bulk-inbox-active-badge">
-                  {t('{count} Active', { count: account.inboxCount })}
+                  {t('{count} Active inboxes', { count: account.inboxCount })}
                 </span>
               </>
             ) : (
@@ -501,7 +388,11 @@ export default function BulkInboxGeneratorPage() {
             <div>
               <h2 id="generator-title">{t('Create inboxes')}</h2>
             </div>
-            <MailPlus className="bulk-inbox-heading-icon" size={24} aria-hidden="true" />
+            <img
+              className="bulk-inbox-heading-icon"
+              src="/images/email-generator/create-inboxes.svg"
+              alt=""
+            />
           </div>
 
           <form
@@ -572,7 +463,11 @@ export default function BulkInboxGeneratorPage() {
                     aria-hidden="true"
                   />
                 ) : (
-                  <MailPlus size={16} aria-hidden="true" />
+                  <img
+                    className="bulk-inbox-button-icon"
+                    src="/images/email-generator/create-button.svg"
+                    alt=""
+                  />
                 )}
                 {generating ? t('Creating…') : t('Create')}
               </button>
@@ -624,7 +519,11 @@ export default function BulkInboxGeneratorPage() {
           <div className="bulk-inbox-section-heading">
             <div>
               <h2 id="inbox-list-title">{t('Generated inboxes')}</h2>
-              <p>{t('New messages auto-check every 30 minutes.')}</p>
+              <p>
+                {t(
+                  'Automatic checks are off. Refresh inboxes to check for new messages.',
+                )}
+              </p>
             </div>
             <div className="bulk-inbox-list-tools">
               <label className="bulk-inbox-search">
@@ -633,9 +532,8 @@ export default function BulkInboxGeneratorPage() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t('Search inboxes')}
+                  placeholder={t('Search inboxes...')}
                 />
-                <Search size={14} aria-hidden="true" />
               </label>
               <button
                 className="bulk-inbox-icon-button"
@@ -644,7 +542,11 @@ export default function BulkInboxGeneratorPage() {
                 onClick={() => void loadInboxChunk(chunkOffset)}
                 disabled={loading}
               >
-                <RefreshCw size={17} aria-hidden="true" />
+                <img
+                  className="bulk-inbox-action-icon"
+                  src="/images/email-generator/refresh-inboxes.svg"
+                  alt=""
+                />
               </button>
             </div>
           </div>
@@ -665,17 +567,6 @@ export default function BulkInboxGeneratorPage() {
               {t(copyMessage)}
             </p>
           )}
-          {messageNotice && (
-            <p className="bulk-inbox-copy-message" role="status">
-              {t(messageNotice)}
-            </p>
-          )}
-          {messageCheckError && (
-            <p className="bulk-inbox-error" role="alert">
-              {t(messageCheckError)}
-            </p>
-          )}
-
           <div className="bulk-inbox-table-scroll">
             <table className="bulk-inbox-table">
               <thead>
@@ -703,9 +594,7 @@ export default function BulkInboxGeneratorPage() {
                   pageInboxes.map((inbox) => {
                     const expired = inboxIsExpired(inbox)
                     const isBusy = busyInboxId === inbox.id
-                    const messagesOpen =
-                      messageVisibilityOverrides.get(inbox.id) ??
-                      (inbox.emailCount ?? 0) > 0
+                    const messagesOpen = messageVisibilityOverrides.get(inbox.id) ?? false
                     return (
                       <Fragment key={inbox.id}>
                         <tr>
@@ -721,6 +610,10 @@ export default function BulkInboxGeneratorPage() {
                                   : 'bulk-inbox-status is-active'
                               }
                             >
+                              <span
+                                className="bulk-inbox-status-dot"
+                                aria-hidden="true"
+                              />
                               {t(expired ? 'Expired' : 'Active')}
                             </span>
                           </td>
@@ -732,7 +625,11 @@ export default function BulkInboxGeneratorPage() {
                                 aria-label={t('Copy {email}', { email: inbox.email })}
                                 onClick={() => void handleCopy(inbox.email)}
                               >
-                                <Clipboard size={15} aria-hidden="true" />
+                                <img
+                                  className="bulk-inbox-action-icon"
+                                  src="/images/email-generator/copy-email.svg"
+                                  alt=""
+                                />
                               </button>
                               <button
                                 className="bulk-inbox-icon-button"
@@ -758,7 +655,11 @@ export default function BulkInboxGeneratorPage() {
                                   )
                                 }}
                               >
-                                <Inbox size={15} aria-hidden="true" />
+                                <img
+                                  className="bulk-inbox-action-icon"
+                                  src="/images/email-generator/view-messages.svg"
+                                  alt=""
+                                />
                               </button>
                               <button
                                 className="bulk-inbox-icon-button"
@@ -769,7 +670,11 @@ export default function BulkInboxGeneratorPage() {
                                 onClick={() => void handleRefreshStatus(inbox)}
                                 disabled={isBusy}
                               >
-                                <RefreshCw size={15} aria-hidden="true" />
+                                <img
+                                  className="bulk-inbox-action-icon"
+                                  src="/images/email-generator/refresh-inbox.svg"
+                                  alt=""
+                                />
                               </button>
                               <button
                                 className="bulk-inbox-icon-button is-danger"
@@ -784,7 +689,11 @@ export default function BulkInboxGeneratorPage() {
                                     className="bulk-inbox-spinner"
                                   />
                                 ) : (
-                                  <Trash2 size={15} aria-hidden="true" />
+                                  <img
+                                    className="bulk-inbox-action-icon"
+                                    src="/images/email-generator/delete-inbox.svg"
+                                    alt=""
+                                  />
                                 )}
                               </button>
                             </div>
@@ -817,6 +726,14 @@ export default function BulkInboxGeneratorPage() {
                     end: Math.min(safePage * PAGE_SIZE, total),
                     count: total,
                   })}
+              {account?.resetsAt && (
+                <>
+                  {' · '}
+                  {t('Provider-reported rate limit resets {date}.', {
+                    date: formatDate(account.resetsAt, locale, t),
+                  })}
+                </>
+              )}
             </span>
             <div>
               <button
@@ -840,14 +757,6 @@ export default function BulkInboxGeneratorPage() {
               </button>
             </div>
           </footer>
-
-          {account?.resetsAt && (
-            <p className="bulk-inbox-footnote">
-              {t('Provider-reported rate limit resets {date}.', {
-                date: formatDate(account.resetsAt, locale, t),
-              })}
-            </p>
-          )}
         </section>
       </section>
     </main>

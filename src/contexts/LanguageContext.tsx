@@ -168,6 +168,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Refresh messages': 'รีเฟรชข้อความ',
     'Loading messages…': 'กำลังโหลดข้อความ…',
     'No messages have arrived in this inbox yet.': 'ยังไม่มีข้อความเข้ากล่องจดหมายนี้',
+    'One TBO verification message is hidden from this view after 5 minutes. OpenInbox retains it.':
+      'ข้อความยืนยัน TBO หนึ่งข้อความจะถูกซ่อนจากมุมมองนี้หลังจาก 5 นาที โดย OpenInbox ยังคงเก็บข้อความไว้',
+    '{count} TBO verification messages are hidden from this view after 5 minutes. OpenInbox retains them.':
+      'ข้อความยืนยัน TBO {count} ข้อความจะถูกซ่อนจากมุมมองนี้หลังจาก 5 นาที โดย OpenInbox ยังคงเก็บข้อความเหล่านั้นไว้',
     'Detected codes': 'รหัสที่ตรวจพบ',
     'This email has attachments.': 'อีเมลนี้มีไฟล์แนบ',
     'Loading email…': 'กำลังโหลดอีเมล…',
@@ -182,7 +186,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Stopped: 'หยุดแล้ว',
     'Provider limit reached': 'ถึงขีดจำกัดของผู้ให้บริการแล้ว',
     'Generated inboxes': 'กล่องจดหมายที่สร้างแล้ว',
-    'New messages auto-check every 5 minutes.': 'ตรวจสอบข้อความใหม่อัตโนมัติทุก 5 นาที',
+    'Automatic checks are off. Refresh inboxes to check for new messages.':
+      'ปิดการตรวจสอบอัตโนมัติแล้ว รีเฟรชกล่องจดหมายเพื่อตรวจสอบข้อความใหม่',
     'Search inboxes': 'ค้นหากล่องจดหมาย',
     'Creation Date': 'วันที่สร้าง',
     'Provider Status': 'สถานะผู้ให้บริการ',
@@ -195,8 +200,6 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Previous: 'ก่อนหน้า',
     Next: 'ถัดไป',
     'Unknown date': 'ไม่ทราบวันที่',
-    'New message received.': 'ได้รับข้อความใหม่',
-    'inboxes received new messages.': 'กล่องจดหมายได้รับข้อความใหม่',
     'Cancelled. Created inboxes are kept.': 'ยกเลิกแล้ว กล่องจดหมายที่สร้างไว้ยังคงอยู่',
     'Rate limit reached. Remaining inboxes were not created.':
       'ถึงขีดจำกัดคำขอแล้ว ไม่ได้สร้างกล่องจดหมายที่เหลือ',
@@ -535,6 +538,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Refresh messages': 'Làm mới tin nhắn',
     'Loading messages…': 'Đang tải tin nhắn…',
     'No messages have arrived in this inbox yet.': 'Hộp thư này chưa nhận được tin nhắn.',
+    'One TBO verification message is hidden from this view after 5 minutes. OpenInbox retains it.':
+      'Tin nhắn xác minh TBO sẽ bị ẩn khỏi chế độ xem này sau 5 phút. OpenInbox vẫn lưu tin nhắn đó.',
+    '{count} TBO verification messages are hidden from this view after 5 minutes. OpenInbox retains them.':
+      '{count} tin nhắn xác minh TBO sẽ bị ẩn khỏi chế độ xem này sau 5 phút. OpenInbox vẫn lưu các tin nhắn đó.',
     'Detected codes': 'Mã được phát hiện',
     'This email has attachments.': 'Email này có tệp đính kèm.',
     'Loading email…': 'Đang tải email…',
@@ -549,8 +556,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Stopped: 'Đã dừng',
     'Provider limit reached': 'Đã đạt giới hạn nhà cung cấp',
     'Generated inboxes': 'Hộp thư đã tạo',
-    'New messages auto-check every 5 minutes.':
-      'Tự động kiểm tra tin nhắn mới mỗi 5 phút.',
+    'Automatic checks are off. Refresh inboxes to check for new messages.':
+      'Đã tắt kiểm tra tự động. Làm mới hộp thư để kiểm tra tin nhắn mới.',
     'Search inboxes': 'Tìm hộp thư',
     'Creation Date': 'Ngày tạo',
     'Provider Status': 'Trạng thái nhà cung cấp',
@@ -564,8 +571,6 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Previous: 'Trước',
     Next: 'Tiếp',
     'Unknown date': 'Không rõ ngày',
-    'New message received.': 'Đã nhận tin nhắn mới.',
-    'inboxes received new messages.': 'hộp thư đã nhận tin nhắn mới.',
     'Cancelled. Created inboxes are kept.': 'Đã hủy. Các hộp thư đã tạo được giữ lại.',
     'Rate limit reached. Remaining inboxes were not created.':
       'Đã đạt giới hạn yêu cầu. Các hộp thư còn lại chưa được tạo.',
@@ -724,6 +729,10 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     'Refresh messages': '刷新消息',
     'Loading messages…': '正在加载消息…',
     'No messages have arrived in this inbox yet.': '此收件箱尚未收到消息。',
+    'One TBO verification message is hidden from this view after 5 minutes. OpenInbox retains it.':
+      '一条 TBO 验证消息将在 5 分钟后从此视图隐藏。OpenInbox 仍会保留该消息。',
+    '{count} TBO verification messages are hidden from this view after 5 minutes. OpenInbox retains them.':
+      '{count} 条 TBO 验证消息将在 5 分钟后从此视图隐藏。OpenInbox 仍会保留这些消息。',
     'Detected codes': '检测到的代码',
     'This email has attachments.': '此邮件包含附件。',
     'Loading email…': '正在加载邮件…',
@@ -738,7 +747,8 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Stopped: '已停止',
     'Provider limit reached': '已达到服务提供商限制',
     'Generated inboxes': '已创建的收件箱',
-    'New messages auto-check every 5 minutes.': '每 5 分钟自动检查新消息。',
+    'Automatic checks are off. Refresh inboxes to check for new messages.':
+      '已关闭自动检查。刷新收件箱以检查新消息。',
     'Search inboxes': '搜索收件箱',
     'Creation Date': '创建日期',
     'Provider Status': '服务商状态',
@@ -751,8 +761,6 @@ const translations: Record<AppLanguage, Record<string, string>> = {
     Previous: '上一页',
     Next: '下一页',
     'Unknown date': '未知日期',
-    'New message received.': '收到新消息。',
-    'inboxes received new messages.': '个收件箱收到新消息。',
     'Cancelled. Created inboxes are kept.': '已取消。已创建的收件箱会保留。',
     'Rate limit reached. Remaining inboxes were not created.':
       '已达到请求限制。剩余收件箱未创建。',

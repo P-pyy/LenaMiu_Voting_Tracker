@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Session } from '@supabase/supabase-js'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -127,7 +127,7 @@ describe('BulkInboxGeneratorPage', () => {
       emails: [],
       total: 0,
       page: 1,
-      limit: 30,
+      limit: 10,
       hasMore: false,
     })
     vi.mocked(openInboxAdmin.listOpenInboxes).mockImplementation(
@@ -189,7 +189,30 @@ describe('BulkInboxGeneratorPage', () => {
     expect(count).toHaveValue('100')
   })
 
-  it('automatically shows existing messages and their detected code', async () => {
+  it('fetches only the visible inbox page and requests the next page on demand', async () => {
+    const user = userEvent.setup()
+    inboxes = Array.from({ length: 25 }, (_, index) => createInbox(index + 1))
+    renderPage()
+
+    expect(await screen.findByText('test-1@openinbox.io')).toBeInTheDocument()
+    expect(screen.queryByText('test-21@openinbox.io')).not.toBeInTheDocument()
+    expect(openInboxAdmin.listOpenInboxes).toHaveBeenCalledWith(
+      20,
+      0,
+      expect.any(AbortSignal),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByText('test-21@openinbox.io')).toBeInTheDocument()
+    expect(openInboxAdmin.listOpenInboxes).toHaveBeenCalledWith(
+      20,
+      20,
+      expect.any(AbortSignal),
+    )
+  })
+
+  it('loads message summaries only when the administrator opens an inbox', async () => {
     const user = userEvent.setup()
     inboxes = [createInbox(1, 1)]
     vi.mocked(openInboxAdmin.listOpenInboxEmails).mockResolvedValue({
@@ -207,11 +230,19 @@ describe('BulkInboxGeneratorPage', () => {
       ],
       total: 1,
       page: 1,
-      limit: 30,
+      limit: 10,
       hasMore: false,
     })
 
     renderPage()
+
+    expect(await screen.findByText('test-1@openinbox.io')).toBeInTheDocument()
+    expect(screen.queryByText('Confirm your email')).not.toBeInTheDocument()
+    expect(openInboxAdmin.listOpenInboxEmails).not.toHaveBeenCalled()
+
+    await user.click(
+      screen.getByRole('button', { name: 'View messages for test-1@openinbox.io' }),
+    )
 
     expect(await screen.findByText('Confirm your email')).toBeInTheDocument()
     expect(screen.getByText('516402')).toBeInTheDocument()
@@ -233,14 +264,16 @@ describe('BulkInboxGeneratorPage', () => {
   })
 
   it('shows TBO verification codes centered without raw TBO header or full email', async () => {
+    const user = userEvent.setup()
     inboxes = [createInbox(1, 1)]
+    const receivedAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
     vi.mocked(openInboxAdmin.listOpenInboxEmails).mockResolvedValue({
       emails: [
         {
           id: 'email-tbo',
           from: 'TBO AWARDS Official',
           subject: 'Verify your email for TBO AWARDS Official',
-          receivedAt: '2026-12-24T00:00:00.000Z',
+          receivedAt,
           isRead: false,
           hasAttachments: true,
           preview:
@@ -250,11 +283,15 @@ describe('BulkInboxGeneratorPage', () => {
       ],
       total: 1,
       page: 1,
-      limit: 30,
+      limit: 10,
       hasMore: false,
     })
     renderPage()
 
+    await screen.findByText('test-1@openinbox.io')
+    await user.click(
+      screen.getByRole('button', { name: 'View messages for test-1@openinbox.io' }),
+    )
     expect(await screen.findByText('317402')).toBeInTheDocument()
     expect(screen.getByText('317402').closest('.bulk-inbox-tbo-code')).not.toBeNull()
     expect(
@@ -267,43 +304,92 @@ describe('BulkInboxGeneratorPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('auto-checks inbox counts and shows newly received messages', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  it('hides TBO verification messages five minutes after receipt without hiding other mail', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-24T00:00:00.000Z'))
     try {
-      inboxes = [createInbox(1, 0)]
+      inboxes = [createInbox(1, 2)]
       vi.mocked(openInboxAdmin.listOpenInboxEmails).mockResolvedValue({
         emails: [
           {
-            id: 'email-1',
-            from: 'sender@example.com',
-            subject: 'Confirm your email',
+            id: 'email-tbo-expiring',
+            from: 'TBO AWARDS Official',
+            subject: 'Verify your TBO account',
             receivedAt: '2026-12-24T00:00:00.000Z',
             isRead: false,
             hasAttachments: false,
-            preview: 'Your verification code is 516402',
-            codes: ['516402'],
+            codes: ['317402'],
+          },
+          {
+            id: 'email-other',
+            from: 'updates@example.com',
+            subject: 'Account update',
+            receivedAt: '2026-12-24T00:00:00.000Z',
+            isRead: false,
+            hasAttachments: false,
+            codes: [],
           },
         ],
-        total: 1,
+        total: 2,
         page: 1,
-        limit: 30,
+        limit: 10,
         hasMore: false,
       })
+
+      renderPage()
+
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'View messages for test-1@openinbox.io' }),
+      )
+
+      await act(async () => {
+        await Promise.resolve()
+      })
+
+      expect(screen.getByText('Verify your TBO account')).toBeInTheDocument()
+      expect(screen.getByText('Account update')).toBeInTheDocument()
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
+      })
+
+      expect(screen.queryByText('Verify your TBO account')).not.toBeInTheDocument()
+      expect(screen.getByText('Account update')).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'One TBO verification message is hidden from this view after 5 minutes. OpenInbox retains it.',
+        ),
+      ).toBeInTheDocument()
+      expect(openInboxAdmin.deleteOpenInbox).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not poll inboxes and keeps manual refresh available', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      inboxes = [createInbox(1, 1)]
       renderPage()
 
       await screen.findByText('test-1@openinbox.io')
-      inboxes = [createInbox(1, 1)]
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(30 * 60 * 1000)
-      })
+      expect(openInboxAdmin.listOpenInboxes).toHaveBeenCalledTimes(1)
+      expect(openInboxAdmin.listOpenInboxEmails).not.toHaveBeenCalled()
 
-      expect(await screen.findByText('New message received.')).toBeInTheDocument()
-      expect(screen.getByText('516402')).toBeInTheDocument()
-      expect(openInboxAdmin.listOpenInboxEmails).toHaveBeenCalledWith(
-        'test-inbox-1',
-        1,
-        expect.any(AbortSignal),
-      )
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+      })
+      expect(openInboxAdmin.listOpenInboxes).toHaveBeenCalledTimes(1)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh inbox list' }))
+      await act(async () => {
+        await Promise.resolve()
+      })
+      expect(openInboxAdmin.listOpenInboxes).toHaveBeenCalledTimes(2)
     } finally {
       vi.useRealTimers()
     }

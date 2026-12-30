@@ -1,6 +1,7 @@
 const OPENINBOX_API_BASE = 'https://api.openinbox.io/api/v1'
 const MAX_BATCH_SIZE = 100
-const EMAIL_PAGE_SIZE = 30
+const EMAIL_PAGE_SIZE = 10
+const EMAIL_PREVIEW_MAX_LENGTH = 160
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -211,6 +212,12 @@ function emailCodes(value: unknown): string[] {
   return extracted.codes.filter((code): code is string => typeof code === 'string')
 }
 
+function emailPreview(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  if (value.length <= EMAIL_PREVIEW_MAX_LENGTH) return value
+  return `${value.slice(0, EMAIL_PREVIEW_MAX_LENGTH - 3)}...`
+}
+
 function publicEmailSummary(value: unknown): JsonRecord | null {
   const id = isRecord(value) ? requiredString(value, 'id') : null
   const receivedAt = isRecord(value) ? requiredString(value, 'receivedAt') : null
@@ -224,6 +231,7 @@ function publicEmailSummary(value: unknown): JsonRecord | null {
     return null
   }
 
+  const preview = emailPreview(value.preview)
   return {
     id,
     from: value.from,
@@ -232,7 +240,7 @@ function publicEmailSummary(value: unknown): JsonRecord | null {
     isRead: typeof value.isRead === 'boolean' ? value.isRead : false,
     hasAttachments:
       typeof value.hasAttachments === 'boolean' ? value.hasAttachments : false,
-    ...(typeof value.preview === 'string' ? { preview: value.preview } : {}),
+    ...(preview === undefined ? {} : { preview }),
     codes: emailCodes(value),
   }
 }
