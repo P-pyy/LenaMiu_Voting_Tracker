@@ -109,9 +109,18 @@ describe('votingAccounts', () => {
       .mockReturnValueOnce(availableCountQuery)
       .mockReturnValueOnce(availableCountQuery)
       .mockResolvedValue({ count: 17, error: null })
+    const accountCountQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+    }
+    accountCountQuery.select.mockReturnValue(accountCountQuery)
+    accountCountQuery.eq
+      .mockReturnValueOnce(accountCountQuery)
+      .mockResolvedValue({ count: 46, error: null })
     supabaseMock.from
       .mockReturnValueOnce(pageQuery)
       .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(accountCountQuery)
 
     const result = await listVotingAccountsPage({
       platform: 'tbo',
@@ -154,21 +163,34 @@ describe('votingAccounts', () => {
     const makeCountQuery = (
       result: { count: number; error: null },
       filterCount: number,
+      withIlike = false,
     ) => {
-      const query = { select: vi.fn(), eq: vi.fn() }
+      const query = { select: vi.fn(), eq: vi.fn(), ilike: vi.fn() }
       query.select.mockReturnValue(query)
       for (let index = 1; index < filterCount; index += 1) {
         query.eq.mockReturnValueOnce(query)
       }
       query.eq.mockResolvedValue(result)
+      if (withIlike) query.ilike.mockResolvedValue(result)
       return query
     }
     const availableCountQuery = makeCountQuery({ count: 0, error: null }, 3)
     const accountCountQuery = makeCountQuery({ count: 8, error: null }, 2)
+    const totalCountQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      ilike: vi.fn(),
+    }
+    totalCountQuery.select.mockReturnValue(totalCountQuery)
+    totalCountQuery.eq
+      .mockReturnValueOnce(totalCountQuery)
+      .mockReturnValueOnce(totalCountQuery)
+    totalCountQuery.ilike.mockResolvedValue({ count: 0, error: null })
     supabaseMock.from
       .mockReturnValueOnce(pageQuery)
       .mockReturnValueOnce(availableCountQuery)
       .mockReturnValueOnce(accountCountQuery)
+      .mockReturnValueOnce(totalCountQuery)
 
     await expect(
       listVotingAccountsPage({
@@ -183,8 +205,56 @@ describe('votingAccounts', () => {
       accountCount: 8,
       availableCount: 0,
     })
+
     expect(pageQuery.ilike).toHaveBeenCalledWith('email', '%mail\\_\\%%')
-    expect(pageQuery.range).toHaveBeenCalledWith(0, 19)
+    expect(pageQuery.range).not.toHaveBeenCalled()
+  })
+
+  it('returns an empty page without querying an invalid offset beyond platform total', async () => {
+    const pageQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      order: vi.fn(),
+      range: vi.fn(),
+    }
+    pageQuery.select.mockReturnValue(pageQuery)
+    pageQuery.eq.mockReturnValue(pageQuery)
+    pageQuery.order.mockReturnValue(pageQuery)
+
+    const availableCountQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+    }
+    availableCountQuery.select.mockReturnValue(availableCountQuery)
+    availableCountQuery.eq
+      .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(availableCountQuery)
+      .mockResolvedValue({ count: 23, error: null })
+
+    const accountCountQuery = {
+      select: vi.fn(),
+      eq: vi.fn(),
+    }
+    accountCountQuery.select.mockReturnValue(accountCountQuery)
+    accountCountQuery.eq
+      .mockReturnValueOnce(accountCountQuery)
+      .mockResolvedValue({ count: 23, error: null })
+
+    supabaseMock.from
+      .mockReturnValueOnce(pageQuery)
+      .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(accountCountQuery)
+
+    await expect(
+      listVotingAccountsPage({ platform: 'line', page: 5, pageSize: 13 }),
+    ).resolves.toEqual({
+      accounts: [],
+      totalCount: 23,
+      accountCount: 23,
+      availableCount: 23,
+    })
+    expect(supabaseMock.from).toHaveBeenCalledTimes(3)
+    expect(pageQuery.range).not.toHaveBeenCalled()
   })
 
   it('rejects invalid account pagination instead of issuing an unbounded query', async () => {

@@ -77,31 +77,53 @@ export async function listVotingAccountsPage({
     .eq('review_status', 'active')
     .eq('vote_completed', false)
 
-  const accountCountQuery = normalizedSearch
+  const accountCountQuery = client
+    .from('voting_accounts')
+    .select('id', { count: 'exact', head: true })
+    .eq('platform', platform)
+    .eq('vote_completed', false)
+
+  const totalCountQuery = normalizedSearch
     ? client
         .from('voting_accounts')
         .select('id', { count: 'exact', head: true })
         .eq('platform', platform)
         .eq('vote_completed', false)
+        .ilike('email', `%${escapeLikePattern(normalizedSearch)}%`)
     : null
 
-  const [pageResult, availableCountResult, accountCountResult] = await Promise.all([
-    accountQuery.range(offset, offset + pageSize - 1),
+  const [availableCountResult, accountCountResult, totalCountResult] = await Promise.all([
     availableCountQuery,
     accountCountQuery,
+    totalCountQuery,
   ])
 
-  if (pageResult.error) throw pageResult.error
   if (availableCountResult.error) throw availableCountResult.error
   if (accountCountResult?.error) throw accountCountResult.error
-  if (pageResult.count === null || availableCountResult.count === null) {
+  if (totalCountResult?.error) throw totalCountResult.error
+  if (
+    accountCountResult.count === null ||
+    availableCountResult.count === null ||
+    (totalCountResult && totalCountResult.count === null)
+  ) {
+    throw new Error('Unable to count voting accounts.')
+  }
+
+  const totalCount = totalCountResult?.count ?? accountCountResult.count
+  const pageResult =
+    offset >= totalCount
+      ? { data: [], count: totalCount, error: null }
+      : await accountQuery.range(offset, offset + pageSize - 1)
+
+  if (pageResult.error) throw pageResult.error
+  if (pageResult.count === null) {
     throw new Error('Unable to count voting accounts.')
   }
 
   return {
     accounts: pageResult.data,
-    totalCount: pageResult.count,
-    accountCount: accountCountResult?.count ?? pageResult.count,
+    totalCount,
+    accountCount: accountCountResult.count,
     availableCount: availableCountResult.count,
   }
 }
