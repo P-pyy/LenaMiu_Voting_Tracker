@@ -163,7 +163,7 @@ function createPresenceChannel(
 export function subscribeToDashboardPresence(
   profile: DashboardPresenceProfile,
   onMembersChange: PresenceMembersListener,
-  onError: PresenceErrorListener,
+  onError?: PresenceErrorListener,
 ): () => void {
   let shared = presenceChannels.get(profile.id)
   if (!shared) shared = createPresenceChannel(profile)
@@ -171,9 +171,7 @@ export function subscribeToDashboardPresence(
   if (!shared) {
     let active = true
     queueMicrotask(() => {
-      if (active) {
-        onError(new Error('Supabase is not configured for this application.'))
-      }
+      if (active) onError?.(new Error('Supabase is not configured for this application.'))
     })
     return () => {
       active = false
@@ -183,7 +181,7 @@ export function subscribeToDashboardPresence(
   const usernameChanged = shared.profile.x_username !== profile.x_username
   shared.profile = profile
   const listenerId = Symbol(profile.id)
-  shared.listeners.set(listenerId, { onMembersChange, onError })
+  shared.listeners.set(listenerId, { onMembersChange, onError: onError ?? (() => {}) })
   shared.releaseVersion += 1
 
   if (shared.memberIds.size > 0) onMembersChange(new Set(shared.memberIds))

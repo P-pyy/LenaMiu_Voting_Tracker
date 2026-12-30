@@ -67,6 +67,19 @@ describe('LeaderboardPage', () => {
     ])
   })
 
+  it('does not show a realtime warning or loading text', async () => {
+    render(<LeaderboardPage />)
+
+    expect(screen.queryByText('Loading leaderboard…')).not.toBeInTheDocument()
+    await act(async () => {
+      realtimeHarness.onStatusChange?.('disconnected', new Error('offline'))
+    })
+
+    expect(
+      screen.queryByText(/Live leaderboard updates are unavailable/),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows per-member account submissions and can rank by that total', async () => {
     const user = userEvent.setup()
     render(<LeaderboardPage />)

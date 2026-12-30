@@ -199,6 +199,19 @@ describe('AccountSubmissionPage', () => {
     expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledTimes(2)
   })
 
+  it('does not show a warning when realtime history disconnects', async () => {
+    renderPage()
+
+    await act(async () => {
+      accountSubmissionsMock.onStatusChange?.('disconnected', new Error('offline'))
+    })
+
+    expect(
+      screen.queryByText(/Live history updates are unavailable/),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Live updates are unavailable/)).not.toBeInTheDocument()
+  })
+
   it('shows compact mobile Gmail summaries with abbreviated platform names', async () => {
     accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([
       batch,

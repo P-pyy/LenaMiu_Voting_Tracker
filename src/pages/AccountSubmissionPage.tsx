@@ -48,7 +48,6 @@ export default function AccountSubmissionPage() {
   const [historyError, setHistoryError] = useState('')
   const [formError, setFormError] = useState('')
   const [message, setMessage] = useState('')
-  const [realtimeError, setRealtimeError] = useState('')
   const mountedRef = useRef(false)
   const requestIdRef = useRef(0)
 
@@ -85,13 +84,8 @@ export default function AccountSubmissionPage() {
     })
     const unsubscribe = subscribeToAccountSubmissionChanges(
       () => void refreshRequests(),
-      (status, connectionError) => {
+      (status) => {
         if (!mountedRef.current) return
-        setRealtimeError(
-          status === 'disconnected'
-            ? (connectionError?.message ?? 'Live updates are unavailable.')
-            : '',
-        )
         if (status === 'reconnected') void refreshRequests()
       },
     )
@@ -307,13 +301,6 @@ export default function AccountSubmissionPage() {
               {message && (
                 <p className="admin-form-message" role="status">
                   {t(message)}
-                </p>
-              )}
-              {realtimeError && (
-                <p className="admin-form-error" role="status">
-                  {t('Live history updates are unavailable: {error}', {
-                    error: t(realtimeError),
-                  })}
                 </p>
               )}
             </div>

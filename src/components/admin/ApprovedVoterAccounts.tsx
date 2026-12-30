@@ -5,7 +5,6 @@ import {
   replaceVoterSecurityCode,
   subscribeToApprovedVoterAccountChanges,
 } from '../../services/voterRegistrations'
-import type { VoterRegistrationRealtimeStatus } from '../../services/voterRegistrations'
 import type { ApprovedVoterAccount } from '../../types/dashboard'
 import { useLanguage } from '../../contexts/LanguageContext'
 
@@ -16,7 +15,6 @@ export default function ApprovedVoterAccounts() {
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [realtimeError, setRealtimeError] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
 
   useEffect(() => {
@@ -44,13 +42,8 @@ export default function ApprovedVoterAccounts() {
 
     const unsubscribe = subscribeToApprovedVoterAccountChanges(
       () => void refresh(),
-      (status: VoterRegistrationRealtimeStatus, connectionError) => {
+      (status) => {
         if (!mounted) return
-        setRealtimeError(
-          status === 'disconnected'
-            ? (connectionError?.message ?? 'Connection failed.')
-            : '',
-        )
         if (status === 'reconnected') void refresh()
       },
     )
@@ -102,13 +95,6 @@ export default function ApprovedVoterAccounts() {
       {error && (
         <p className="admin-form-error" role="alert">
           {t(error)}
-        </p>
-      )}
-      {realtimeError && (
-        <p className="admin-form-error" role="alert">
-          {t('Live voter-account updates are unavailable: {error}', {
-            error: t(realtimeError),
-          })}
         </p>
       )}
       {statusMessage && <p role="status">{t(statusMessage)}</p>}

@@ -161,6 +161,17 @@ describe('DashboardPage', () => {
     expect(navigationHarness.navigate).toHaveBeenCalledWith('/dashboard/history')
   })
 
+  it('does not show realtime or presence outage notices', async () => {
+    render(<DashboardPage />)
+
+    await act(async () => {
+      realtimeHarness.onStatusChange?.('disconnected', new Error('offline'))
+    })
+
+    expect(screen.queryByText(/Live account updates/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Live online-member updates/)).not.toBeInTheDocument()
+  })
+
   it('offers translation language choices beside the history control', async () => {
     const user = userEvent.setup()
     render(

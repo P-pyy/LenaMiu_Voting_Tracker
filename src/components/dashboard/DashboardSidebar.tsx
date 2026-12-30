@@ -19,7 +19,7 @@ export default function DashboardSidebar() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
-  const { profile, profileRealtimeError, signOut } = useAuth()
+  const { profile, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const isAdmin =
@@ -244,13 +244,6 @@ export default function DashboardSidebar() {
         {logoutError && (
           <p className="sidebar-error" role="alert">
             {t(logoutError)}
-          </p>
-        )}
-        {profileRealtimeError && (
-          <p className="sidebar-error" role="alert">
-            {t('Live profile updates are unavailable: {error}', {
-              error: t(profileRealtimeError),
-            })}
           </p>
         )}
       </aside>

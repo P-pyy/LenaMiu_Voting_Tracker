@@ -20,7 +20,6 @@ import {
   subscribeToLeaderboardChanges,
 } from '../services/leaderboard'
 import type {
-  LeaderboardRealtimeStatus,
   LeaderboardSubmission,
   LeaderboardSubmissionBaseline,
   LeaderboardVoteActivity,
@@ -100,7 +99,6 @@ export default function LeaderboardPage() {
   >([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [realtimeError, setRealtimeError] = useState('')
   const mountedRef = useRef(false)
   const activityRequestIdRef = useRef(0)
   const voteBaselineRequestIdRef = useRef(0)
@@ -193,13 +191,8 @@ export default function LeaderboardPage() {
           void refreshSubmissionBaselines()
         }
       },
-      (status: LeaderboardRealtimeStatus, connectionError) => {
+      (status) => {
         if (!mountedRef.current) return
-        setRealtimeError(
-          status === 'disconnected'
-            ? (connectionError?.message ?? 'Connection failed.')
-            : '',
-        )
         if (status === 'reconnected') {
           void Promise.all([
             refreshActivity(periodRef.current),
@@ -301,14 +294,6 @@ export default function LeaderboardPage() {
 
       <section className="dashboard-main leaderboard-main">
         <section className="leaderboard-content" aria-label={t('Leaderboard rankings')}>
-          {realtimeError && (
-            <p className="dashboard-data-error" role="alert">
-              {t('Live leaderboard updates are unavailable: {error}', {
-                error: t(realtimeError),
-              })}
-            </p>
-          )}
-          {loading && <p role="status">{t('Loading leaderboard…')}</p>}
           {error && (
             <p className="dashboard-data-error" role="alert">
               {t(error)}

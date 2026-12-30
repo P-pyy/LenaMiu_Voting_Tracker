@@ -22,7 +22,6 @@ export default function AdminPage() {
   const [removalHistoryLoading, setRemovalHistoryLoading] = useState(true)
   const [removalHistoryError, setRemovalHistoryError] = useState('')
   const [removalHistoryPage, setRemovalHistoryPage] = useState(1)
-  const [realtimeError, setRealtimeError] = useState('')
   const [isScrolling, setIsScrolling] = useState(false)
   const mountedRef = useRef(false)
   const historyRequestIdRef = useRef(0)
@@ -113,11 +112,8 @@ export default function AdminPage() {
           refreshRemovalHistoryAfterChange()
         }
       },
-      (status, error) => {
+      (status) => {
         if (!mountedRef.current) return
-        setRealtimeError(
-          status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
-        )
         if (status === 'reconnected') {
           setVoteHistoryPage(1)
           refreshRemovalHistoryAfterChange()
@@ -150,13 +146,6 @@ export default function AdminPage() {
       <section className="dashboard-main admin-main admin-dashboard-main">
         <h1 className="sr-only">{t('Admin Panel')}</h1>
 
-        {realtimeError && (
-          <p className="dashboard-data-error" role="alert">
-            {t('Live history updates are unavailable: {error}', {
-              error: t(realtimeError),
-            })}
-          </p>
-        )}
         <PendingMemberApprovals />
         <PendingAccountSubmissions />
         <ApprovedVoterAccounts />

@@ -163,8 +163,6 @@ export default function DashboardPage() {
   const [activityLoadError, setActivityLoadError] = useState('')
   const [voteTotalsLoadError, setVoteTotalsLoadError] = useState('')
   const [actionError, setActionError] = useState('')
-  const [realtimeError, setRealtimeError] = useState('')
-  const [presenceError, setPresenceError] = useState('')
   const [activeMembers, setActiveMembers] = useState<ApprovedVoterAccount[]>([])
   const [onlineMemberIds, setOnlineMemberIds] = useState<Set<string>>(new Set())
   const mountedRef = useRef(false)
@@ -439,11 +437,8 @@ export default function DashboardPage() {
         void refreshAfterAccountChange()
         void refreshDashboardSummary()
       },
-      (status, error) => {
+      (status) => {
         if (!mountedRef.current) return
-        setRealtimeError(
-          status === 'disconnected' ? (error?.message ?? 'Connection failed.') : '',
-        )
         if (status === 'reconnected') {
           void refreshAfterAccountChange()
           void refreshDashboardSummary()
@@ -522,7 +517,6 @@ export default function DashboardPage() {
     return subscribeToDashboardPresence(
       { id: profileId, x_username: profileUsername },
       setOnlineMemberIds,
-      (error) => setPresenceError(error?.message ?? ''),
     )
   }, [profileId, profileUsername])
 
@@ -827,16 +821,6 @@ export default function DashboardPage() {
               )}
 
               <div className="account-content">
-                {realtimeError && (
-                  <p className="dashboard-data-status" role="status">
-                    {t('Live account updates are temporarily unavailable.')}
-                  </p>
-                )}
-                {presenceError && (
-                  <p className="dashboard-data-status" role="status">
-                    {t('Live online-member updates are temporarily unavailable.')}
-                  </p>
-                )}
                 {availabilityError && (
                   <p className="dashboard-data-status" role="alert">
                     {t('Upcoming account availability could not be scheduled: {error}', {

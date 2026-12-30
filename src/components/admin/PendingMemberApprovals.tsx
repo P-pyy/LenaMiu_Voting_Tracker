@@ -6,7 +6,6 @@ import {
   subscribeToPendingVoterRegistrationChanges,
   verifyVoterRegistration,
 } from '../../services/voterRegistrations'
-import type { VoterRegistrationRealtimeStatus } from '../../services/voterRegistrations'
 import type { PendingVoterRegistration } from '../../types/dashboard'
 import { languageLocales, useLanguage } from '../../contexts/LanguageContext'
 
@@ -20,7 +19,6 @@ export default function PendingMemberApprovals() {
   const [verifyingId, setVerifyingId] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [realtimeError, setRealtimeError] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
 
   useEffect(() => {
@@ -53,13 +51,8 @@ export default function PendingMemberApprovals() {
 
     const unsubscribe = subscribeToPendingVoterRegistrationChanges(
       () => void refresh(),
-      (status: VoterRegistrationRealtimeStatus, connectionError) => {
+      (status) => {
         if (!mounted) return
-        setRealtimeError(
-          status === 'disconnected'
-            ? (connectionError?.message ?? 'Connection failed.')
-            : '',
-        )
         if (status === 'reconnected') void refresh()
       },
     )
@@ -164,13 +157,6 @@ export default function PendingMemberApprovals() {
       {error && (
         <p className="admin-form-error" role="alert">
           {t(error)}
-        </p>
-      )}
-      {realtimeError && (
-        <p className="admin-form-error" role="alert">
-          {t('Live registration updates are unavailable: {error}', {
-            error: t(realtimeError),
-          })}
         </p>
       )}
       {statusMessage && <p role="status">{t(statusMessage)}</p>}

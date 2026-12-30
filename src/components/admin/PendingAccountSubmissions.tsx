@@ -60,18 +60,9 @@ export default function PendingAccountSubmissions() {
     })
     const unsubscribe = subscribeToAccountSubmissionChanges(
       () => void refresh(),
-      (status, connectionError) => {
+      (status) => {
         if (!mountedRef.current) return
-        if (status === 'disconnected') {
-          setError(
-            connectionError?.message
-              ? connectionError.message
-              : 'Live account request updates failed.',
-          )
-        } else {
-          setError('')
-          if (status === 'reconnected') void refresh()
-        }
+        if (status === 'reconnected') void refresh()
       },
     )
     return () => {
