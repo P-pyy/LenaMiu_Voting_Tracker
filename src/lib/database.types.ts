@@ -20,6 +20,7 @@ type ProfileRow = {
 type VotingAccountRow = {
   id: string
   email: string
+  generated_name: string | null
   platform: AccountPlatform
   review_status: AccountReviewStatus
   vote_completed: boolean
@@ -64,8 +65,6 @@ type AccountSubmissionBatchRow = {
   rejected_accounts: number
   approved_by_admins: string[]
   rejected_by_admins: string[]
-  pending_availability_accounts: number
-  next_availability_at: string | null
 }
 
 type VotingAccountVoteHistoryRow = {
@@ -155,6 +154,7 @@ export interface Database {
         Insert: {
           id?: string
           email: string
+          generated_name?: string | null
           platform: AccountPlatform
           review_status?: AccountReviewStatus
           vote_completed?: boolean
@@ -168,6 +168,7 @@ export interface Database {
         Update: {
           id?: string
           email?: string
+          generated_name?: string | null
           platform?: AccountPlatform
           review_status?: AccountReviewStatus
           vote_completed?: boolean
@@ -432,10 +433,6 @@ export interface Database {
           tbo: number
           line: number
         }[]
-      }
-      get_next_voting_account_availability: {
-        Args: Record<PropertyKey, never>
-        Returns: string | null
       }
       complete_voter_registration_request: {
         Args: {

@@ -51,8 +51,6 @@ const batch: AccountSubmissionBatch = {
   rejected_accounts: 0,
   approved_by_admins: ['dcislwys7'],
   rejected_by_admins: [],
-  pending_availability_accounts: 0,
-  next_availability_at: null,
 }
 
 function renderPage(role: 'admin' | 'member' = 'member') {
@@ -151,52 +149,19 @@ describe('AccountSubmissionPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('marks accepted accounts as pending availability until their release time', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-12-30T12:00:00.000Z'))
-    accountSubmissionsMock.listAccountSubmissionBatches
-      .mockResolvedValueOnce([
-        {
-          ...batch,
-          pending_accounts: 0,
-          pending_availability_accounts: 2,
-          next_availability_at: new Date(Date.now() + 60 * 60_000).toISOString(),
-        },
-      ])
-      .mockResolvedValue([
-        {
-          ...batch,
-          pending_accounts: 0,
-        },
-      ])
+  it('shows accepted accounts as available immediately after approval', async () => {
+    accountSubmissionsMock.listAccountSubmissionBatches.mockResolvedValue([
+      {
+        ...batch,
+        pending_accounts: 0,
+        approved_accounts: 3,
+      },
+    ])
     renderPage()
 
-    await act(async () => {
-      vi.runAllTicks()
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    expect(screen.getByText('Pending: 60 mins')).toBeInTheDocument()
-    expect(screen.queryByText('Accepted by admin dcislwys7')).not.toBeInTheDocument()
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30 * 60_000)
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-
-    expect(screen.getByText('Pending: 30 mins')).toBeInTheDocument()
-    expect(screen.queryByText('Accepted by admin dcislwys7')).not.toBeInTheDocument()
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30 * 60_000 + 100)
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-
-    expect(screen.queryByText('Pending: 60 mins')).not.toBeInTheDocument()
-    expect(screen.getByText('Accepted by admin dcislwys7')).toBeInTheDocument()
-    expect(accountSubmissionsMock.listAccountSubmissionBatches).toHaveBeenCalledTimes(2)
+    const history = await screen.findByRole('table')
+    expect(within(history).getByText('Accepted by admin dcislwys7')).toBeInTheDocument()
+    expect(within(history).queryByText(/Pending: \d+ mins?/)).not.toBeInTheDocument()
   })
 
   it('does not show a warning when realtime history disconnects', async () => {
@@ -258,7 +223,7 @@ describe('AccountSubmissionPage', () => {
     )
     expect(
       await screen.findByText(
-        'Submission sent for admin approval. Accepted accounts appear 60 minutes after approval.',
+        'Submission sent for admin approval. Accounts appear on the dashboard as soon as an admin accepts them.',
       ),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')
@@ -281,9 +246,7 @@ describe('AccountSubmissionPage', () => {
     renderPage('admin')
 
     expect(
-      screen.getByText(
-        'Admin-submitted accounts appear on the dashboard 60 minutes after submission.',
-      ),
+      screen.getByText('Admin-submitted accounts appear on the dashboard immediately.'),
     ).toBeInTheDocument()
     await user.type(await screen.findByLabelText(/^Email Address/), 'admin@example.com')
     await user.click(screen.getByRole('button', { name: 'Submit Account' }))
@@ -295,7 +258,7 @@ describe('AccountSubmissionPage', () => {
     )
     expect(
       await screen.findByText(
-        'Accounts submitted. They will appear on the dashboard after 60 minutes.',
+        'Accounts submitted. They are available on the dashboard now.',
       ),
     ).toBeInTheDocument()
     const history = screen.getByRole('table')

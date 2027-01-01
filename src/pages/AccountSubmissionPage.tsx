@@ -22,16 +22,6 @@ function formatDateTime(value: string, locale: string): string {
   }).format(new Date(value))
 }
 
-function getAvailabilityMinutesRemaining(
-  nextAvailabilityAt: string | null,
-  currentTime: number,
-): number | null {
-  if (!nextAvailabilityAt) return null
-  const availableAt = Date.parse(nextAvailabilityAt)
-  if (!Number.isFinite(availableAt)) return null
-  return Math.max(1, Math.ceil((availableAt - currentTime) / 60_000))
-}
-
 export default function AccountSubmissionPage() {
   const { language, t } = useLanguage()
   const locale = languageLocales[language]
@@ -42,7 +32,6 @@ export default function AccountSubmissionPage() {
   const [email, setEmail] = useState('')
   const [bulkEmails, setBulkEmails] = useState('')
   const [batches, setBatches] = useState<AccountSubmissionBatch[]>([])
-  const [currentTime, setCurrentTime] = useState(() => Date.now())
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [historyError, setHistoryError] = useState('')
@@ -58,7 +47,6 @@ export default function AccountSubmissionPage() {
       const result = await listAccountSubmissionBatches()
       if (mountedRef.current && requestId === requestIdRef.current) {
         setBatches(result)
-        setCurrentTime(Date.now())
         setHistoryError('')
       }
     } catch (loadFailure: unknown) {
@@ -97,31 +85,6 @@ export default function AccountSubmissionPage() {
     }
   }, [refreshRequests])
 
-  useEffect(() => {
-    if (!batches.some((batch) => batch.pending_availability_accounts > 0)) return
-    const timer = window.setInterval(() => setCurrentTime(Date.now()), 60_000)
-    return () => window.clearInterval(timer)
-  }, [batches])
-
-  useEffect(() => {
-    const nextAvailabilityTime = Math.min(
-      ...batches
-        .filter((batch) => batch.pending_availability_accounts > 0)
-        .map((batch) =>
-          batch.next_availability_at
-            ? Date.parse(batch.next_availability_at)
-            : Number.POSITIVE_INFINITY,
-        ),
-    )
-    if (!Number.isFinite(nextAvailabilityTime)) return
-
-    const timer = window.setTimeout(
-      () => void refreshRequests(),
-      Math.max(1_000, nextAvailabilityTime - Date.now() + 100),
-    )
-    return () => window.clearTimeout(timer)
-  }, [batches, refreshRequests])
-
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError('')
@@ -154,8 +117,8 @@ export default function AccountSubmissionPage() {
       setBulkEmails('')
       setMessage(
         isAdmin
-          ? 'Accounts submitted. They will appear on the dashboard after 60 minutes.'
-          : 'Submission sent for admin approval. Accepted accounts appear 60 minutes after approval.',
+          ? 'Accounts submitted. They are available on the dashboard now.'
+          : 'Submission sent for admin approval. Accounts appear on the dashboard as soon as an admin accepts them.',
       )
     } catch (submitFailure: unknown) {
       setFormError(
@@ -181,11 +144,9 @@ export default function AccountSubmissionPage() {
               <h1>{t('Submit Accounts')}</h1>
               <p>
                 {isAdmin
-                  ? t(
-                      'Admin-submitted accounts appear on the dashboard 60 minutes after submission.',
-                    )
+                  ? t('Admin-submitted accounts appear on the dashboard immediately.')
                   : t(
-                      'Send voting accounts to an admin for review. Accepted accounts appear 60 minutes after approval.',
+                      'Send voting accounts to an admin for review. Accepted accounts appear on the dashboard immediately.',
                     )}
               </p>
             </div>
@@ -375,10 +336,7 @@ export default function AccountSubmissionPage() {
                         {batch.platform === 'line' ? 'LINE' : t('Thailand Box Office')}
                       </td>
                       <td>
-                        <SubmissionBatchStatuses
-                          batch={batch}
-                          currentTime={currentTime}
-                        />
+                        <SubmissionBatchStatuses batch={batch} />
                       </td>
                     </tr>
                   ))}
@@ -392,19 +350,8 @@ export default function AccountSubmissionPage() {
   )
 }
 
-function SubmissionBatchStatuses({
-  batch,
-  currentTime,
-}: {
-  batch: AccountSubmissionBatch
-  currentTime: number
-}) {
+function SubmissionBatchStatuses({ batch }: { batch: AccountSubmissionBatch }) {
   const { t } = useLanguage()
-  const pendingAvailability = batch.pending_availability_accounts > 0
-  const availabilityMinutes = getAvailabilityMinutesRemaining(
-    batch.next_availability_at,
-    currentTime,
-  )
   const statuses: {
     label: string
     count: number
@@ -429,10 +376,7 @@ function SubmissionBatchStatuses({
       className: 'rejected',
       reviewers: batch.rejected_by_admins ?? [],
     },
-  ].filter(
-    (status) =>
-      status.count > 0 && !(pendingAvailability && status.className === 'approved'),
-  )
+  ].filter((status) => status.count > 0)
 
   return (
     <div
@@ -460,25 +404,6 @@ function SubmissionBatchStatuses({
               : t(status.label)}
         </span>
       ))}
-      {pendingAvailability && (
-        <span
-          className="submission-batch-status submission-batch-status--availability-pending"
-          aria-label={
-            availabilityMinutes === null
-              ? t('Availability time unavailable')
-              : t('Accounts available in {minutes} minutes', {
-                  minutes: availabilityMinutes,
-                })
-          }
-        >
-          {availabilityMinutes === null
-            ? t('Availability time unavailable')
-            : `${t('Pending')}: ${t(
-                availabilityMinutes === 1 ? '1 min' : '{minutes} mins',
-                { minutes: availabilityMinutes },
-              )}`}
-        </span>
-      )}
     </div>
   )
 }

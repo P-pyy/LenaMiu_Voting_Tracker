@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getDailyVotingAccountActivity,
-  getNextVotingAccountAvailabilityAt,
   getVotingAccountSummary,
   listRemovedVotingAccountsPage,
   listVotingAccountsPage,
@@ -77,17 +76,7 @@ describe('votingAccounts', () => {
     ])
   })
 
-  it('reads only the next available-account timestamp from the database', async () => {
-    const availabilityAt = '2026-12-30T13:00:00.000Z'
-    supabaseMock.rpc.mockResolvedValueOnce({ data: availabilityAt, error: null })
-
-    await expect(getNextVotingAccountAvailabilityAt()).resolves.toBe(availabilityAt)
-    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_next_voting_account_availability')
-  })
-
-  it('loads only the requested account page and accurate server-side counts', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-12-30T12:00:00.000Z'))
+  it('loads newly submitted accounts immediately with accurate server-side counts', async () => {
     const account = {
       id: 'account',
       email: 'voter@example.com',
@@ -95,12 +84,11 @@ describe('votingAccounts', () => {
       review_status: 'active' as const,
       vote_completed: false,
       notes: '',
-      created_at: '2026-12-24T00:00:00.000Z',
+      created_at: new Date().toISOString(),
     }
     const pageQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
       order: vi.fn(),
       range: vi.fn().mockResolvedValue({
         data: [{ ...account, id: 'account-36' }],
@@ -110,25 +98,25 @@ describe('votingAccounts', () => {
     }
     pageQuery.select.mockReturnValue(pageQuery)
     pageQuery.eq.mockReturnValue(pageQuery)
-    pageQuery.lte.mockReturnValue(pageQuery)
     pageQuery.order.mockReturnValue(pageQuery)
 
     const availableCountQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
     }
     availableCountQuery.select.mockReturnValue(availableCountQuery)
-    availableCountQuery.eq.mockReturnValue(availableCountQuery)
-    availableCountQuery.lte.mockResolvedValue({ count: 17, error: null })
+    availableCountQuery.eq
+      .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(availableCountQuery)
+      .mockResolvedValueOnce({ count: 17, error: null })
     const accountCountQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
     }
     accountCountQuery.select.mockReturnValue(accountCountQuery)
-    accountCountQuery.eq.mockReturnValue(accountCountQuery)
-    accountCountQuery.lte.mockResolvedValue({ count: 46, error: null })
+    accountCountQuery.eq
+      .mockReturnValueOnce(accountCountQuery)
+      .mockResolvedValueOnce({ count: 46, error: null })
     supabaseMock.from
       .mockReturnValueOnce(pageQuery)
       .mockReturnValueOnce(availableCountQuery)
@@ -148,7 +136,7 @@ describe('votingAccounts', () => {
     )
     expect(pageQuery.eq).toHaveBeenCalledWith('platform', 'tbo')
     expect(pageQuery.eq).toHaveBeenCalledWith('vote_completed', false)
-    expect(pageQuery.lte).toHaveBeenCalledWith('created_at', '2026-12-30T11:00:00.000Z')
+    expect(pageQuery.eq).toHaveBeenCalledTimes(2)
     expect(pageQuery.order).toHaveBeenCalledWith('created_at', { ascending: false })
     expect(pageQuery.order).toHaveBeenCalledWith('id', { ascending: false })
     expect(pageQuery.range).toHaveBeenCalledWith(35, 69)
@@ -164,45 +152,42 @@ describe('votingAccounts', () => {
     const pageQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
       order: vi.fn(),
       ilike: vi.fn(),
       range: vi.fn().mockResolvedValue({ data: [], count: 0, error: null }),
     }
     pageQuery.select.mockReturnValue(pageQuery)
     pageQuery.eq.mockReturnValue(pageQuery)
-    pageQuery.lte.mockReturnValue(pageQuery)
     pageQuery.order.mockReturnValue(pageQuery)
     pageQuery.ilike.mockReturnValue(pageQuery)
 
     const makeCountQuery = (
       result: { count: number; error: null },
+      filterCount: number,
       withIlike = false,
     ) => {
       const query = {
         select: vi.fn(),
         eq: vi.fn(),
         ilike: vi.fn(),
-        lte: vi.fn(),
       }
       query.select.mockReturnValue(query)
-      query.eq.mockReturnValue(query)
-      query.lte.mockReturnValue(query)
+      for (let index = 1; index < filterCount; index += 1) {
+        query.eq.mockReturnValueOnce(query)
+      }
       if (withIlike) query.ilike.mockResolvedValue(result)
-      else query.lte.mockResolvedValue(result)
+      else query.eq.mockResolvedValueOnce(result)
       return query
     }
-    const availableCountQuery = makeCountQuery({ count: 0, error: null })
-    const accountCountQuery = makeCountQuery({ count: 8, error: null })
+    const availableCountQuery = makeCountQuery({ count: 0, error: null }, 3)
+    const accountCountQuery = makeCountQuery({ count: 8, error: null }, 2)
     const totalCountQuery = {
       select: vi.fn(),
       eq: vi.fn(),
       ilike: vi.fn(),
-      lte: vi.fn(),
     }
     totalCountQuery.select.mockReturnValue(totalCountQuery)
     totalCountQuery.eq.mockReturnValue(totalCountQuery)
-    totalCountQuery.lte.mockReturnValue(totalCountQuery)
     totalCountQuery.ilike.mockResolvedValue({ count: 0, error: null })
     supabaseMock.from
       .mockReturnValueOnce(pageQuery)
@@ -232,32 +217,31 @@ describe('votingAccounts', () => {
     const pageQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
       order: vi.fn(),
       range: vi.fn(),
     }
     pageQuery.select.mockReturnValue(pageQuery)
     pageQuery.eq.mockReturnValue(pageQuery)
-    pageQuery.lte.mockReturnValue(pageQuery)
     pageQuery.order.mockReturnValue(pageQuery)
 
     const availableCountQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
     }
     availableCountQuery.select.mockReturnValue(availableCountQuery)
-    availableCountQuery.eq.mockReturnValue(availableCountQuery)
-    availableCountQuery.lte.mockResolvedValue({ count: 23, error: null })
+    availableCountQuery.eq
+      .mockReturnValueOnce(availableCountQuery)
+      .mockReturnValueOnce(availableCountQuery)
+      .mockResolvedValueOnce({ count: 23, error: null })
 
     const accountCountQuery = {
       select: vi.fn(),
       eq: vi.fn(),
-      lte: vi.fn(),
     }
     accountCountQuery.select.mockReturnValue(accountCountQuery)
-    accountCountQuery.eq.mockReturnValue(accountCountQuery)
-    accountCountQuery.lte.mockResolvedValue({ count: 23, error: null })
+    accountCountQuery.eq
+      .mockReturnValueOnce(accountCountQuery)
+      .mockResolvedValueOnce({ count: 23, error: null })
 
     supabaseMock.from
       .mockReturnValueOnce(pageQuery)

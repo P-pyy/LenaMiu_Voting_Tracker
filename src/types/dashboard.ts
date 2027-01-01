@@ -31,6 +31,7 @@ export const accountRemovalReasonLabels: Record<AccountRemovalReason, string> = 
 export interface VotingAccount {
   id: string
   email: string
+  generated_name: string | null
   platform: AccountPlatform
   review_status: AccountReviewStatus
   vote_completed: boolean
@@ -40,7 +41,7 @@ export interface VotingAccount {
 
 export type VotingAccountListItem = Pick<
   VotingAccount,
-  'id' | 'email' | 'platform' | 'review_status' | 'vote_completed'
+  'id' | 'email' | 'generated_name' | 'platform' | 'review_status' | 'vote_completed'
 >
 
 export interface RemovedVotingAccount {
@@ -90,8 +91,6 @@ export interface AccountSubmissionBatch {
   rejected_accounts: number
   approved_by_admins: string[]
   rejected_by_admins: string[]
-  pending_availability_accounts: number
-  next_availability_at: string | null
 }
 
 export interface MemberProfile {

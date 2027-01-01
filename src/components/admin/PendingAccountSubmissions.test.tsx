@@ -47,8 +47,6 @@ const batch: AccountSubmissionBatch = {
   rejected_accounts: 0,
   approved_by_admins: [],
   rejected_by_admins: [],
-  pending_availability_accounts: 0,
-  next_availability_at: null,
 }
 
 describe('PendingAccountSubmissions', () => {
@@ -101,7 +99,7 @@ describe('PendingAccountSubmissions', () => {
     )
     expect(
       await screen.findByText(
-        'Accepted. These accounts appear on the dashboard 60 minutes after approval.',
+        'Accepted. These accounts are now available on the dashboard.',
       ),
     ).toBeInTheDocument()
   })

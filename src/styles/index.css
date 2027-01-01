@@ -2830,10 +2830,6 @@ input {
   color: #9b3147;
   background: #ffeaed;
 }
-.submission-batch-status--availability-pending {
-  color: #77520d;
-  background: #fff1d9;
-}
 .account-submission-review-actions {
   display: flex;
   align-items: center;

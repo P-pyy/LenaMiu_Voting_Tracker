@@ -7,7 +7,6 @@ import DashboardPage from './DashboardPage'
 import { getAllTimeLeaderboardVoteTotals } from '../services/leaderboard'
 import {
   getDailyVotingAccountActivity,
-  getNextVotingAccountAvailabilityAt,
   listVotingAccountsPage,
   markVoteCompleted,
   removeVotingAccount,
@@ -53,7 +52,6 @@ vi.mock('../services/leaderboard', () => ({
 
 vi.mock('../services/votingAccounts', () => ({
   getDailyVotingAccountActivity: vi.fn(),
-  getNextVotingAccountAvailabilityAt: vi.fn(),
   listVotingAccountsPage: vi.fn(),
   markVoteCompleted: vi.fn(),
   removeVotingAccount: vi.fn(),
@@ -99,18 +97,15 @@ function mockVotingAccounts(accounts: VotingAccount[]) {
       const platformAccounts = currentAccounts.filter(
         (account) => account.platform === platform && !account.vote_completed,
       )
-      const availableAccounts = platformAccounts.filter(
-        (account) => Date.parse(account.created_at) + 60 * 60 * 1_000 <= Date.now(),
-      )
-      const matchingAccounts = availableAccounts.filter((account) =>
+      const matchingAccounts = platformAccounts.filter((account) =>
         account.email.toLowerCase().includes(searchTerm?.trim().toLowerCase() ?? ''),
       )
       const offset = (page - 1) * pageSize
       return {
         accounts: matchingAccounts.slice(offset, offset + pageSize),
         totalCount: matchingAccounts.length,
-        accountCount: availableAccounts.length,
-        availableCount: availableAccounts.filter(
+        accountCount: platformAccounts.length,
+        availableCount: platformAccounts.filter(
           (account) => account.review_status === 'active',
         ).length,
       }
@@ -133,7 +128,6 @@ describe('DashboardPage', () => {
     realtimeHarness.onChange = null
     realtimeHarness.onStatusChange = null
     mockVotingAccounts([])
-    vi.mocked(getNextVotingAccountAvailabilityAt).mockResolvedValue(null)
     vi.mocked(getDailyVotingAccountActivity).mockResolvedValue({
       tboAddedToday: 0,
       tboUsedToday: 0,
@@ -751,34 +745,17 @@ describe('DashboardPage', () => {
     await waitFor(() => expect(listVotingAccountsPage).toHaveBeenCalledTimes(4))
   })
 
-  it('refreshes account lists when the 60-minute availability delay expires', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-12-30T12:00:00.000Z'))
-    const availableAt = new Date(Date.now() + 30_000)
-    const submittedAccount: VotingAccount = {
-      ...tboAccount,
-      created_at: new Date(availableAt.getTime() - 60 * 60 * 1_000).toISOString(),
-    }
-    mockVotingAccounts([submittedAccount])
-    vi.mocked(getNextVotingAccountAvailabilityAt)
-      .mockResolvedValueOnce(availableAt.toISOString())
-      .mockResolvedValue(null)
-
+  it('shows a newly added account as soon as the dashboard refreshes', async () => {
+    const updateAccounts = mockVotingAccounts([])
     render(<DashboardPage />)
+    await screen.findByRole('table', { name: 'TBO Gmail account voting' })
+
+    updateAccounts([{ ...tboAccount, created_at: new Date().toISOString() }])
     await act(async () => {
-      await Promise.resolve()
-      await Promise.resolve()
-      await Promise.resolve()
+      realtimeHarness.onChange?.()
     })
 
-    expect(screen.queryByText('tbo@example.com')).not.toBeInTheDocument()
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_100)
-    })
-
-    expect(screen.getByText('tbo@example.com')).toBeInTheDocument()
-    expect(listVotingAccountsPage).toHaveBeenCalledTimes(4)
+    expect(await screen.findByText('tbo@example.com')).toBeInTheDocument()
   })
 
   it('increments the TBO leaderboard total immediately after voting', async () => {
