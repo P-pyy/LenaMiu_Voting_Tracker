@@ -20,7 +20,6 @@ type ProfileRow = {
 type VotingAccountRow = {
   id: string
   email: string
-  generated_name: string | null
   platform: AccountPlatform
   review_status: AccountReviewStatus
   vote_completed: boolean
@@ -154,7 +153,6 @@ export interface Database {
         Insert: {
           id?: string
           email: string
-          generated_name?: string | null
           platform: AccountPlatform
           review_status?: AccountReviewStatus
           vote_completed?: boolean
@@ -168,7 +166,6 @@ export interface Database {
         Update: {
           id?: string
           email?: string
-          generated_name?: string | null
           platform?: AccountPlatform
           review_status?: AccountReviewStatus
           vote_completed?: boolean
